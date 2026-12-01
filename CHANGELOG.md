@@ -1,3 +1,9 @@
+## v0.3.0-rc.3 (2026-12-01)
+
+### Fix
+
+- **vcpkg**: work around MSVC ARM64 ICE when building opencascade
+
 ## v0.3.0-rc.2 (2026-11-30)
 
 ## v0.3.0-rc.1 (2026-11-27)
