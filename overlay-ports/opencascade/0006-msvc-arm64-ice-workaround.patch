@@ -1,0 +1,17 @@
+diff --git a/src/ModelingData/TKBRep/BRepGraph/BRepGraph_LayerTopoSupplement.cxx b/src/ModelingData/TKBRep/BRepGraph/BRepGraph_LayerTopoSupplement.cxx
+index 44e59b0..40fb236 100644
+--- a/src/ModelingData/TKBRep/BRepGraph/BRepGraph_LayerTopoSupplement.cxx
++++ b/src/ModelingData/TKBRep/BRepGraph/BRepGraph_LayerTopoSupplement.cxx
+@@ -21,6 +21,12 @@
+ #include <Standard_ProgramError.hxx>
+ #include <TCollection_AsciiString.hxx>
+ 
++// MSVC ARM64 (14.52) hits an internal compiler error (C1001) while optimizing
++// the switch-based helpers below. Disable optimization for this TU on that target.
++#if defined(_MSC_VER) && !defined(__clang__) && defined(_M_ARM64)
++  #pragma optimize("", off)
++#endif
++
+ IMPLEMENT_STANDARD_RTTIEXT(BRepGraph_LayerTopoSupplement, BRepGraph_Layer)
+ 
+ namespace
