@@ -102,7 +102,7 @@ namespace ui::framework::occt
             auto& settings = platform::settings::SettingsRegistry::getInstance();
             settings.add({kMeshPrecisionSetting, "settings.section.import", "settings.import.precision", "settings.import.precision_note", Kind::Choice, "single", {{"single", "settings.import.precision_single"}, {"double", "settings.import.precision_double"}}});
             settings.add({kComputeBRepSetting, "settings.section.import", "settings.import.compute_brep", "settings.import.compute_brep_note", Kind::Toggle, "0", {}});
-            settings.add({kSmoothShadingSetting, "settings.section.viewer", "settings.viewer.smooth_shading", "", Kind::Toggle, "1", {}});
+            settings.add({kSmoothShadingSetting, "settings.section.viewer", "settings.viewer.smooth_shading", "", Kind::Toggle, "0", {}});
         }
     } // namespace
 
