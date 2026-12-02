@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/utils/version.hpp"
+#include "platform/utils/version.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -98,7 +98,7 @@ namespace core::utils
     /** @brief Where this build keeps its settings: userDataDir() in a release build, else devDataDir(). */
     inline std::filesystem::path settingsDir(const std::filesystem::path& dataRoot)
     {
-        if constexpr (kReleaseBuild)
+        if constexpr (platform::utils::kReleaseBuild)
             return userDataDir();
         else
             return devDataDir(dataRoot);
@@ -107,7 +107,7 @@ namespace core::utils
     /** @brief Where this build keeps its scalability profiles: userLocalDataDir() in a release build, else devDataDir(). */
     inline std::filesystem::path profilesDir(const std::filesystem::path& dataRoot)
     {
-        if constexpr (kReleaseBuild)
+        if constexpr (platform::utils::kReleaseBuild)
             return userLocalDataDir();
         else
             return devDataDir(dataRoot);

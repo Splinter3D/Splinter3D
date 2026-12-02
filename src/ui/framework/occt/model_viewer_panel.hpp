@@ -1,10 +1,10 @@
 #pragma once
 
 #include "application/commands/history.hpp"
+#include "application/service/scene_geometry.hpp"
 #include "application/service/scene_service.hpp"
 #include "application/service/selection.hpp"
 #include "application/tasks/task_manager.hpp"
-#include "geometry/occt/transform.hpp"
 #include "platform/settings/settings_registry.hpp"
 
 #include <array>
@@ -35,14 +35,14 @@ namespace ui::framework::occt
       public:
         // Move (millimeters) and rotate (degrees, around the origin) values
         // currently applied to a given target. See setTransform().
-        using TransformValues = geometry::occt::Transform;
+        using TransformValues = application::service::Transform;
 
         // Target index meaning "the selected models, as one group" (with at
         // least two selected). Its transform is an offset, all zero when the
         // selection changes: the group turns by its angles (X, then Y, then
         // Z) around the centre of the models' combined bounding box, taken
         // when the selection changed, then moves by its move. See
-        // geometry::occt::placeInGroup().
+        // application::service::placeInGroup().
         static constexpr int kSelectionTarget = -2;
 
         explicit ModelViewerPanel(wxWindow* parent);
@@ -267,13 +267,13 @@ namespace ui::framework::occt
         // Commits a gizmo drag position (kSelectionTarget: the group's
         // offset), or previews it while a task still changes the model (see
         // pending_drags_).
-        void dragGizmoTo(int modelIndex, const geometry::occt::Transform& transform);
-        void dragModelTo(application::service::ModelId id, const geometry::occt::Transform& transform);
+        void dragGizmoTo(int modelIndex, const application::service::Transform& transform);
+        void dragModelTo(application::service::ModelId id, const application::service::Transform& transform);
         // Queues a move (see queued_moves_).
-        void submitMove(application::service::ModelId id, const geometry::occt::Transform& transform);
+        void submitMove(application::service::ModelId id, const application::service::Transform& transform);
         // Where a model will be once what is queued on it ran: a previewed
         // drag, else its last move still waiting, else its placement now.
-        [[nodiscard]] geometry::occt::Transform latestTransform(application::service::ModelId id) const;
+        [[nodiscard]] application::service::Transform latestTransform(application::service::ModelId id) const;
         // The selected models' placements and centre, taken anew (offset back
         // to zero) on every selection change.
         void               resetGroup();
@@ -313,17 +313,17 @@ namespace ui::framework::occt
         application::service::Selection selection_;
         // Last gizmo drag position on each model a task is still changing:
         // only previewed, queued as a move on mouse up.
-        std::map<application::service::ModelId, geometry::occt::Transform> pending_drags_;
+        std::map<application::service::ModelId, application::service::Transform> pending_drags_;
         // Last move submitted for each model; it may still wait behind a task.
-        std::map<application::service::ModelId, geometry::occt::Transform> queued_moves_;
+        std::map<application::service::ModelId, application::service::Transform> queued_moves_;
 
         // The group kSelectionTarget moves: where its models were and its
         // centre when the selection changed, and the offset applied since.
         struct Group
         {
-            std::vector<std::pair<application::service::ModelId, geometry::occt::Transform>> start;
-            std::array<double, 3>                                                            pivot{};
-            geometry::occt::Transform                                                        offset;
+            std::vector<std::pair<application::service::ModelId, application::service::Transform>> start;
+            std::array<double, 3>                                                                  pivot{};
+            application::service::Transform                                                        offset;
         };
 
         Group                                                         group_;

@@ -22,7 +22,7 @@ apply_compiler_warnings(${SPLINTER3D_LIB_TARGET_NAME})
 apply_coverage(${SPLINTER3D_LIB_TARGET_NAME})
 
 # The application version: vcpkg.json's "version-semver", which the release workflow keeps in
-# step with the tags (scripts/check-versions.sh). Read by core/utils/version.hpp.
+# step with the tags (scripts/check-versions.sh). Read by platform/utils/version.hpp.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" SPLINTER3D_MANIFEST)
 string(REGEX MATCH "\"version-semver\"[ \t\r\n]*:[ \t\r\n]*\"([^\"]+)\"" _ "${SPLINTER3D_MANIFEST}")

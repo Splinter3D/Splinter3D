@@ -1,6 +1,6 @@
 #pragma once
 
-namespace core::utils
+namespace platform::utils
 {
 
     /**
@@ -19,4 +19,4 @@ namespace core::utils
         ~NonCopyable() noexcept                   = default;
     };
 
-} // namespace core::utils
+} // namespace platform::utils

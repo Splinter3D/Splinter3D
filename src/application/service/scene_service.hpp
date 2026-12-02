@@ -1,10 +1,9 @@
 #pragma once
 
-#include "geometry/occt/shape.hpp"
-#include "geometry/occt/transform.hpp"
+#include "application/service/scene_geometry.hpp"
+#include "geometry/occt/progress.hpp"
 #include "platform/benchmark/benchmark.hpp"
 
-#include <Message_ProgressRange.hxx>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -209,12 +208,12 @@ namespace application::service
     [[nodiscard]] std::optional<std::filesystem::path> writeSTLTemporary(
         const std::vector<SceneService::Model>& models,
         const std::filesystem::path&            path,
-        const Message_ProgressRange&            progress = Message_ProgressRange());
+        const geometry::occt::ProgressRange&    progress = geometry::occt::ProgressRange());
 
     /** @brief The quick half: renames temporary over path; on failure deletes it and returns false. */
     [[nodiscard]] bool commitSTLTemporary(const std::filesystem::path& temporary, const std::filesystem::path& path);
 
     [[nodiscard]] bool exportSTL(const std::vector<SceneService::Model>& models,
                                  const std::filesystem::path&            path,
-                                 const Message_ProgressRange&            progress = Message_ProgressRange());
+                                 const geometry::occt::ProgressRange&    progress = geometry::occt::ProgressRange());
 } // namespace application::service

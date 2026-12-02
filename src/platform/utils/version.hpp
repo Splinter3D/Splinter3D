@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace core::utils
+namespace platform::utils
 {
 #if !defined(SPLINTER3D_VERSION)
 #error "SPLINTER3D_VERSION is set by CMake from vcpkg.json (cmake/7-Target.cmake)"
@@ -17,4 +17,4 @@ namespace core::utils
 #else
     inline constexpr bool kReleaseBuild = false;
 #endif
-} // namespace core::utils
+} // namespace platform::utils

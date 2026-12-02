@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/utils/singleton.hpp"
+#include "platform/utils/singleton.hpp"
 
 #include <functional>
 #include <unordered_map>
@@ -27,7 +27,7 @@ namespace ui::framework::wx::registry
      * @tparam ObjectT Type created by this registry.
      */
     template <typename ObjectT>
-    class ObjectRegistry : public core::utils::Singleton<ObjectRegistry<ObjectT>>
+    class ObjectRegistry : public platform::utils::Singleton<ObjectRegistry<ObjectT>>
     {
       public:
         /**

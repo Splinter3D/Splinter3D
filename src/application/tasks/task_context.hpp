@@ -1,9 +1,10 @@
 #pragma once
 
-#include <Message_ProgressIndicator.hxx>
-#include <Message_ProgressRange.hxx>
+#include "geometry/occt/progress.hpp"
+
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -49,7 +50,7 @@ namespace application::tasks
          *
          * @throws std::logic_error on a second call.
          */
-        [[nodiscard]] Message_ProgressRange progressRange();
+        [[nodiscard]] geometry::occt::ProgressRange progressRange();
 
         /** @brief Completed fraction; empty while indeterminate or not yet reported. */
         [[nodiscard]] std::optional<double> progress() const;
@@ -57,15 +58,13 @@ namespace application::tasks
         [[nodiscard]] std::string status() const;
 
       private:
-        class Indicator;
-
         void _changed() noexcept;
 
-        mutable std::mutex                     _mutex;
-        std::optional<double>                  _progress;
-        std::string                            _status;
-        std::atomic<bool>                      _cancelled{false};
-        std::function<void()>                  _onChange;
-        occ::handle<Message_ProgressIndicator> _indicator;
+        mutable std::mutex                                _mutex;
+        std::optional<double>                             _progress;
+        std::string                                       _status;
+        std::atomic<bool>                                 _cancelled{false};
+        std::function<void()>                             _onChange;
+        std::unique_ptr<geometry::occt::ProgressReporter> _reporter;
     };
 } // namespace application::tasks

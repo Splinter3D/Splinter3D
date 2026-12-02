@@ -1,7 +1,7 @@
 #include "dispatcher.hpp"
 
-#include "core/utils/version.hpp"
 #include "platform/logger/logger.hpp"
+#include "platform/utils/version.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -256,10 +256,10 @@ namespace platform::threading
             // Another release may scale differently (new algorithms, other
             // operations): learn again rather than trust its numbers.
             else if (const auto app = root.find("appVersion");
-                     app == root.end() || !app->is_string() || app->get<std::string>() != core::utils::kVersion)
+                     app == root.end() || !app->is_string() || app->get<std::string>() != platform::utils::kVersion)
                 platform::logger::clog("[dispatcher] discarding profiles in ", path, ": learned by another Splinter3D version (",
                                        app != root.end() && app->is_string() ? app->get<std::string>() : std::string("unknown"),
-                                       ", now ", core::utils::kVersion, ")");
+                                       ", now ", platform::utils::kVersion, ")");
             else if (const auto operations = root.find("operations");
                      operations != root.end() && operations->is_object())
             {
@@ -307,7 +307,7 @@ namespace platform::threading
 
         const nlohmann::json root = {
             {"version", kProfilesVersion},
-            {"appVersion", core::utils::kVersion},
+            {"appVersion", platform::utils::kVersion},
             {"hardwareConcurrency", std::thread::hardware_concurrency()},
             {"operations", std::move(operations)},
         };

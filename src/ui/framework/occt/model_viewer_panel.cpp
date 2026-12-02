@@ -1,8 +1,7 @@
 #include "model_viewer_panel.hpp"
 
+#include "application/service/scene_geometry.hpp"
 #include "application/tasks/model_tasks.hpp"
-#include "geometry/occt/mesh_pick_index.hpp"
-#include "geometry/occt/transform.hpp"
 #include "platform/benchmark/benchmark.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/threading/dispatcher.hpp"
@@ -89,7 +88,7 @@ namespace ui::framework::occt
             return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
         }
 
-        using MeshPrecision = geometry::occt::Shape::Precision;
+        using MeshPrecision = application::service::Shape::Precision;
 
         MeshPrecision toPrecision(const std::string& value)
         {
@@ -195,7 +194,7 @@ namespace ui::framework::occt
 
         void addModel(application::service::ModelId id,
                       const std::string&            baseName,
-                      geometry::occt::Shape         shape,
+                      application::service::Shape   shape,
                       platform::benchmark::Duration loadDuration) override
         {
             // Import time was logged by the import task; this adds the time
@@ -251,7 +250,7 @@ namespace ui::framework::occt
             // A handle at once: passing a raw pointer makes a temporary handle that frees it.
             const occ::handle<AIS_Shape> presentation = new AIS_Shape(scene_.models()[index].shape.value());
             presentation->Attributes()->SetAutoTriangulation(false);
-            context_->SetLocation(presentation, TopLoc_Location(geometry::occt::toTrsf(model.transform)));
+            context_->SetLocation(presentation, TopLoc_Location(application::service::toTrsf(model.transform)));
             presentations_.insert(presentations_.begin() + static_cast<std::ptrdiff_t>(index), {presentation, visible});
             if (gizmoTargetIndex_ >= static_cast<int>(index))
                 ++gizmoTargetIndex_;
@@ -270,12 +269,12 @@ namespace ui::framework::occt
             modelsChanged();
         }
 
-        void setBRep(application::service::ModelId id, geometry::occt::Shape brep) override
+        void setBRep(application::service::ModelId id, application::service::Shape brep) override
         {
             scene_.setBRep(id, std::move(brep)); // the mesh stays what is shown
         }
 
-        void setShape(application::service::ModelId id, geometry::occt::Shape shape) override
+        void setShape(application::service::ModelId id, application::service::Shape shape) override
         {
             const auto index = scene_.indexOf(id);
             if (!index || !scene_.setShape(id, std::move(shape)))
@@ -303,7 +302,7 @@ namespace ui::framework::occt
             return view_->ShadingModel() == Graphic3d_TypeOfShadingModel_Phong;
         }
 
-        void setTransform(application::service::ModelId id, const geometry::occt::Transform& transform) override
+        void setTransform(application::service::ModelId id, const application::service::Transform& transform) override
         {
             if (const auto index = scene_.indexOf(id))
                 setTransformAt(static_cast<int>(*index), transform);
@@ -342,7 +341,7 @@ namespace ui::framework::occt
                 if (const auto index = pickIndices_.find(model.id); index != pickIndices_.end() && index->second)
                 {
                     // Into the model's own coordinates (a rigid move keeps distances).
-                    hit = index->second->intersect(ray.Transformed(geometry::occt::toTrsf(model.transform).Inverted()));
+                    hit = index->second->intersect(ray.Transformed(application::service::toTrsf(model.transform).Inverted()));
                 }
                 else
                 {
@@ -516,12 +515,12 @@ namespace ui::framework::occt
         // Applies an absolute transform to a target in the scene (see
         // SceneService::setTransform()) and mirrors it on the matching
         // presentations.
-        void setTransformAt(int targetIndex, const geometry::occt::Transform& transform)
+        void setTransformAt(int targetIndex, const application::service::Transform& transform)
         {
             if (!scene_.setTransform(targetIndex, transform))
                 return;
 
-            const TopLoc_Location location(geometry::occt::toTrsf(transform));
+            const TopLoc_Location location(application::service::toTrsf(transform));
             if (targetIndex == application::service::SceneService::kAllModels)
             {
                 for (const auto& entry : presentations_)
@@ -629,7 +628,7 @@ namespace ui::framework::occt
         // accumulated since StartTransform(); empty if no drag is in progress
         // or the manipulator has no delta. Changes nothing: the caller commits
         // it (as a move task) or previews it.
-        [[nodiscard]] std::optional<geometry::occt::Transform> gizmoDragTransform(const wxPoint& point)
+        [[nodiscard]] std::optional<application::service::Transform> gizmoDragTransform(const wxPoint& point)
         {
             if (!gizmoDragging_)
                 return std::nullopt;
@@ -638,13 +637,13 @@ namespace ui::framework::occt
             if (!manipulator_->ObjectTransformation(point.x, point.y, view_, delta))
                 return std::nullopt;
 
-            geometry::occt::Transform transform = dragStart_;
+            application::service::Transform transform = dragStart_;
 
             const AIS_ManipulatorMode mode = manipulator_->ActiveMode();
             if (mode == AIS_MM_Translation || mode == AIS_MM_TranslationPlane)
-                transform = geometry::occt::withTranslationDelta(dragStart_, delta.TranslationPart());
+                transform = application::service::withTranslationDelta(dragStart_, delta.TranslationPart());
             else if (mode == AIS_MM_Rotation)
-                transform = geometry::occt::withRotationDelta(dragStart_, manipulator_->ActiveAxisIndex(), delta);
+                transform = application::service::withRotationDelta(dragStart_, manipulator_->ActiveAxisIndex(), delta);
             return transform;
         }
 
@@ -688,12 +687,12 @@ namespace ui::framework::occt
 
         // Shows a model (and the gizmo) at `transform` without changing the
         // scene: a drag on a model a task is still changing.
-        void previewTransform(int modelIndex, const geometry::occt::Transform& transform)
+        void previewTransform(int modelIndex, const application::service::Transform& transform)
         {
             if (!isValidIndex(modelIndex))
                 return;
             context_->SetLocation(presentations_[static_cast<std::size_t>(modelIndex)].shape,
-                                  TopLoc_Location(geometry::occt::toTrsf(transform)));
+                                  TopLoc_Location(application::service::toTrsf(transform)));
             if (gizmoTargetIndex_ == modelIndex)
                 positionGizmoAt(transform);
             view_->Redraw();
@@ -705,14 +704,14 @@ namespace ui::framework::occt
             if (!isValidIndex(modelIndex))
                 return;
             context_->SetLocation(presentations_[static_cast<std::size_t>(modelIndex)].shape,
-                                  TopLoc_Location(geometry::occt::toTrsf(scene_.transform(modelIndex))));
+                                  TopLoc_Location(application::service::toTrsf(scene_.transform(modelIndex))));
             repositionGizmoIfVisible();
             view_->Redraw();
         }
 
         // Where the gizmo goes when its target is the selection group: its
         // centre when the selection changed, moved by the group's offset.
-        void setGroupGizmo(const gp_Pnt& pivot, const geometry::occt::Transform& offset)
+        void setGroupGizmo(const gp_Pnt& pivot, const application::service::Transform& offset)
         {
             groupPivot_  = pivot;
             groupOffset_ = offset;
@@ -722,7 +721,7 @@ namespace ui::framework::occt
 
         // Centre of the models' combined bounding box in world space, each
         // placed at the given transform rather than where it is shown now.
-        [[nodiscard]] gp_Pnt boundsCentre(const std::vector<std::pair<int, geometry::occt::Transform>>& placements) const
+        [[nodiscard]] gp_Pnt boundsCentre(const std::vector<std::pair<int, application::service::Transform>>& placements) const
         {
             Bnd_Box all;
             for (const auto& [index, transform] : placements)
@@ -733,8 +732,8 @@ namespace ui::framework::occt
                 presentations_[static_cast<std::size_t>(index)].shape->BoundingBox(box);
                 if (box.IsVoid())
                     continue;
-                const gp_Trsf shown = geometry::occt::toTrsf(scene_.transform(index));
-                all.Add(box.Transformed(geometry::occt::toTrsf(transform) * shown.Inverted()));
+                const gp_Trsf shown = application::service::toTrsf(scene_.transform(index));
+                all.Add(box.Transformed(application::service::toTrsf(transform) * shown.Inverted()));
             }
             if (all.IsVoid())
                 return gp::Origin();
@@ -770,7 +769,7 @@ namespace ui::framework::occt
             const auto generation = ++pickGenerations_[id];
             platform::threading::Dispatcher::getInstance().submit(
                 "viewer.pick_index", [this, id, generation, shape = model->shape, runOnUi = runOnUi_] {
-                    auto index = geometry::occt::MeshPickIndex::build(shape);
+                    auto index = application::service::MeshPickIndex::build(shape);
                     runOnUi([this, id, generation, index = std::move(index)] {
                         if (pickGenerations_[id] == generation && scene_.find(id) != nullptr)
                             pickIndices_[id] = index;
@@ -806,7 +805,7 @@ namespace ui::framework::occt
                    (gizmoTargetIndex_ >= 0 || gizmoTargetIndex_ == ModelViewerPanel::kSelectionTarget);
         }
 
-        void positionGizmoAt(const geometry::occt::Transform& transform)
+        void positionGizmoAt(const application::service::Transform& transform)
         {
             if (!hasGizmoTarget())
                 return;
@@ -843,16 +842,16 @@ namespace ui::framework::occt
         int                                        gizmoTargetIndex_ = -1;
         ModelViewerPanel::GizmoTool                gizmoTool_        = ModelViewerPanel::GizmoTool::None;
         bool                                       gizmoDragging_    = false;
-        geometry::occt::Transform                  dragStart_;
+        application::service::Transform            dragStart_;
         gp_Pnt                                     groupPivot_;
-        geometry::occt::Transform                  groupOffset_;
+        application::service::Transform            groupOffset_;
         std::function<void()>                      onModelsChanged_;
         std::function<bool()>                      isInteracting_;
         std::function<void(std::function<void()>)> runOnUi_;
         // Built in the background (see buildPickIndex()); null when the
         // model has no triangles; absent while building.
-        std::map<application::service::ModelId, std::shared_ptr<const geometry::occt::MeshPickIndex>> pickIndices_;
-        std::map<application::service::ModelId, std::uint64_t>                                        pickGenerations_;
+        std::map<application::service::ModelId, std::shared_ptr<const application::service::MeshPickIndex>> pickIndices_;
+        std::map<application::service::ModelId, std::uint64_t>                                              pickGenerations_;
     };
 
     ModelViewerPanel::ModelViewerPanel(wxWindow* parent)
@@ -1443,7 +1442,7 @@ namespace ui::framework::occt
         if (!initialized_ || viewer_ == nullptr)
             return;
 
-        const geometry::occt::Transform transform{moveXmm, moveYmm, moveZmm, rotateXdeg, rotateYdeg, rotateZdeg};
+        const application::service::Transform transform{moveXmm, moveYmm, moveZmm, rotateXdeg, rotateYdeg, rotateZdeg};
         if (targetIndex == kSelectionTarget)
         {
             if (!isGroup() || group_.offset == transform)
@@ -1458,7 +1457,7 @@ namespace ui::framework::occt
             // Always from where the models were when the selection changed, so
             // edits never pile up rounding errors.
             for (const auto& [id, start] : group_.start)
-                submitMove(id, geometry::occt::placeInGroup(start, pivot, transform));
+                submitMove(id, application::service::placeInGroup(start, pivot, transform));
             return;
         }
 
@@ -1568,7 +1567,7 @@ namespace ui::framework::occt
         canvas_->CaptureMouse();
     }
 
-    void ModelViewerPanel::dragGizmoTo(int modelIndex, const geometry::occt::Transform& transform)
+    void ModelViewerPanel::dragGizmoTo(int modelIndex, const application::service::Transform& transform)
     {
         // The whole drag is one step, from where the models were before it.
         if (!std::exchange(gizmo_recorded_, true))
@@ -1581,7 +1580,7 @@ namespace ui::framework::occt
             const gp_Pnt pivot(group_.pivot[0], group_.pivot[1], group_.pivot[2]);
             viewer_->setGroupGizmo(pivot, transform);
             for (const auto& [id, start] : group_.start)
-                dragModelTo(id, geometry::occt::placeInGroup(start, pivot, transform));
+                dragModelTo(id, application::service::placeInGroup(start, pivot, transform));
             return;
         }
         if (modelIndex < 0 || static_cast<std::size_t>(modelIndex) >= scene_.size())
@@ -1589,7 +1588,7 @@ namespace ui::framework::occt
         dragModelTo(scene_.models()[static_cast<std::size_t>(modelIndex)].id, transform);
     }
 
-    void ModelViewerPanel::dragModelTo(application::service::ModelId id, const geometry::occt::Transform& transform)
+    void ModelViewerPanel::dragModelTo(application::service::ModelId id, const application::service::Transform& transform)
     {
         if (tasks_.wouldWait(id))
         {
@@ -1604,20 +1603,20 @@ namespace ui::framework::occt
         }
     }
 
-    void ModelViewerPanel::submitMove(application::service::ModelId id, const geometry::occt::Transform& transform)
+    void ModelViewerPanel::submitMove(application::service::ModelId id, const application::service::Transform& transform)
     {
         queued_moves_[id] = transform;
         tasks_.submit(application::tasks::moveTask(scene_, *viewer_, id, transform));
     }
 
-    geometry::occt::Transform ModelViewerPanel::latestTransform(application::service::ModelId id) const
+    application::service::Transform ModelViewerPanel::latestTransform(application::service::ModelId id) const
     {
         if (const auto pending = pending_drags_.find(id); pending != pending_drags_.end())
             return pending->second;
         if (const auto queued = queued_moves_.find(id); queued != queued_moves_.end() && tasks_.wouldWait(id))
             return queued->second;
         const auto* model = scene_.find(id);
-        return model != nullptr ? model->transform : geometry::occt::Transform{};
+        return model != nullptr ? model->transform : application::service::Transform{};
     }
 
     void ModelViewerPanel::resetGroup()
@@ -1630,7 +1629,7 @@ namespace ui::framework::occt
             return;
         }
         // From where the models are headed, so a move still queued isn't undone.
-        std::vector<std::pair<int, geometry::occt::Transform>> placements;
+        std::vector<std::pair<int, application::service::Transform>> placements;
         for (const int index : GetSelectedIndices())
         {
             const auto id        = scene_.models()[static_cast<std::size_t>(index)].id;

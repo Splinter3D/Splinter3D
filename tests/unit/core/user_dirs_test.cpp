@@ -94,7 +94,7 @@ TEST_CASE("userDataDir / userLocalDataDir: empty without a home", "[core][user_d
 TEST_CASE("settingsDir / profilesDir: dev builds keep their own under the data root", "[core][user_dirs]")
 {
     const fs::path dataRoot("/opt/splinter3D");
-    if constexpr (core::utils::kReleaseBuild)
+    if constexpr (platform::utils::kReleaseBuild)
     {
         CHECK(core::utils::settingsDir(dataRoot) == core::utils::userDataDir());
         CHECK(core::utils::profilesDir(dataRoot) == core::utils::userLocalDataDir());
