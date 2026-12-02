@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/utils/singleton.hpp"
+#include "platform/utils/singleton.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -22,7 +22,7 @@ namespace platform::logger
      * It provides two methods, `cout` and `cerr`, which are thread-safe
      * versions of `std::cout` and `std::cerr`.
      */
-    class Logger : public core::utils::Singleton<Logger>
+    class Logger : public platform::utils::Singleton<Logger>
     {
       public:
         /**
@@ -101,7 +101,7 @@ namespace platform::logger
         void _printToFile(const std::string& msg);
         void _printToConsole(std::ostream& os, const std::string& msg);
 
-        friend class core::utils::Singleton<Logger>;
+        friend class platform::utils::Singleton<Logger>;
     };
 
 /**

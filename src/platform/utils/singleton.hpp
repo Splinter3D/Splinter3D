@@ -4,7 +4,7 @@
 
 #include <type_traits>
 
-namespace core::utils
+namespace platform::utils
 {
 
     /**
@@ -32,4 +32,4 @@ namespace core::utils
         ~Singleton() noexcept                   = default;
     };
 
-} // namespace core::utils
+} // namespace platform::utils

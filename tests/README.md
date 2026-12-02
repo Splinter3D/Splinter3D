@@ -49,8 +49,8 @@ tests/
 │   ├── reset_globals_listener.cpp Catch2 listener: clears the EventBus before/after every test case
 │   └── wx_helpers.hpp             pumpEvents(), pumpUntil(), findDescendant<T>(), ScopedFrame<T>, sendMenuCommand()
 ├── unit/
-│   ├── core/          EventBus, findDataRoot, Singleton/NonCopyable, signal flag
-│   ├── platform/      PreferenceManager, LocaleManager, Logger, benchmark
+│   ├── core/          EventBus, findDataRoot, user dirs, signal flag
+│   ├── platform/      PreferenceManager, LocaleManager, Logger, benchmark, Singleton/NonCopyable
 │   ├── geometry/      Shape::fromSTL, Transform maths (toTrsf, gizmo drag deltas)
 │   ├── rendering/     Color, Palette
 │   └── application/   SceneService, BatchRunner

@@ -1,5 +1,5 @@
-#include "core/utils/version.hpp"
 #include "platform/threading/dispatcher.hpp"
+#include "platform/utils/version.hpp"
 #include "support/temp_dir.hpp"
 
 #include <array>
@@ -341,7 +341,7 @@ TEST_CASE("Dispatcher: bad profile files are ignored", "[platform][threading]")
     }
 
     const std::string ok = profileOf(2, 2.0).toJson().dump();
-    writeFile(path, R"({"version": 1, "appVersion": ")" + std::string(core::utils::kVersion) + R"(", "operations": {"ok": )" +
+    writeFile(path, R"({"version": 1, "appVersion": ")" + std::string(platform::utils::kVersion) + R"(", "operations": {"ok": )" +
                         ok + R"(, "bad": {"byWorkers": {"2": {"runs": "x"}}}}})");
     REQUIRE_NOTHROW(dispatcher.load(path));
     REQUIRE(dispatcher.profile("ok"));
@@ -358,7 +358,7 @@ TEST_CASE("Dispatcher: profiles learned by another app version are discarded", "
     dispatcher.save(path);
     std::ifstream        in(path);
     const nlohmann::json saved = nlohmann::json::parse(in);
-    CHECK(saved.at("appVersion") == std::string(core::utils::kVersion));
+    CHECK(saved.at("appVersion") == std::string(platform::utils::kVersion));
 
     const std::string ok = profileOf(2, 2.0).toJson().dump();
     for (const std::string app : {R"("appVersion": "0.0.0-other", )", R"("appVersion": 3, )", ""})

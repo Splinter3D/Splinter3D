@@ -1,21 +1,13 @@
 #include "scene_service.hpp"
 
 #include "geometry/occt/path.hpp"
+#include "geometry/occt/stl_writer.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/threading/dispatcher.hpp"
 
-#include <BRepBuilderAPI_Copy.hxx>
-#include <BRepMesh_IncrementalMesh.hxx>
-#include <BRep_Builder.hxx>
-#include <IMeshTools_Parameters.hxx>
-#include <Message_ProgressScope.hxx>
-#include <StlAPI_Writer.hxx>
-#include <TopLoc_Location.hxx>
-#include <TopoDS_Compound.hxx>
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <fstream>
 #include <optional>
 #include <random>
 #include <string>
@@ -264,71 +256,22 @@ namespace application::service
 
     std::optional<std::filesystem::path> writeSTLTemporary(const std::vector<SceneService::Model>& models,
                                                            const std::filesystem::path&            path,
-                                                           const Message_ProgressRange&            progress)
+                                                           const geometry::occt::ProgressRange&    progress)
     {
         if (models.empty())
             return std::nullopt;
 
-        // Every model, each placed where the viewer shows it, in one compound.
-        // Moved() only attaches a location to the shared geometry; the writer
-        // applies it to the triangles it outputs. Mesh models are written as
-        // they are; only shapes without a mesh (e.g. results of B-Rep
-        // operations) need meshing first.
-        BRep_Builder    builder;
-        TopoDS_Compound exported;
-        TopoDS_Compound brepParts;
-        builder.MakeCompound(exported);
-        builder.MakeCompound(brepParts);
-        bool hasBRep = false;
+        // Every model, each placed where the viewer shows it.
+        std::vector<geometry::occt::PlacedShape> placed;
+        placed.reserve(models.size());
         for (const auto& model : models)
-        {
-            const TopoDS_Shape placed =
-                model.shape.value().Moved(TopLoc_Location(geometry::occt::toTrsf(model.transform)));
-            if (!model.shape.mesh().IsNull())
-                builder.Add(exported, placed);
-            else
-            {
-                builder.Add(brepParts, placed);
-                hasBRep = true;
-            }
-        }
-
-        Message_ProgressScope scope(progress, "Export STL", 2);
-        const auto            meshing = scope.Next();
-        if (hasBRep)
-        {
-            // Meshing replaces the faces' triangulations, and the shapes are
-            // shared with the scene and the viewer (and other exports, on
-            // other threads): work on a deep copy, meshes included.
-            BRepBuilderAPI_Copy copier(brepParts, /*copyGeom=*/true, /*copyMesh=*/true);
-            const TopoDS_Shape  copy = copier.Shape();
-
-            // StlAPI_Writer only exports faces that already carry a
-            // triangulation: mesh them (a no-op where fine enough). 0.01 is
-            // relative to each edge's size.
-            IMeshTools_Parameters parameters;
-            parameters.Deflection = 0.01;
-            parameters.Relative   = true;
-            parameters.Angle      = 0.5;
-            parameters.InParallel = false;
-            BRepMesh_IncrementalMesh mesher(copy, parameters, meshing);
-            if (scope.UserBreak())
-                return std::nullopt;
-            builder.Add(exported, copy);
-        }
+            placed.push_back({&model.shape, model.transform});
 
         // Unique, so two exports to the same path never write the same file.
         static std::atomic<std::uint64_t> counter{0};
         std::filesystem::path             temporary = path;
         temporary += "." + std::to_string(std::random_device{}()) + "-" + std::to_string(counter++) + ".tmp";
-        bool written = false;
-        {
-            StlAPI_Writer writer;
-            std::ofstream stream(temporary, writer.ASCIIMode() ? std::ios::out : std::ios::out | std::ios::binary);
-            written = stream && writer.Write(exported, stream, scope.Next()) && stream.flush().good();
-        }
-
-        if (!written || scope.UserBreak())
+        if (!geometry::occt::writeSTL(placed, temporary, progress))
         {
             std::error_code ec;
             std::filesystem::remove(temporary, ec);
@@ -375,7 +318,7 @@ namespace application::service
 
     bool exportSTL(const std::vector<SceneService::Model>& models,
                    const std::filesystem::path&            path,
-                   const Message_ProgressRange&            progress)
+                   const geometry::occt::ProgressRange&    progress)
     {
         const auto temporary = writeSTLTemporary(models, path, progress);
         return temporary && commitSTLTemporary(*temporary, path);

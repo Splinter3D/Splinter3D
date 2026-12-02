@@ -1,8 +1,8 @@
 #include "main_window.hpp"
 
 #include "core/utils/data_root.hpp"
-#include "core/utils/version.hpp"
 #include "platform/locale/locale_manager.hpp"
+#include "platform/utils/version.hpp"
 #include "ui/framework/wx/events/shortcut_events/shortcut_events.hpp"
 #include "ui/framework/wx/ids/ids.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
@@ -105,8 +105,8 @@ namespace ui::windows
 
         wxString Version()
         {
-            wxString version = wxString::FromUTF8(std::string(core::utils::kVersion));
-            if constexpr (!core::utils::kReleaseBuild)
+            wxString version = wxString::FromUTF8(std::string(platform::utils::kVersion));
+            if constexpr (!platform::utils::kReleaseBuild)
                 version += " " + tr("window.status.dev_build");
             return version;
         }

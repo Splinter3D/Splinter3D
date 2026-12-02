@@ -1,8 +1,8 @@
 #pragma once
 
-#include "core/utils/singleton.hpp"
 #include "execution_context.hpp"
 #include "platform/benchmark/benchmark.hpp"
+#include "platform/utils/singleton.hpp"
 #include "scalability_profile.hpp"
 #include "worker_pool.hpp"
 
@@ -36,7 +36,7 @@ namespace platform::threading
      * // deep inside: Dispatcher::getInstance().parallelFor(0, faces.size(), [&](std::size_t i) { ... });
      * @endcode
      */
-    class Dispatcher final : public core::utils::Singleton<Dispatcher>
+    class Dispatcher final : public platform::utils::Singleton<Dispatcher>
     {
       public:
         /** @brief Name of the profiles file (see locateProfiles()). */
@@ -242,7 +242,7 @@ namespace platform::threading
         std::uint64_t                             _nextToken = 1;
         WorkerPool                                _pool;
 
-        friend class core::utils::Singleton<Dispatcher>;
+        friend class platform::utils::Singleton<Dispatcher>;
     };
 } // namespace platform::threading
 

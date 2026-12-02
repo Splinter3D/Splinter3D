@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/utils/singleton.hpp"
 #include "platform/logger/logger.hpp"
+#include "platform/utils/singleton.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -46,7 +46,7 @@ namespace core::event_bus
      * core::event_bus::EventBus::getInstance().publish(ThemeChanged{true});
      * @endcode
      */
-    class EventBus : public utils::Singleton<EventBus>
+    class EventBus : public platform::utils::Singleton<EventBus>
     {
       public:
         /**
@@ -124,7 +124,7 @@ namespace core::event_bus
         ~EventBus() noexcept = default;
 
       private:
-        friend class Singleton<EventBus>;
+        friend class platform::utils::Singleton<EventBus>;
         std::unordered_map<std::type_index, std::vector<std::function<void(const void*)>>> _handlers;
     };
 } // namespace core::event_bus

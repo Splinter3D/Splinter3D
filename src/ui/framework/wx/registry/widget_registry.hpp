@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/utils/singleton.hpp"
+#include "platform/utils/singleton.hpp"
 
 #include <functional>
 #include <unordered_map>
@@ -35,7 +35,7 @@ namespace ui::framework::wx::registry
      *                 wxWindow.
      */
     template <typename WidgetT>
-    class WidgetRegistry : public core::utils::Singleton<WidgetRegistry<WidgetT>>
+    class WidgetRegistry : public platform::utils::Singleton<WidgetRegistry<WidgetT>>
     {
       public:
         /**

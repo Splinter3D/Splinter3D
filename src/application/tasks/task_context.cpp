@@ -1,34 +1,11 @@
 #include "task_context.hpp"
 
-#include <Message_ProgressScope.hxx>
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
 
 namespace application::tasks
 {
-    // Forwards OCCT progress to its context, and the context's cancel flag to OCCT.
-    class TaskContext::Indicator final : public Message_ProgressIndicator
-    {
-      public:
-        explicit Indicator(TaskContext& context)
-            : _context(context)
-        { }
-
-        bool UserBreak() override
-        {
-            return _context.cancelled();
-        }
-
-        void Show(const Message_ProgressScope&, const bool) override
-        {
-            _context.setProgress(GetPosition());
-        }
-
-      private:
-        TaskContext& _context;
-    };
-
     TaskContext::TaskContext()  = default;
     TaskContext::~TaskContext() = default;
 
@@ -81,12 +58,13 @@ namespace application::tasks
         _cancelled = true;
     }
 
-    Message_ProgressRange TaskContext::progressRange()
+    geometry::occt::ProgressRange TaskContext::progressRange()
     {
-        if (!_indicator.IsNull())
+        if (_reporter)
             throw std::logic_error("TaskContext::progressRange() can only be called once");
-        _indicator = new Indicator(*this);
-        return _indicator->Start();
+        _reporter = std::make_unique<geometry::occt::ProgressReporter>(
+            [this](double fraction) { setProgress(fraction); }, [this] { return cancelled(); });
+        return _reporter->start();
     }
 
     std::optional<double> TaskContext::progress() const
