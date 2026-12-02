@@ -1,3 +1,4 @@
+#include "platform/settings/settings_registry.hpp"
 #include "platform/telemetry/telemetry.hpp"
 #include "support/temp_dir.hpp"
 
@@ -487,4 +488,74 @@ TEST_CASE("Telemetry: each sample carries its own id, kept when it is sent again
     CHECK(a != b);
     CHECK(second[0].at("id") == a); // the server can tell a resend from a new sample
     CHECK(second[1].at("id") == b);
+}
+
+namespace
+{
+    /** Fixture plus a clean SettingsRegistry, for the opt-in toggle. */
+    struct SettingsFixture : Fixture
+    {
+        platform::settings::SettingsRegistry& settings = platform::settings::SettingsRegistry::getInstance();
+
+        SettingsFixture()
+        {
+            settings.clear();
+        }
+
+        ~SettingsFixture()
+        {
+            telemetry.reset(); // drops its subscription before the registry forgets it
+            settings.clear();
+        }
+    };
+} // namespace
+
+TEST_CASE_METHOD(SettingsFixture, "Telemetry: an off-by-default toggle in the Privacy section", "[platform][telemetry]")
+{
+    telemetry.useSettings(settings);
+
+    const auto* setting = settings.find(platform::telemetry::kEnabledSetting);
+    REQUIRE(setting != nullptr);
+    CHECK(setting->kind == platform::settings::Kind::Toggle);
+    CHECK(setting->defaultValue == "0");
+    CHECK(setting->section == "settings.section.privacy");
+    CHECK(setting->label == "settings.telemetry.enabled");
+    CHECK(setting->note == "settings.telemetry.note");
+    CHECK_FALSE(telemetry.enabled());
+}
+
+TEST_CASE_METHOD(SettingsFixture, "Telemetry: the toggle turns it on and off", "[platform][telemetry]")
+{
+    telemetry.useSettings(settings);
+
+    settings.set(platform::telemetry::kEnabledSetting, "1");
+    CHECK(telemetry.enabled());
+    telemetry.record("test.op", report());
+    CHECK(std::filesystem::exists(spool()));
+
+    settings.set(platform::telemetry::kEnabledSetting, "0");
+    CHECK_FALSE(telemetry.enabled());
+    CHECK_FALSE(std::filesystem::exists(spool()));
+}
+
+TEST_CASE_METHOD(SettingsFixture, "Telemetry: a saved opt-in is honoured at startup", "[platform][telemetry]")
+{
+    const auto file = dir.path() / "settings.cfg";
+    std::ofstream(file) << platform::telemetry::kEnabledSetting << " 1\n";
+    settings.load(file);
+
+    telemetry.useSettings(settings);
+
+    CHECK(telemetry.enabled());
+}
+
+TEST_CASE_METHOD(SettingsFixture, "Telemetry: without a folder there is no toggle and nothing is recorded",
+                 "[platform][telemetry]")
+{
+    telemetry.reset(); // not configured
+
+    telemetry.useSettings(settings);
+
+    CHECK(settings.find(platform::telemetry::kEnabledSetting) == nullptr);
+    CHECK_FALSE(telemetry.enabled());
 }

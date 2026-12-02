@@ -1,13 +1,13 @@
 #include "bootstrap.hpp"
 
 #include "app/app.hpp"
-#include "app/bootstrap/telemetry_setup.hpp"
 #include "core/utils/data_root.hpp"
 #include "core/utils/os_compatibility.hpp"
 #include "core/utils/user_dirs.hpp"
 #include "platform/locale/locale_manager.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/settings/settings_registry.hpp"
+#include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 #include "platform/utils/version.hpp"
 #include "ui/layouts/layout_registration.hpp"
@@ -17,6 +17,8 @@
 #include "ui/windows/main_window/main_window.hpp"
 
 #include <filesystem>
+#include <string>
+#include <utility>
 #include <wx/stdpaths.h>
 
 namespace app
@@ -36,6 +38,27 @@ namespace app
         {
             wxString exe = wxStandardPaths::Get().GetExecutablePath();
             return std::filesystem::path(exe.ToStdString(wxConvUTF8));
+        }
+
+        /** @brief Where telemetry reports go unless $SPLINTER3D_TELEMETRY_URL says otherwise (a local server). */
+        constexpr const char* kTelemetryEndpoint = "https://telemetry.splinter3d.com/v1/reports";
+
+        /**
+         * @brief Configures platform::telemetry::Telemetry for this app. The spool
+         * sits next to the scalability profiles (per user, per machine), unless
+         * $SPLINTER3D_TELEMETRY_DIR says otherwise (tests).
+         */
+        void configureTelemetry(const std::filesystem::path& dataRoot)
+        {
+            platform::telemetry::Config config;
+            config.directory = core::utils::environmentPath("SPLINTER3D_TELEMETRY_DIR");
+            if (config.directory.empty())
+                config.directory = core::utils::profilesDir(dataRoot);
+            const auto url    = core::utils::environmentPath("SPLINTER3D_TELEMETRY_URL");
+            config.endpoint   = url.empty() ? std::string(kTelemetryEndpoint) : url.string();
+            config.appVersion = std::string(platform::utils::kVersion);
+            config.channel    = platform::utils::kReleaseBuild ? "release" : "dev";
+            platform::telemetry::Telemetry::getInstance().configure(std::move(config));
         }
     } // namespace
 
@@ -104,12 +127,11 @@ namespace app
         platform::logger::clog("[bootstrap] creating main window");
         auto mainWindow = std::make_unique<ui::windows::MainWindow>();
 
-        // Opt-in performance telemetry (Settings > Privacy, off by default), kept next to the
-        // scalability profiles: per user and per machine. Declared after the window's settings,
-        // so Privacy comes last in the settings panel. Lives as long as the process.
+        // Opt-in performance telemetry (Settings > Privacy, off by default). Its setting is
+        // declared after the window's, so Privacy comes last in the settings panel.
         platform::logger::clog("[bootstrap] setting up telemetry");
-        static platform::settings::Subscription telemetrySubscription = setUpTelemetry(
-            settings, {resolveTelemetryDirectory(core::utils::profilesDir(dataRoot)), resolveTelemetryEndpoint(), std::string(platform::utils::kVersion), platform::utils::kReleaseBuild ? "release" : "dev", {}});
+        configureTelemetry(dataRoot);
+        platform::telemetry::Telemetry::getInstance().useSettings(settings);
 
         return std::make_unique<App>(std::move(mainWindow));
     }

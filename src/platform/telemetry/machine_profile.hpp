@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <string_view>
 
 namespace platform::telemetry
 {
@@ -24,6 +25,14 @@ namespace platform::telemetry
 
     /** @brief Reads this machine's profile; a field it cannot read stays empty/0. */
     [[nodiscard]] MachineProfile collectMachineProfile();
+
+    /**
+     * @brief The CPU model in the text of a Linux /proc/cpuinfo: "model name"
+     * (x86), else "Processor"/"Hardware" (older ARM kernels), else the vendor
+     * named from "CPU implementer" with the "CPU part" id, as lscpu does (arm64
+     * kernels list nothing else, e.g. "Apple part 0x033"). Empty if none.
+     */
+    [[nodiscard]] std::string cpuModelFromCpuinfo(std::string_view cpuinfo);
 
     /** @brief The profile as the wire format's "machine" object; empty/0 fields are left out. */
     [[nodiscard]] nlohmann::json toJson(const MachineProfile& profile);

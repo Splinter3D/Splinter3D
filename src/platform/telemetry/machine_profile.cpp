@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <exception>
 #include <fstream>
+#include <iterator>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -44,6 +47,17 @@ namespace platform::telemetry
 #else
             return "unknown";
 #endif
+        }
+
+        std::string valueAfter(const std::string& line, char separator)
+        {
+            const auto at = line.find(separator);
+            if (at == std::string::npos)
+                return {};
+            std::string value = trim(line.substr(at + 1));
+            if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
+                value = value.substr(1, value.size() - 2);
+            return value;
         }
 
 #if defined(_WIN32)
@@ -111,17 +125,6 @@ namespace platform::telemetry
         }
 #else
         // Value of `key=value` or `key: value`, unquoted.
-        std::string valueAfter(const std::string& line, char separator)
-        {
-            const auto at = line.find(separator);
-            if (at == std::string::npos)
-                return {};
-            std::string value = trim(line.substr(at + 1));
-            if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
-                value = value.substr(1, value.size() - 2);
-            return value;
-        }
-
         std::string osVersion()
         {
             std::string   name;
@@ -143,23 +146,16 @@ namespace platform::telemetry
 
         std::string cpuModel()
         {
-            // x86: "model name"; some ARM kernels: "Hardware" or "Processor".
-            std::string   fallback;
             std::ifstream cpuinfo("/proc/cpuinfo");
-            for (std::string line; std::getline(cpuinfo, line);)
+            std::string   model = cpuModelFromCpuinfo(
+                std::string(std::istreambuf_iterator<char>(cpuinfo), std::istreambuf_iterator<char>()));
+            if (model.empty())
             {
-                if (line.rfind("model name", 0) == 0)
-                    return valueAfter(line, ':');
-                if (fallback.empty() && (line.rfind("Hardware", 0) == 0 || line.rfind("Processor", 0) == 0))
-                    fallback = valueAfter(line, ':');
+                std::ifstream board("/proc/device-tree/model");
+                std::getline(board, model, '\0');
+                model = trim(model);
             }
-            if (fallback.empty())
-            {
-                std::ifstream model("/proc/device-tree/model");
-                std::getline(model, fallback, '\0');
-                fallback = trim(fallback);
-            }
-            return fallback;
+            return model;
         }
 
         std::uint64_t ramBytes()
@@ -170,6 +166,59 @@ namespace platform::telemetry
         }
 #endif
     } // namespace
+
+    std::string cpuModelFromCpuinfo(std::string_view cpuinfo)
+    {
+        // "CPU implementer" ids, from the Arm ARM's MIDR_EL1 table (as lscpu names them).
+        static constexpr std::pair<unsigned, std::string_view> kImplementers[] = {
+            {0x41, "ARM"},
+            {0x42, "Broadcom"},
+            {0x43, "Cavium"},
+            {0x46, "Fujitsu"},
+            {0x48, "HiSilicon"},
+            {0x4e, "NVIDIA"},
+            {0x51, "Qualcomm"},
+            {0x53, "Samsung"},
+            {0x61, "Apple"},
+            {0xc0, "Ampere"},
+        };
+
+        std::string fallback;
+        std::string implementer;
+        std::string part;
+        for (std::size_t start = 0; start < cpuinfo.size();)
+        {
+            const std::size_t end = std::min(cpuinfo.find('\n', start), cpuinfo.size());
+            const std::string line(cpuinfo.substr(start, end - start));
+            start = end + 1;
+
+            if (line.rfind("model name", 0) == 0)
+                return valueAfter(line, ':');
+            if (fallback.empty() && (line.rfind("Hardware", 0) == 0 || line.rfind("Processor", 0) == 0))
+                fallback = valueAfter(line, ':');
+            else if (implementer.empty() && line.rfind("CPU implementer", 0) == 0)
+                implementer = valueAfter(line, ':');
+            else if (part.empty() && line.rfind("CPU part", 0) == 0)
+                part = valueAfter(line, ':');
+        }
+        if (!fallback.empty() || implementer.empty())
+            return fallback;
+
+        std::string vendor;
+        try
+        {
+            const unsigned id = static_cast<unsigned>(std::stoul(implementer, nullptr, 16));
+            for (const auto& [known, name] : kImplementers)
+                if (known == id)
+                    vendor = name;
+        }
+        catch (const std::exception&)
+        {
+        }
+        if (vendor.empty())
+            vendor = "implementer " + implementer;
+        return part.empty() ? vendor : vendor + " part " + part;
+    }
 
     MachineProfile collectMachineProfile()
     {

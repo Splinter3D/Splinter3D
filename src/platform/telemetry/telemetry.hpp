@@ -2,6 +2,7 @@
 
 #include "machine_profile.hpp"
 #include "platform/benchmark/benchmark.hpp"
+#include "platform/settings/settings_registry.hpp"
 #include "sample.hpp"
 
 #include <atomic>
@@ -22,6 +23,9 @@
 
 namespace platform::telemetry
 {
+    /** @brief The opt-in toggle (Settings > Privacy); off by default. */
+    inline constexpr const char* kEnabledSetting = "telemetry.enabled";
+
     /** @brief How a send went. */
     enum class SendResult
     {
@@ -95,6 +99,13 @@ namespace platform::telemetry
         void               setEnabled(bool on);
         [[nodiscard]] bool enabled() const noexcept;
 
+        /**
+         * @brief Declares the kEnabledSetting toggle and follows it, from its
+         * saved value on. Call after configure(); without a directory, declares
+         * nothing and leaves telemetry off. UI thread only.
+         */
+        void useSettings(settings::SettingsRegistry& settings);
+
         /** @brief Spools one sample of `operation` if enabled; never throws, never blocks on the network. */
         void record(std::string_view operation, const benchmark::Report& report, Attributes attributes = {}) noexcept;
 
@@ -142,6 +153,8 @@ namespace platform::telemetry
 
         std::mutex                    _profileMutex;
         std::optional<MachineProfile> _profile;
+
+        settings::Subscription _settingsSubscription; // UI thread only
 
         std::mutex                  _threadMutex;
         std::condition_variable_any _wake;

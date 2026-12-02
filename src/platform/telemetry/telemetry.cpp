@@ -1,5 +1,6 @@
 #include "telemetry.hpp"
 
+#include "platform/logger/logger.hpp"
 #include "platform/networking/http_client.hpp"
 
 #include <array>
@@ -119,6 +120,28 @@ namespace platform::telemetry
     bool Telemetry::enabled() const noexcept
     {
         return _enabled.load(std::memory_order_acquire) && !_closed.load(std::memory_order_acquire);
+    }
+
+    void Telemetry::useSettings(settings::SettingsRegistry& settings)
+    {
+        {
+            const std::lock_guard lock(_mutex);
+            if (_config.directory.empty())
+            {
+                logger::clog("[telemetry] no per-user folder: telemetry unavailable");
+                return;
+            }
+        }
+
+        using settings::Kind;
+        _settingsSubscription = settings.add(
+            {kEnabledSetting, "settings.section.privacy", "settings.telemetry.enabled", "settings.telemetry.note", Kind::Toggle, "0", {}},
+            [this](const std::string& value) {
+                setEnabled(value == "1");
+                logger::clog("[telemetry] ", value == "1" ? "on" : "off");
+            });
+        setEnabled(settings.isOn(kEnabledSetting));
+        logger::clog("[telemetry] ", enabled() ? "on" : "off (opt-in in Settings > Privacy)");
     }
 
     void Telemetry::abortSends()
@@ -433,6 +456,7 @@ namespace platform::telemetry
 #if defined(SPLINTER3D_TESTING)
     void Telemetry::reset()
     {
+        _settingsSubscription.reset();
         stopThread();
         {
             const std::lock_guard lock(_mutex);
