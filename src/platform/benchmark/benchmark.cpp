@@ -103,6 +103,16 @@ namespace platform::benchmark
             return std::nullopt;
         return static_cast<std::int64_t>(counters.WorkingSetSize);
     }
+
+    detail::OsCounters detail::osCounters() noexcept
+    {
+        // Windows counts soft and hard faults together, and has no per-process context switch count.
+        OsCounters              result;
+        PROCESS_MEMORY_COUNTERS counters{};
+        if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
+            result.pageFaults = static_cast<std::int64_t>(counters.PageFaultCount);
+        return result;
+    }
 #else
     std::optional<Duration> detail::processCpuTime() noexcept
     {
@@ -136,6 +146,23 @@ namespace platform::benchmark
             return std::nullopt;
         return static_cast<std::int64_t>(resident) * sysconf(_SC_PAGESIZE);
 #endif
+    }
+
+    detail::OsCounters detail::osCounters() noexcept
+    {
+        OsCounters result;
+        rusage     usage{};
+        if (getrusage(RUSAGE_SELF, &usage) != 0)
+            return result;
+        result.minorPageFaults = static_cast<std::int64_t>(usage.ru_minflt);
+        result.majorPageFaults = static_cast<std::int64_t>(usage.ru_majflt);
+        result.pageFaults      = *result.minorPageFaults + *result.majorPageFaults;
+#if !defined(__APPLE__)
+        // Darwin leaves ru_nvcsw at 0 (only ru_nivcsw is filled in): no data, rather than a false 0.
+        result.voluntaryContextSwitches = static_cast<std::int64_t>(usage.ru_nvcsw);
+#endif
+        result.involuntaryContextSwitches = static_cast<std::int64_t>(usage.ru_nivcsw);
+        return result;
     }
 #endif
 
@@ -171,6 +198,12 @@ namespace platform::benchmark
             separate() << "gpu " << *report.gpu << " %";
         if (report.longestFrame)
             separate() << "longest frame " << report.longestFrame->count() << " ms";
+        if (report.pageFaults)
+            separate() << "faults " << *report.pageFaults;
+        if (report.voluntaryContextSwitches && report.involuntaryContextSwitches)
+            separate() << "ctx switches " << *report.voluntaryContextSwitches << '/' << *report.involuntaryContextSwitches;
+        else if (report.involuntaryContextSwitches) // macOS has no voluntary count
+            separate() << "ctx switches " << *report.involuntaryContextSwitches << " involuntary";
         if (first)
             stream << "no metrics";
 

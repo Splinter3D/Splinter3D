@@ -6,7 +6,8 @@
       "general": "General",
       "import": "Importaci\u00f3n",
       "viewer": "Visor",
-      "keys": "Atajos de teclado"
+      "keys": "Atajos de teclado",
+      "privacy": "Privacidad"
     },
     "general": {
       "language": "Idioma",
@@ -56,6 +57,10 @@
       "none": "Ninguno",
       "reset_tooltip": "Volver al atajo predeterminado",
       "conflict": "Este atajo tambi\u00e9n lo usa otra acci\u00f3n."
+    },
+    "telemetry": {
+      "enabled": "Enviar datos de rendimiento an\u00f3nimos",
+      "note": "Env\u00eda cu\u00e1nto tardan las operaciones y tu hardware (sistema, CPU, RAM) para ayudar a mejorar Splinter3D. Sin nombres de archivo ni datos personales. Detalles: https://perf.splinter3d.com/privacy"
     }
   },
   "quit": "Salir",

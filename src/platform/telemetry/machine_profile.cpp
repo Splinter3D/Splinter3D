@@ -1,0 +1,209 @@
+#include "machine_profile.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <fstream>
+#include <string_view>
+#include <thread>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#else
+#include <sys/utsname.h>
+#include <unistd.h>
+#endif
+
+namespace platform::telemetry
+{
+    namespace
+    {
+        std::string trim(std::string text)
+        {
+            const auto space = [](unsigned char c) { return std::isspace(c) != 0; };
+            text.erase(text.begin(), std::find_if_not(text.begin(), text.end(), space));
+            text.erase(std::find_if_not(text.rbegin(), text.rend(), space).base(), text.end());
+            return text;
+        }
+
+        constexpr std::string_view buildArch()
+        {
+#if defined(__aarch64__) || defined(_M_ARM64)
+            return "arm64";
+#elif defined(__x86_64__) || defined(_M_X64)
+            return "x86_64";
+#else
+            return "unknown";
+#endif
+        }
+
+#if defined(_WIN32)
+        std::string osVersion()
+        {
+            // GetVersionEx lies to unmanifested apps; RtlGetVersion does not.
+            using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
+            const HMODULE ntdll   = GetModuleHandleW(L"ntdll.dll");
+            if (!ntdll)
+                return {};
+            const auto rtlGetVersion =
+                reinterpret_cast<RtlGetVersionFn>(reinterpret_cast<void*>(GetProcAddress(ntdll, "RtlGetVersion")));
+            OSVERSIONINFOW info{};
+            info.dwOSVersionInfoSize = sizeof(info);
+            if (!rtlGetVersion || rtlGetVersion(&info) != 0)
+                return {};
+            return std::to_string(info.dwMajorVersion) + "." + std::to_string(info.dwMinorVersion) + "." +
+                   std::to_string(info.dwBuildNumber);
+        }
+
+        std::string cpuModel()
+        {
+            char  name[256]{};
+            DWORD size = sizeof(name);
+            if (RegGetValueA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
+                             "ProcessorNameString", RRF_RT_REG_SZ, nullptr, name, &size) != ERROR_SUCCESS)
+                return {};
+            return trim(name);
+        }
+
+        std::uint64_t ramBytes()
+        {
+            MEMORYSTATUSEX status{};
+            status.dwLength = sizeof(status);
+            return GlobalMemoryStatusEx(&status) ? status.ullTotalPhys : 0;
+        }
+#elif defined(__APPLE__)
+        std::string sysctlString(const char* name)
+        {
+            std::size_t size = 0;
+            if (sysctlbyname(name, nullptr, &size, nullptr, 0) != 0 || size == 0)
+                return {};
+            std::string value(size, '\0');
+            if (sysctlbyname(name, value.data(), &size, nullptr, 0) != 0)
+                return {};
+            value.resize(std::strlen(value.c_str()));
+            return trim(value);
+        }
+
+        std::string osVersion()
+        {
+            return sysctlString("kern.osproductversion");
+        }
+
+        std::string cpuModel()
+        {
+            return sysctlString("machdep.cpu.brand_string");
+        }
+
+        std::uint64_t ramBytes()
+        {
+            std::uint64_t memory = 0;
+            std::size_t   size   = sizeof(memory);
+            return sysctlbyname("hw.memsize", &memory, &size, nullptr, 0) == 0 ? memory : 0;
+        }
+#else
+        // Value of `key=value` or `key: value`, unquoted.
+        std::string valueAfter(const std::string& line, char separator)
+        {
+            const auto at = line.find(separator);
+            if (at == std::string::npos)
+                return {};
+            std::string value = trim(line.substr(at + 1));
+            if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
+                value = value.substr(1, value.size() - 2);
+            return value;
+        }
+
+        std::string osVersion()
+        {
+            std::string   name;
+            std::string   version;
+            std::ifstream release("/etc/os-release");
+            for (std::string line; std::getline(release, line);)
+            {
+                if (line.rfind("NAME=", 0) == 0)
+                    name = valueAfter(line, '=');
+                else if (line.rfind("VERSION_ID=", 0) == 0)
+                    version = valueAfter(line, '=');
+            }
+            std::string result = trim(name + " " + version);
+            utsname     kernel{};
+            if (uname(&kernel) == 0)
+                result += (result.empty() ? "" : " ") + std::string("(kernel ") + kernel.release + ")";
+            return result;
+        }
+
+        std::string cpuModel()
+        {
+            // x86: "model name"; some ARM kernels: "Hardware" or "Processor".
+            std::string   fallback;
+            std::ifstream cpuinfo("/proc/cpuinfo");
+            for (std::string line; std::getline(cpuinfo, line);)
+            {
+                if (line.rfind("model name", 0) == 0)
+                    return valueAfter(line, ':');
+                if (fallback.empty() && (line.rfind("Hardware", 0) == 0 || line.rfind("Processor", 0) == 0))
+                    fallback = valueAfter(line, ':');
+            }
+            if (fallback.empty())
+            {
+                std::ifstream model("/proc/device-tree/model");
+                std::getline(model, fallback, '\0');
+                fallback = trim(fallback);
+            }
+            return fallback;
+        }
+
+        std::uint64_t ramBytes()
+        {
+            const long pages    = sysconf(_SC_PHYS_PAGES);
+            const long pageSize = sysconf(_SC_PAGE_SIZE);
+            return pages > 0 && pageSize > 0 ? static_cast<std::uint64_t>(pages) * static_cast<std::uint64_t>(pageSize) : 0;
+        }
+#endif
+    } // namespace
+
+    MachineProfile collectMachineProfile()
+    {
+        MachineProfile profile;
+#if defined(_WIN32)
+        profile.os = "Windows";
+#elif defined(__APPLE__)
+        profile.os = "macOS";
+#else
+        profile.os = "Linux";
+#endif
+        profile.osVersion    = osVersion();
+        profile.arch         = std::string(buildArch());
+        profile.cpuModel     = cpuModel();
+        profile.logicalCores = std::thread::hardware_concurrency();
+        profile.ramBytes     = ramBytes();
+        return profile;
+    }
+
+    nlohmann::json toJson(const MachineProfile& profile)
+    {
+        nlohmann::json json = nlohmann::json::object();
+        const auto     text = [&](const char* key, const std::string& value) {
+            if (!value.empty())
+                json[key] = value;
+        };
+        text("os", profile.os);
+        text("os_version", profile.osVersion);
+        text("arch", profile.arch);
+        text("cpu_model", profile.cpuModel);
+        if (profile.logicalCores != 0)
+            json["logical_cores"] = profile.logicalCores;
+        if (profile.ramBytes != 0)
+            json["ram_bytes"] = profile.ramBytes;
+        return json;
+    }
+} // namespace platform::telemetry

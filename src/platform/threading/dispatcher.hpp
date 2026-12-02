@@ -2,6 +2,7 @@
 
 #include "execution_context.hpp"
 #include "platform/benchmark/benchmark.hpp"
+#include "platform/telemetry/sample.hpp"
 #include "platform/utils/singleton.hpp"
 #include "scalability_profile.hpp"
 #include "worker_pool.hpp"
@@ -168,7 +169,7 @@ namespace platform::threading
       private:
         static constexpr benchmark::Metrics kMetrics =
             benchmark::Metrics::Time | benchmark::Metrics::CPUTime | benchmark::Metrics::CPUCores |
-            benchmark::Metrics::RAM;
+            benchmark::Metrics::RAM | benchmark::Metrics::OS;
 
         struct Ticket
         {
@@ -200,14 +201,14 @@ namespace platform::threading
                 }
                 catch (...)
                 {
-                    _dispatcher._release(_ticket, std::nullopt, false);
+                    _dispatcher._release(_ticket, std::nullopt, false, {});
                     throw;
                 }
             }
 
             ~Lease()
             {
-                _dispatcher._release(_ticket, report, std::uncaught_exceptions() == _exceptions);
+                _dispatcher._release(_ticket, report, std::uncaught_exceptions() == _exceptions, _annotations.take());
             }
 
             Lease(const Lease&)            = delete;
@@ -219,13 +220,17 @@ namespace platform::threading
             Dispatcher&                            _dispatcher;
             Ticket                                 _ticket;
             int                                    _exceptions;
+            telemetry::AnnotationScope             _annotations; // what fn says about its input (telemetry::annotate())
             std::optional<ExecutionContext::Scope> _scope;
         };
 
         Dispatcher();
 
         Ticket     _acquire(std::string_view operation);
-        void       _release(Ticket& ticket, const std::optional<benchmark::Report>& report, bool succeeded) noexcept;
+        void       _release(Ticket&                                 ticket,
+                            const std::optional<benchmark::Report>& report,
+                            bool                                    succeeded,
+                            telemetry::Attributes                   attributes) noexcept;
         Operation& _operation(std::string_view operation);
         void       _capacityFreed() noexcept;
 

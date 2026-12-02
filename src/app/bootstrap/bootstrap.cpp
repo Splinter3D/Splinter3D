@@ -1,6 +1,7 @@
 #include "bootstrap.hpp"
 
 #include "app/app.hpp"
+#include "app/bootstrap/telemetry_setup.hpp"
 #include "core/utils/data_root.hpp"
 #include "core/utils/os_compatibility.hpp"
 #include "core/utils/user_dirs.hpp"
@@ -8,6 +9,7 @@
 #include "platform/logger/logger.hpp"
 #include "platform/settings/settings_registry.hpp"
 #include "platform/threading/dispatcher.hpp"
+#include "platform/utils/version.hpp"
 #include "ui/layouts/layout_registration.hpp"
 #include "ui/menus/menu_registration.hpp"
 #include "ui/panels/panel_registration.hpp"
@@ -101,6 +103,13 @@ namespace app
 
         platform::logger::clog("[bootstrap] creating main window");
         auto mainWindow = std::make_unique<ui::windows::MainWindow>();
+
+        // Opt-in performance telemetry (Settings > Privacy, off by default), kept next to the
+        // scalability profiles: per user and per machine. Declared after the window's settings,
+        // so Privacy comes last in the settings panel. Lives as long as the process.
+        platform::logger::clog("[bootstrap] setting up telemetry");
+        static platform::settings::Subscription telemetrySubscription = setUpTelemetry(
+            settings, {resolveTelemetryDirectory(core::utils::profilesDir(dataRoot)), resolveTelemetryEndpoint(), std::string(platform::utils::kVersion), platform::utils::kReleaseBuild ? "release" : "dev", {}});
 
         return std::make_unique<App>(std::move(mainWindow));
     }

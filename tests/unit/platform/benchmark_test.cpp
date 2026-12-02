@@ -294,6 +294,105 @@ TEST_CASE("Benchmark: a report formats its set fields", "[platform][benchmark]")
     CHECK(stream.str() == formatReport(report) + " 0.125");
 }
 
+TEST_CASE("Benchmark: measure() with OS reports page faults on every platform", "[platform][benchmark]")
+{
+    std::optional<Report> report;
+    measure(&report, platform::benchmark::Metrics::OS, [] {
+        // Fresh pages: touching each one faults it in.
+        std::vector<char> memory(64u << 20);
+        for (std::size_t i = 0; i < memory.size(); i += 4096)
+            memory[i] = static_cast<char>(i);
+        volatile char sink = memory[memory.size() / 2];
+        (void) sink;
+    });
+
+    REQUIRE(report.has_value());
+    REQUIRE(report->pageFaults.has_value());
+    CHECK(*report->pageFaults > 0);
+    CHECK_FALSE(report->time.has_value());
+}
+
+TEST_CASE("Benchmark: minor/major faults and context switches on POSIX only", "[platform][benchmark]")
+{
+    std::optional<Report> report;
+    measure(&report, platform::benchmark::Metrics::OS, [] { sleepFor(kSleep); });
+
+    REQUIRE(report.has_value());
+#if defined(_WIN32)
+    CHECK_FALSE(report->minorPageFaults.has_value());
+    CHECK_FALSE(report->majorPageFaults.has_value());
+    CHECK_FALSE(report->voluntaryContextSwitches.has_value());
+    CHECK_FALSE(report->involuntaryContextSwitches.has_value());
+#else
+    REQUIRE(report->minorPageFaults.has_value());
+    REQUIRE(report->majorPageFaults.has_value());
+    REQUIRE(report->involuntaryContextSwitches.has_value());
+    CHECK(*report->minorPageFaults >= 0);
+    CHECK(*report->majorPageFaults >= 0);
+    CHECK(*report->pageFaults == *report->minorPageFaults + *report->majorPageFaults);
+    CHECK(*report->involuntaryContextSwitches >= 0);
+#if defined(__APPLE__)
+    CHECK_FALSE(report->voluntaryContextSwitches.has_value()); // Darwin does not count them
+#else
+    REQUIRE(report->voluntaryContextSwitches.has_value());
+    CHECK(*report->voluntaryContextSwitches >= 1); // sleeping gives the CPU up
+#endif
+#endif
+}
+
+TEST_CASE("Benchmark: OS counters are not sampled unless requested", "[platform][benchmark]")
+{
+    std::optional<Report> report;
+    measure(&report, platform::benchmark::Metrics::Time, [] { sleepFor(1ms); });
+
+    REQUIRE(report.has_value());
+    CHECK_FALSE(report->pageFaults.has_value());
+    CHECK_FALSE(report->minorPageFaults.has_value());
+    CHECK_FALSE(report->majorPageFaults.has_value());
+    CHECK_FALSE(report->voluntaryContextSwitches.has_value());
+    CHECK_FALSE(report->involuntaryContextSwitches.has_value());
+}
+
+TEST_CASE("Benchmark: ALL and NOFPS include the OS counters", "[platform][benchmark]")
+{
+    CHECK((platform::benchmark::ALL & platform::benchmark::Metrics::OS) != 0);
+    CHECK((platform::benchmark::NOFPS & platform::benchmark::Metrics::OS) != 0);
+}
+
+TEST_CASE("Benchmark: an OS counter that went backwards is not reported", "[platform][benchmark]")
+{
+    // Windows' PageFaultCount is 32 bits: it can wrap during a long call.
+    platform::benchmark::detail::Sample before;
+    platform::benchmark::detail::Sample after;
+    before.os.pageFaults                 = 4'294'967'000;
+    after.os.pageFaults                  = 100;
+    before.os.involuntaryContextSwitches = 3;
+    after.os.involuntaryContextSwitches  = 5;
+
+    const Report report = platform::benchmark::detail::makeReport(platform::benchmark::Metrics::OS, before, after);
+
+    CHECK_FALSE(report.pageFaults.has_value());
+    CHECK(report.involuntaryContextSwitches == 2);
+}
+
+TEST_CASE("Benchmark: a report formats its OS counters", "[platform][benchmark]")
+{
+    Report report;
+    report.pageFaults = 12;
+    CHECK(platform::benchmark::formatReport(report) == "faults 12");
+
+    report.voluntaryContextSwitches   = 3;
+    report.involuntaryContextSwitches = 4;
+    CHECK(platform::benchmark::formatReport(report) == "faults 12, ctx switches 3/4");
+}
+
+TEST_CASE("Benchmark: involuntary context switches show without the voluntary count", "[platform][benchmark]")
+{
+    Report report; // as on macOS, which has no voluntary count
+    report.involuntaryContextSwitches = 4;
+    CHECK(platform::benchmark::formatReport(report) == "ctx switches 4 involuntary");
+}
+
 TEST_CASE("ScopeExit: runs its callback when leaving the scope", "[platform][benchmark]")
 {
     int calls = 0;

@@ -48,8 +48,9 @@ namespace platform::benchmark
         GPU      = 1 << 3,
         Time     = 1 << 4,
         FPS      = 1 << 5,
-        ALL      = CPUTime | CPUCores | RAM | GPU | Time | FPS,
-        NOFPS    = CPUTime | CPUCores | RAM | GPU | Time
+        OS       = 1 << 6, // page faults and context switches (OS overhead)
+        ALL      = CPUTime | CPUCores | RAM | GPU | Time | FPS | OS,
+        NOFPS    = CPUTime | CPUCores | RAM | GPU | Time | OS
     };
 
     [[nodiscard]] constexpr Metrics operator|(Metrics lhs, Metrics rhs) noexcept
@@ -106,6 +107,13 @@ namespace platform::benchmark
     /**
      * @brief What measure() sampled. A field is set only when its metric was
      * requested and the platform can provide it.
+     *
+     * The OS counters (Metrics::OS) are process-wide deltas, like cpuTime:
+     * work other threads do during the call counts too. pageFaults is set on
+     * every platform; Windows has no minor/major split and no per-process
+     * context switch count, so the other four are POSIX only - and macOS does
+     * not count voluntary context switches (getrusage leaves them at 0), so
+     * that one is Linux only.
      */
     struct Report
     {
@@ -115,6 +123,11 @@ namespace platform::benchmark
         std::optional<std::int64_t> ramBytes;
         std::optional<double>       gpu;
         std::optional<Duration>     longestFrame;
+        std::optional<std::int64_t> pageFaults;                 // minor + major
+        std::optional<std::int64_t> minorPageFaults;            // served without I/O
+        std::optional<std::int64_t> majorPageFaults;            // needed I/O
+        std::optional<std::int64_t> voluntaryContextSwitches;   // the process waited (I/O, locks, sleep)
+        std::optional<std::int64_t> involuntaryContextSwitches; // the OS preempted it
 
         bool operator==(const Report&) const = default;
     };
@@ -123,16 +136,38 @@ namespace platform::benchmark
     {
         using Clock = FrameClock::Clock;
 
+        /** @brief The process's cumulative OS counters (see Report). */
+        struct OsCounters
+        {
+            std::optional<std::int64_t> pageFaults;
+            std::optional<std::int64_t> minorPageFaults;
+            std::optional<std::int64_t> majorPageFaults;
+            std::optional<std::int64_t> voluntaryContextSwitches;
+            std::optional<std::int64_t> involuntaryContextSwitches;
+        };
+
         struct Sample
         {
             Clock::time_point           wall{};
             std::optional<Duration>     cpuTime;
             std::optional<std::int64_t> ramBytes;
+            OsCounters                  os;
         };
 
         // Implemented per platform in benchmark.cpp; empty when unavailable.
         [[nodiscard]] std::optional<Duration>     processCpuTime() noexcept;
         [[nodiscard]] std::optional<std::int64_t> residentMemoryBytes() noexcept;
+        [[nodiscard]] OsCounters                  osCounters() noexcept;
+
+        // How much a cumulative OS counter grew; nothing when it went backwards
+        // (Windows' 32-bit PageFaultCount wraps) - a negative count is not data.
+        [[nodiscard]] inline std::optional<std::int64_t> delta(const std::optional<std::int64_t>& before,
+                                                               const std::optional<std::int64_t>& after) noexcept
+        {
+            if (before && after && *after >= *before)
+                return *after - *before;
+            return std::nullopt;
+        }
 
         [[nodiscard]] constexpr bool wants(Metrics metrics, Metrics metric) noexcept
         {
@@ -146,6 +181,8 @@ namespace platform::benchmark
                 result.cpuTime = processCpuTime();
             if (wants(metrics, Metrics::RAM))
                 result.ramBytes = residentMemoryBytes();
+            if (wants(metrics, Metrics::OS))
+                result.os = osCounters();
             return result;
         }
 
@@ -168,6 +205,14 @@ namespace platform::benchmark
                 report.ramBytes = *after.ramBytes - *before.ramBytes;
             if (wants(metrics, Metrics::FPS) && FrameClock::running())
                 report.longestFrame = FrameClock::between(before.wall, after.wall).longestGap;
+            if (wants(metrics, Metrics::OS))
+            {
+                report.pageFaults                 = delta(before.os.pageFaults, after.os.pageFaults);
+                report.minorPageFaults            = delta(before.os.minorPageFaults, after.os.minorPageFaults);
+                report.majorPageFaults            = delta(before.os.majorPageFaults, after.os.majorPageFaults);
+                report.voluntaryContextSwitches   = delta(before.os.voluntaryContextSwitches, after.os.voluntaryContextSwitches);
+                report.involuntaryContextSwitches = delta(before.os.involuntaryContextSwitches, after.os.involuntaryContextSwitches);
+            }
             return report;
         }
     } // namespace detail
@@ -223,7 +268,7 @@ namespace platform::benchmark
     /**
      * @brief Writes the report's set fields on one line, e.g.
      * "time 1.54 ms, cpu 1.50 ms, cores 0.97, ram +1.20 MiB,
-     * longest frame 33.10 ms",
+     * longest frame 33.10 ms, faults 120, ctx switches 3/1",
      * or "no metrics" when none is set.
      */
     std::ostream& operator<<(std::ostream& stream, const Report& report);

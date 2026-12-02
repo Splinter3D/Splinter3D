@@ -11,9 +11,12 @@ set(OCCT_LIBRARIES
 
 find_package(nlohmann_json CONFIG REQUIRED)
 
+# HTTPS for telemetry (platform/networking): Schannel on Windows, OpenSSL elsewhere.
+find_package(CURL CONFIG REQUIRED)
+
 set(GLFW_LINK_TARGET "")
 
-set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json)
+set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json CURL::libcurl)
 
 if(WIN32)
     # Add Windows-specific libraries for nativefiledialog-extended

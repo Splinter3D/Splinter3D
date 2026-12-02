@@ -1,3 +1,4 @@
+#include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 #include "platform/utils/version.hpp"
 #include "support/temp_dir.hpp"
@@ -15,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 
 using platform::benchmark::Duration;
 using platform::benchmark::Report;
@@ -457,4 +459,98 @@ TEST_CASE("Dispatcher: onCapacityFreed fires when a top-level run gives its work
     dispatcher.unsubscribe(token);
     dispatcher.run("c.after", [] { });
     CHECK(freed == 1);
+}
+
+namespace
+{
+    // Telemetry pointed at a temporary folder, its sends captured instead of posted.
+    struct TelemetryCapture
+    {
+        TempDir                         dir;
+        std::vector<nlohmann::json>     bodies;
+        platform::telemetry::Telemetry& telemetry = platform::telemetry::Telemetry::getInstance();
+
+        explicit TelemetryCapture(bool enable)
+        {
+            telemetry.reset();
+            platform::telemetry::Config config;
+            config.directory    = dir.path();
+            config.endpoint     = "http://telemetry.invalid/v1/reports";
+            config.appVersion   = "1.0.0";
+            config.channel      = "dev";
+            config.interval     = std::chrono::hours(1);
+            config.flushOnStart = false;
+            config.sender       = [this](const std::string&, const std::string& body, const std::atomic<bool>&) {
+                bodies.push_back(nlohmann::json::parse(body));
+                return platform::telemetry::SendResult::Sent;
+            };
+            telemetry.configure(std::move(config));
+            telemetry.setEnabled(enable);
+        }
+
+        ~TelemetryCapture()
+        {
+            telemetry.reset();
+        }
+
+        std::vector<nlohmann::json> samples()
+        {
+            telemetry.flush();
+            std::vector<nlohmann::json> all;
+            for (const auto& body : bodies)
+                for (const auto& sample : body.at("samples"))
+                    all.push_back(sample);
+            return all;
+        }
+    };
+} // namespace
+
+TEST_CASE("Dispatcher: a run is recorded to telemetry when enabled", "[platform][threading][telemetry]")
+{
+    TelemetryCapture capture(true);
+
+    Dispatcher::getInstance().run("test.telemetry", [] { platform::telemetry::annotate("n", 3.0); });
+
+    const auto samples = capture.samples();
+    REQUIRE(samples.size() == 1);
+    CHECK(samples[0].at("operation") == "test.telemetry");
+    CHECK(samples[0].at("attributes").at("n") == 3.0);
+    CHECK(samples[0].contains("wall_ms"));
+    CHECK(samples[0].contains("page_faults"));
+}
+
+TEST_CASE("Dispatcher: a nested run's annotations stay with it", "[platform][threading][telemetry]")
+{
+    TelemetryCapture capture(true);
+
+    Dispatcher::getInstance().run("test.outer", [] {
+        platform::telemetry::annotate("outer", 1.0);
+        Dispatcher::getInstance().run("test.inner", [] { platform::telemetry::annotate("inner", 2.0); });
+    });
+
+    const auto samples = capture.samples();
+    REQUIRE(samples.size() == 2);
+    CHECK(samples[0].at("operation") == "test.inner");
+    CHECK(samples[0].at("attributes") == nlohmann::json{{"inner", 2.0}});
+    CHECK(samples[1].at("operation") == "test.outer");
+    CHECK(samples[1].at("attributes") == nlohmann::json{{"outer", 1.0}});
+}
+
+TEST_CASE("Dispatcher: a throwing run is not recorded to telemetry", "[platform][threading][telemetry]")
+{
+    TelemetryCapture capture(true);
+
+    REQUIRE_THROWS(Dispatcher::getInstance().run("test.throws", []() -> int { throw std::runtime_error("boom"); }));
+
+    CHECK(capture.samples().empty());
+}
+
+TEST_CASE("Dispatcher: nothing is recorded to telemetry when it is disabled", "[platform][threading][telemetry]")
+{
+    TelemetryCapture capture(false);
+
+    Dispatcher::getInstance().run("test.telemetry", [] { });
+
+    CHECK(capture.samples().empty());
+    CHECK_FALSE(std::filesystem::exists(capture.dir.path() / platform::telemetry::Telemetry::kSpoolFile));
 }
