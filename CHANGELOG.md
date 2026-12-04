@@ -1,3 +1,16 @@
+## v0.3.0-rc.4 (2026-12-04)
+
+### Feat
+
+- telemetry
+
+### Fix
+
+- delete keybindings json file
+- moved telemetry bootstrap to platform/telemetry
+- set smooth shading to false by default
+- encapsulate includes that are not compliant with the defined architecture
+
 ## v0.3.0-rc.3 (2026-12-01)
 
 ### Fix
