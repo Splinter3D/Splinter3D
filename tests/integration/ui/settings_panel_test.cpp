@@ -10,7 +10,9 @@
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
+#include <wx/hyperlink.h>
 #include <wx/sizer.h>
+#include <wx/stattext.h>
 
 using platform::settings::Kind;
 using platform::settings::SettingsRegistry;
@@ -187,6 +189,27 @@ TEST_CASE_METHOD(SettingsFixture, "SettingsPanel: settings declared later show o
     panel->Show();
     pumpEvents();
     CHECK(findAll<wxCheckBox>(panel).size() == 2);
+}
+
+TEST_CASE_METHOD(SettingsFixture, "SettingsPanel: a web address in a note is a link", "[integration][ui][settings]")
+{
+    // An unknown locale key translates to itself: this note's text is the key.
+    settings.add({"test.linked", "settings.section.general", "settings.import.compute_brep", "Read the details at https://example.com/privacy.", Kind::Toggle, "0", {}});
+    panel->Hide();
+    panel->Show();
+    pumpEvents();
+
+    const auto links = findAll<wxHyperlinkCtrl>(panel);
+    REQUIRE(links.size() == 1);
+    CHECK(links.front()->GetURL() == "https://example.com/privacy"); // the sentence's full stop is not part of it
+    bool sentence = false;
+    for (auto* text : findAll<wxStaticText>(panel))
+        if (text->GetLabel().Contains("Read the details at"))
+        {
+            sentence = true;
+            CHECK_FALSE(text->GetLabel().Contains("https://")); // shown once, as the link
+        }
+    CHECK(sentence);
 }
 
 TEST_CASE_METHOD(SettingsFixture, "SettingsPanel: a setting without a section is not listed", "[integration][ui][settings]")

@@ -8,6 +8,7 @@
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
+#include <wx/hyperlink.h>
 #include <wx/settings.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
@@ -26,6 +27,35 @@ namespace ui::panels
         using platform::settings::Kind;
         using platform::settings::Setting;
         using platform::settings::SettingsRegistry;
+
+        // A note's text split around the first web address in it, if any.
+        struct NoteParts
+        {
+            wxString before;
+            wxString url; // empty: the note has no address
+            wxString after;
+        };
+
+        NoteParts splitAtUrl(const wxString& note)
+        {
+            int start = note.Find("https://");
+            if (start == wxNOT_FOUND)
+                start = note.Find("http://");
+            if (start == wxNOT_FOUND)
+                return {note, {}, {}};
+            auto end = static_cast<std::size_t>(start);
+            while (end < note.length() && !wxIsspace(note[end]))
+                ++end;
+            while (end > static_cast<std::size_t>(start) && wxString(".,;:)!?").Contains(note[end - 1]))
+                --end; // the sentence's punctuation is not part of the address
+            NoteParts parts;
+            parts.before = note.Left(static_cast<std::size_t>(start)).Trim();
+            parts.url    = note.Mid(static_cast<std::size_t>(start), end - static_cast<std::size_t>(start));
+            parts.after  = note.Mid(end).Trim(false);
+            if (parts.after.length() == 1 && wxString(".,;:)!?").Contains(parts.after))
+                parts.after.clear(); // a lone full stop after the link reads as noise
+            return parts;
+        }
 
         std::vector<std::string> declaredKeys()
         {
@@ -189,10 +219,20 @@ namespace ui::panels
 
         if (!setting.note.empty())
         {
-            auto* note = new wxStaticText(this, wxID_ANY, tr(setting.note));
-            note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
-            note->Wrap(FromDIP(kTextWidth));
-            sizer->Add(note, 0, wxTOP, 2);
+            // A web address in the note (e.g. a privacy policy) is shown as a link that opens the browser.
+            const NoteParts parts   = splitAtUrl(tr(setting.note));
+            const auto      addText = [&](const wxString& text) {
+                if (text.empty())
+                    return;
+                auto* note = new wxStaticText(this, wxID_ANY, text);
+                note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+                note->Wrap(FromDIP(kTextWidth));
+                sizer->Add(note, 0, wxTOP, 2);
+            };
+            addText(parts.before);
+            if (!parts.url.empty())
+                sizer->Add(new wxHyperlinkCtrl(this, wxID_ANY, parts.url, parts.url), 0, wxTOP, 2);
+            addText(parts.after);
         }
 
         subscriptions_.push_back(settings.subscribe(key, [this, show = row.show](const std::string& v) {

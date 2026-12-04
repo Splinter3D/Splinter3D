@@ -6,7 +6,8 @@
       "general": "General",
       "import": "Import",
       "viewer": "Viewer",
-      "keys": "Keyboard shortcuts"
+      "keys": "Keyboard shortcuts",
+      "privacy": "Privacy"
     },
     "general": {
       "language": "Language",
@@ -56,6 +57,10 @@
       "none": "None",
       "reset_tooltip": "Back to the default shortcut",
       "conflict": "This shortcut is also used by another action."
+    },
+    "telemetry": {
+      "enabled": "Send anonymous performance data",
+      "note": "Sends how long operations take and your hardware (OS, CPU, RAM) to help improve Splinter3D. No file names or personal data. Details: https://perf.splinter3d.com/privacy"
     }
   },
   "quit": "Quit",

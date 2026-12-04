@@ -6,7 +6,8 @@
       "general": "Allgemein",
       "import": "Import",
       "viewer": "Ansicht",
-      "keys": "Tastenk\u00fcrzel"
+      "keys": "Tastenk\u00fcrzel",
+      "privacy": "Datenschutz"
     },
     "general": {
       "language": "Sprache",
@@ -56,6 +57,10 @@
       "none": "Keine",
       "reset_tooltip": "Zur\u00fcck zum Standardk\u00fcrzel",
       "conflict": "Dieses K\u00fcrzel wird auch von einer anderen Aktion verwendet."
+    },
+    "telemetry": {
+      "enabled": "Anonyme Leistungsdaten senden",
+      "note": "Sendet, wie lange Vorg\u00e4nge dauern, und Ihre Hardware (Betriebssystem, CPU, RAM), um Splinter3D zu verbessern. Keine Dateinamen oder pers\u00f6nlichen Daten. Details: https://perf.splinter3d.com/privacy"
     }
   },
   "quit": "Beenden",

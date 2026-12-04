@@ -5,8 +5,10 @@
 #include "core/utils/data_root.hpp"
 #include "core/utils/os_compatibility.hpp"
 #include "platform/benchmark/benchmark.hpp"
+#include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 
+#include <chrono>
 #include <filesystem>
 #include <vector>
 #include <wx/image.h>
@@ -119,6 +121,8 @@ namespace app
             application_.reset();
         }
         platform::threading::Dispatcher::getInstance().save();
+        // Last chance to send this session's telemetry; what does not make it stays for the next start.
+        platform::telemetry::Telemetry::getInstance().shutdown(std::chrono::seconds(2));
 
         return wxApp::OnExit();
     }

@@ -4,10 +4,13 @@
 #include "platform/benchmark/benchmark.hpp"
 #include "platform/locale/locale_manager.hpp"
 #include "platform/logger/logger.hpp"
+#include "platform/telemetry/sample.hpp"
 #include "platform/threading/dispatcher.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -80,7 +83,8 @@ namespace application::tasks
         const auto      bytes = std::filesystem::file_size(path, ec);
         task.operation        = importOperation(ec ? 0 : bytes);
         task.writes           = {id};
-        task.work             = [path, result, precision](TaskContext& context) {
+        task.work             = [path, result, precision, bytes = ec ? std::optional<std::uintmax_t>{} : std::optional{bytes}](
+                                    TaskContext& context) {
             std::optional<platform::benchmark::Report> report;
             result->shape  = platform::benchmark::measure(&report, platform::benchmark::Metrics::NOFPS,
                                                           [&] {
@@ -92,6 +96,10 @@ namespace application::tasks
                                                                  precision);
                                                           });
             result->report = report.value_or(platform::benchmark::Report{});
+            // Input sizes for telemetry (sent only if the user opted in): this runs inside the import's Dispatcher run.
+            if (bytes)
+                platform::telemetry::annotate("file_bytes", static_cast<double>(*bytes));
+            platform::telemetry::annotate("triangles", static_cast<double>(result->shape.triangleCount()));
         };
         task.discard = [&scene, id] { scene.releaseId(id); };
         task.apply   = [&editor, id, baseName, path, result] {

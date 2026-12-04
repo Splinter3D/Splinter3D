@@ -1,6 +1,7 @@
 #include "dispatcher.hpp"
 
 #include "platform/logger/logger.hpp"
+#include "platform/telemetry/telemetry.hpp"
 #include "platform/utils/version.hpp"
 
 #include <algorithm>
@@ -187,7 +188,10 @@ namespace platform::threading
         return ticket;
     }
 
-    void Dispatcher::_release(Ticket& ticket, const std::optional<benchmark::Report>& report, bool succeeded) noexcept
+    void Dispatcher::_release(Ticket&                                 ticket,
+                              const std::optional<benchmark::Report>& report,
+                              bool                                    succeeded,
+                              telemetry::Attributes                   attributes) noexcept
     {
         try
         {
@@ -206,6 +210,10 @@ namespace platform::threading
         {
             // Out of memory while recording: the run still happened, only its sample is lost.
         }
+        // Every successful run, however short: telemetry is about what users wait for, not about learning.
+        // A no-op unless the user opted in; outside _mutex, since it writes to disk.
+        if (succeeded && report)
+            telemetry::Telemetry::getInstance().record(ticket.operation, *report, std::move(attributes));
         if (!ticket.nested)
             _capacityFreed();
     }
