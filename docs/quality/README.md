@@ -40,6 +40,20 @@ Needs `clang-tidy` and `cppcheck` (macOS: `brew install llvm cppcheck`; Debian/U
 
 Commit the reports that matter (the baseline, one per milestone, the final one in May); intermediate runs can stay local.
 
+## Not adding debt: the gate
+
+`scripts/quality-gate.py` checks that a change adds no findings. It analyses each changed C++ file of `src/` twice, with the same tools and `.clang-tidy`: as it is now, and as it was before the change. A finding only the new version has is new debt; findings fixed are counted too. Matching ignores line numbers, so moving code is not a change. A changed header is analysed through one `.cpp` that includes it.
+
+It runs:
+
+- **before each commit**, as the `quality_gate` pre-commit hook, on the C++ files being committed (compared with `HEAD`). It needs `build/compile_commands.json` and the two tools, and skips with a warning without them. It takes a few seconds per file; `SKIP=quality_gate git commit ...` skips it once, the PR check still runs.
+- **on every PR into `dev` or `main`**, as the *Static analysis gate* check ([`quality-gate-on-pr.yml`](../../.github/workflows/quality-gate-on-pr.yml)), on everything the PR changes compared with its base branch. New findings show as annotations on the diff.
+- **by hand**: `python3 scripts/quality-gate.py` (what this branch changed since `origin/dev`), `--base origin/main`, or a list of files with `--base HEAD`.
+
+When it fails, fix the findings. If one is wrong, silence that line only and say why, so a reviewer can judge it: `// NOLINT(check-name): reason` for clang-tidy, `// cppcheck-suppress checkName` on the line above for cppcheck. Debt that has to go in anyway gets an issue (below), and a suppression that points to it.
+
+The gate sees the files compiled on the platform it runs on (Linux for the PR check, yours for the hook): it lists a file compiled only on another platform as not analysed. Since it compares two versions analysed in the same run, the platform and the tool versions do not change its verdict.
+
 ## Debt log
 
 Technical debt is anything in the code that works but costs us: bugs waiting to happen, slowness, effort every time someone touches it.

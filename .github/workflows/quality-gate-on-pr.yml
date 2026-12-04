@@ -1,0 +1,93 @@
+# Fails a PR into dev or main that adds static analysis findings (clang-tidy, cppcheck) to the
+# C++ files it changes: scripts/quality-gate.py analyses each changed file of src/ as it is in the
+# PR and as it is on the base branch, with the same tools, and reports the findings only the PR
+# has (also as annotations on the diff). The same check runs locally as a pre-commit hook.
+#
+# Both versions are analysed in the same run with the same tools, so the platform and tool
+# versions do not change the verdict: it runs on Linux (files compiled only on Windows or macOS
+# are listed as not analysed). The project is only configured (scripts/build.sh --skip-build),
+# never built: the analysers need the compile database and the vcpkg headers, not binaries.
+# vcpkg's built packages are cached between runs.
+#
+# Required status check name: "Static analysis gate". It reports success without doing anything
+# when the PR changes no C++ file of src/, .clang-tidy or the gate itself, and on release PRs
+# (whose changes went through the gate on their way into dev).
+name: Static analysis gate on PR
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Static analysis gate
+    if: ${{ github.head_ref != 'hotfix/release-main' && github.head_ref != 'main' && github.head_ref != 'release/dev' && github.head_ref != 'dev' }}
+    runs-on: ubuntu-latest
+    env:
+      WORKSPACE: ${{ github.workspace }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Look for C++ changes
+        id: changes
+        run: |
+          if git diff --name-only "$BASE_SHA"...HEAD -- src .clang-tidy scripts/quality scripts/quality-gate.py | grep -q .; then
+            echo "analyse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No change to src/, .clang-tidy or the gate: nothing to analyse."
+            echo "analyse=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install tools
+        if: steps.changes.outputs.analyse == 'true'
+        run: |
+          ./.github/workflows/scripts/Linux/install.sh "$WORKSPACE"
+          sudo apt-get install -y cppcheck
+          # A recent clang-tidy (the apt one lags behind the checks named in .clang-tidy).
+          pipx install clang-tidy
+          echo "CLANG_TIDY=$(pipx environment --value PIPX_BIN_DIR)/clang-tidy" >> "$GITHUB_ENV"
+          "$(pipx environment --value PIPX_BIN_DIR)/clang-tidy" --version
+          cppcheck --version
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$RUNNER_TEMP/vcpkg-binary-cache" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/vcpkg-binary-cache"
+
+      - name: Restore vcpkg packages
+        id: vcpkg-cache
+        if: steps.changes.outputs.analyse == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: vcpkg-linux-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'overlay-ports/**') }}
+          restore-keys: vcpkg-linux-x64-
+
+      - name: Configure (compile database only)
+        if: steps.changes.outputs.analyse == 'true'
+        run: ./scripts/build.sh --ci --releasemode --skip-build
+
+      # Saved right away, not at the end: a PR that fails the gate must not make the next run
+      # rebuild every package.
+      - name: Save vcpkg packages
+        if: steps.changes.outputs.analyse == 'true' && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Static analysis gate
+        if: steps.changes.outputs.analyse == 'true'
+        run: python3 scripts/quality-gate.py --base "$BASE_SHA" --strict
