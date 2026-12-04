@@ -50,3 +50,13 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # No new clang-tidy / cppcheck findings in the C++ files being committed (compared with
+      # HEAD). Needs build/compile_commands.json and the two tools; skips with a warning
+      # without them. Takes a few seconds per file. See docs/quality/README.md.
+      - id: quality_gate
+        name: quality_gate (no new static analysis findings)
+        entry: python3 scripts/quality-gate.py --base HEAD
+        language: system
+        files: ^src/.*\.(cpp|hpp|h)$
+        require_serial: true
+        verbose: true  # shows the result table, and why it skipped when it did
