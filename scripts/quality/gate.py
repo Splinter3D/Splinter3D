@@ -9,6 +9,7 @@ keeps the gate independent of tool versions and of how old the last report is.
 
 from __future__ import annotations
 
+import posixpath
 import re
 from collections import Counter
 from pathlib import Path
@@ -17,7 +18,7 @@ from typing import Callable, Dict, Iterable, List, Sequence, Tuple
 from .findings import Finding
 
 SOURCE_SUFFIXES = (".cpp", ".hpp", ".h")
-_INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
+_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
 
 
 def is_source(path: str) -> bool:
@@ -25,17 +26,34 @@ def is_source(path: str) -> bool:
     return path.startswith("src/") and path.endswith(SOURCE_SUFFIXES)
 
 
+def _include_graph(files: Sequence[str], read: Callable[[str], str]) -> Dict[str, List[str]]:
+    """{file: [files of src/ that include it directly]}, from the #include lines ("..." and <...>):
+    a name resolves next to the including file, or under src/ (on the include path)."""
+    known = set(files)
+    includers: Dict[str, List[str]] = {}
+    for path in files:
+        folder = posixpath.dirname(path)
+        for name in _INCLUDE.findall(read(path)):
+            for candidate in (posixpath.normpath(posixpath.join(folder, name)), "src/" + name):
+                if candidate in known:
+                    includers.setdefault(candidate, []).append(path)
+                    break
+    return includers
+
+
 def units_for(
-    changed: Sequence[str], units: Sequence[str], read: Callable[[str], str]
+    changed: Sequence[str], units: Sequence[str], files: Sequence[str], read: Callable[[str], str]
 ) -> Tuple[Dict[str, List[str]], List[str]]:
     """Which translation units to analyse so that every changed file is seen.
 
-    A changed .cpp is its own unit. A changed header is seen through one unit that includes it
-    directly: the .cpp with the same name next to it when it does, else the first includer.
+    A changed .cpp is its own unit. A changed header is seen through the nearest unit that
+    includes it, directly or through other headers: the .cpp with the same name next to it when
+    it is among the nearest, else the first of them by name.
 
     Args:
         changed: changed files, repository-relative.
         units: the translation units of the compile database, repository-relative.
+        files: every C++ file of src/, repository-relative (headers included).
         read: returns the text of a repository-relative file.
 
     Returns:
@@ -44,17 +62,8 @@ def units_for(
     selected: Dict[str, List[str]] = {}
     unseen: List[str] = []
     unit_set = set(units)
-    includes: Dict[str, List[str]] = {}
-
-    def included_by(unit: str) -> List[str]:
-        if unit not in includes:
-            folder = Path(unit).parent
-            resolved = []
-            for name in _INCLUDE.findall(read(unit)):
-                resolved.append(name)  # from an include directory, e.g. "ui/framework/x.hpp"
-                resolved.append((folder / name).as_posix())  # next to the unit
-            includes[unit] = resolved
-        return includes[unit]
+    graph: Dict[str, List[str]] = {}
+    graph_built = False
 
     for path in changed:
         if path.endswith(".cpp"):
@@ -63,12 +72,18 @@ def units_for(
             else:
                 unseen.append(path)  # e.g. compiled on another platform only
             continue
-        twin = str(Path(path).with_suffix(".cpp").as_posix())
-        candidates = ([twin] if twin in unit_set else []) + [u for u in units if u != twin]
-        relative = path[len("src/"):]
-        owner = next(
-            (u for u in candidates if any(i in (path, relative) for i in included_by(u))), None
-        )
+        if not graph_built:
+            graph, graph_built = _include_graph(files, read), True
+        twin = posixpath.splitext(path)[0] + ".cpp"
+        owner = None
+        level, visited = [path], {path}
+        while level and owner is None:
+            parents = sorted({p for node in level for p in graph.get(node, []) if p not in visited})
+            reachable = [p for p in parents if p in unit_set]
+            if reachable:
+                owner = twin if twin in reachable else reachable[0]
+            visited.update(parents)
+            level = [p for p in parents if not p.endswith(".cpp")]
         if owner is None:
             unseen.append(path)
         else:
@@ -83,16 +98,17 @@ def rebase_database(entries: Iterable[dict], root: Path, base_root: Path) -> Lis
     folders stay where they are, so both versions compile with the same flags. Pass root as
     the database spells it (resolved, like CMake writes it).
     """
-    old = str(root / "src") + "/"
-    new = str(base_root / "src") + "/"
+    # root/src itself (-I<root>/src) or anything under it, but not e.g. <root>/src-extra
+    old = re.compile(re.escape(str(root / "src")) + r"(?=[/\\\s\"']|$)")
+    new = str(base_root / "src").replace("\\", "\\\\")
     rebased = []
     for entry in entries:
         copy = dict(entry)
-        copy["file"] = entry["file"].replace(old, new)
+        copy["file"] = old.sub(new, entry["file"])
         if "command" in entry:
-            copy["command"] = entry["command"].replace(old, new)
+            copy["command"] = old.sub(new, entry["command"])
         if "arguments" in entry:
-            copy["arguments"] = [a.replace(old, new) for a in entry["arguments"]]
+            copy["arguments"] = [old.sub(new, a) for a in entry["arguments"]]
         rebased.append(copy)
     return rebased
 

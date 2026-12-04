@@ -146,7 +146,10 @@ def main() -> int:
     if not by_unit:
         return skip(f"{database_file} lists no file of this checkout (configured on another machine or "
                     "platform?): configure the project here (scripts/build.sh)", args.strict)
-    selected, unseen = units_for(changed, sorted(by_unit), lambda p: (ROOT / p).read_text(encoding="utf-8", errors="ignore"))
+    sources = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "src").rglob("*")
+                     if p.is_file() and p.suffix in (".cpp", ".hpp", ".h"))
+    selected, unseen = units_for(changed, sorted(by_unit), sources,
+                                 lambda p: (ROOT / p).read_text(encoding="utf-8", errors="ignore"))
     covered = sorted(p for files in selected.values() for p in files)
     if not selected:
         print(f"quality gate: nothing to analyse on this platform: {', '.join(unseen)}", file=sys.stderr)

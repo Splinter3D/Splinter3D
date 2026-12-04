@@ -30,12 +30,18 @@ class NewFindingsTest(unittest.TestCase):
 class UnitsForTest(unittest.TestCase):
     FILES = {
         "src/ui/a.cpp": '#include "a.hpp"\n',
+        "src/ui/a.hpp": "",
         "src/ui/b.cpp": '#include "ui/shared.hpp"\n#include "a.hpp"\n',
-        "src/core/c.cpp": '#include <vector>\n',
+        "src/ui/shared.hpp": "",
+        "src/core/c.cpp": "#include <vector>\n#include <core/c.hpp>\n",
+        "src/core/c.hpp": '#include "platform/base.hpp"\n',
+        "src/platform/base.hpp": "",
+        "src/x/orphan.hpp": "",
     }
 
     def select(self, changed):
-        return units_for(changed, sorted(self.FILES), lambda p: self.FILES[p])
+        units = sorted(p for p in self.FILES if p.endswith(".cpp"))
+        return units_for(changed, units, sorted(self.FILES), lambda p: self.FILES[p])
 
     def test_cpp_is_its_own_unit(self):
         self.assertEqual(self.select(["src/core/c.cpp"]), ({"src/core/c.cpp": ["src/core/c.cpp"]}, []))
@@ -47,6 +53,14 @@ class UnitsForTest(unittest.TestCase):
     def test_header_from_include_directory(self):
         selected, _ = self.select(["src/ui/shared.hpp"])
         self.assertEqual(selected, {"src/ui/b.cpp": ["src/ui/shared.hpp"]})
+
+    def test_angle_bracket_include(self):
+        selected, _ = self.select(["src/core/c.hpp"])
+        self.assertEqual(selected, {"src/core/c.cpp": ["src/core/c.hpp"]})
+
+    def test_header_reached_through_another_header(self):
+        selected, _ = self.select(["src/platform/base.hpp"])
+        self.assertEqual(selected, {"src/core/c.cpp": ["src/platform/base.hpp"]})
 
     def test_unseen_files(self):
         self.assertEqual(self.select(["src/win/only.cpp", "src/x/orphan.hpp"]), ({}, ["src/win/only.cpp", "src/x/orphan.hpp"]))
@@ -70,10 +84,17 @@ class RebaseDatabaseTest(unittest.TestCase):
         self.assertIn("-c /tmp/base/src/ui/a.cpp", rebased["command"])
         self.assertEqual(rebased["directory"], "/repo/build")
 
-    def test_arguments_form(self):
-        entry = {"directory": "/repo/build", "file": "/repo/src/a.cpp", "arguments": ["c++", "/repo/src/a.cpp"]}
+    def test_include_directory_without_trailing_slash(self):
+        entry = {"directory": "/repo/build", "file": "/repo/src/a.cpp",
+                 "command": "c++ -I/repo/src -I/repo/src-extra -isystem /repo/src -c /repo/src/a.cpp"}
         [rebased] = rebase_database([entry], Path("/repo"), Path("/tmp/base"))
-        self.assertEqual(rebased["arguments"], ["c++", "/tmp/base/src/a.cpp"])
+        self.assertEqual(rebased["command"],
+                         "c++ -I/tmp/base/src -I/repo/src-extra -isystem /tmp/base/src -c /tmp/base/src/a.cpp")
+
+    def test_arguments_form(self):
+        entry = {"directory": "/repo/build", "file": "/repo/src/a.cpp", "arguments": ["c++", "-I/repo/src", "/repo/src/a.cpp"]}
+        [rebased] = rebase_database([entry], Path("/repo"), Path("/tmp/base"))
+        self.assertEqual(rebased["arguments"], ["c++", "-I/tmp/base/src", "/tmp/base/src/a.cpp"])
 
 
 class RenderGateTest(unittest.TestCase):
