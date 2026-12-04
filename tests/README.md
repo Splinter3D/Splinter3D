@@ -1,6 +1,6 @@
 # tests/
 
-Automated tests for Splinter3D, in three suites that mirror the layers of `src/` (see the root `README.md`):
+Automated tests for Splinter3D, in three suites that mirror the layers of `src/` (see [`src/README.md`](../src/README.md)):
 
 | Suite | Folder | What it exercises | Needs a display | Framework |
 |---|---|---|---|---|

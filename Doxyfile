@@ -1,0 +1,32 @@
+# API reference for Splinter3D: run `doxygen Doxyfile` from the repository root,
+# then open build/docs/html/index.html. Only the settings that differ from
+# Doxygen's defaults are listed.
+
+PROJECT_NAME           = "Splinter3D"
+PROJECT_BRIEF          = "Prepare large 3D models for printing"
+OUTPUT_DIRECTORY       = build/docs
+
+INPUT                  = README.md src docs/DEVELOPMENT.md tests/README.md scripts/README.md \
+                         .github/CONTRIBUTING.md .github/CODE_OF_CONDUCT.md .github/SECURITY.md LICENSE.md
+FILE_PATTERNS          = *.hpp *.h *.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+STRIP_FROM_PATH        = src
+STRIP_FROM_INC_PATH    = src
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_MEMBERS     = NO
+EXCLUDE_SYMBOLS        = detail::* *::detail::*
+
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+PREDEFINED             = SPLINTER3D_API= SPLINTER3D_HIDE_FROM_ABI=
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+SOURCE_BROWSER         = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO

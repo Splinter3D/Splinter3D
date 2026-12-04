@@ -1,8 +1,36 @@
+# Sensitive areas: a change here needs a maintainer's approval.
+# Keep in step with "Scope of the opening" in .github/CONTRIBUTING.md.
+
+# CI, release and repository automation (this file included)
 /.github/ @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Build system and developer tooling
 /scripts/ @Splinter3D/Admins @Splinter3D/Maintainers
+/cmake/ @Splinter3D/Admins @Splinter3D/Maintainers
+/CMakeLists.txt @Splinter3D/Admins @Splinter3D/Maintainers
+/Dockerfile @Splinter3D/Admins @Splinter3D/Maintainers
+/docker/ @Splinter3D/Admins @Splinter3D/Maintainers
+/docker-compose.yml @Splinter3D/Admins @Splinter3D/Maintainers
+/docker-compose-prebuilt.yml @Splinter3D/Admins @Splinter3D/Maintainers
+/Doxyfile @Splinter3D/Admins @Splinter3D/Maintainers
 /.clang-format @Splinter3D/Admins @Splinter3D/Maintainers
 /.cz.yaml @Splinter3D/Admins @Splinter3D/Maintainers
 /.gitattributes @Splinter3D/Admins @Splinter3D/Maintainers
 /.gitignore @Splinter3D/Admins @Splinter3D/Maintainers
 /.pre-commit-config.yaml @Splinter3D/Admins @Splinter3D/Maintainers
-/LICENSE @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Telemetry: what is measured and sent must match the privacy notice
+/src/platform/telemetry/ @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Architecture: the layer rules
+/src/README.md @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Dependencies
+/vcpkg.json @Splinter3D/Admins @Splinter3D/Maintainers
+/vcpkg-configuration.json @Splinter3D/Admins @Splinter3D/Maintainers
+/overlay-ports/ @Splinter3D/Admins @Splinter3D/Maintainers
+/triplets/ @Splinter3D/Admins @Splinter3D/Maintainers
+/third_party/ @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Licence
+/LICENSE.md @Splinter3D/Admins @Splinter3D/Maintainers
