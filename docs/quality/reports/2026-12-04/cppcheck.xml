@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<results version="2">
+    <cppcheck version="2.22.0"/>
+    <errors>
+        <error id="uninitMemberVarNoCtor" severity="warning" msg="Member variable &apos;Node::min&apos; has no initializer." verbose="Member variable &apos;Node::min&apos; has no initializer. Member variables of native types, pointers, or references are left uninitialized when the class is instantiated. That may cause bugs or undefined behavior." cwe="398" hash="4678831308300182373" file0="src/app/app.cpp">
+            <location file="src/geometry/occt/mesh_pick_index.hpp" line="55" column="27"/>
+            <symbol>Node::min</symbol>
+        </error>
+        <error id="uninitMemberVarNoCtor" severity="warning" msg="Member variable &apos;Node::max&apos; has no initializer." verbose="Member variable &apos;Node::max&apos; has no initializer. Member variables of native types, pointers, or references are left uninitialized when the class is instantiated. That may cause bugs or undefined behavior." cwe="398" hash="17435632110295100462" file0="src/app/app.cpp">
+            <location file="src/geometry/occt/mesh_pick_index.hpp" line="56" column="27"/>
+            <symbol>Node::max</symbol>
+        </error>
+        <error id="functionStatic" severity="style" msg="The member function &apos;app::App::shutdown&apos; can be static." verbose="The member function &apos;app::App::shutdown&apos; can be static." cwe="398" hash="17512089143140495125" file0="src/app/app.cpp">
+            <location file="src/app/app.cpp" line="25" column="15"/>
+            <location file="src/app/app.hpp" line="20" column="14"/>
+            <symbol>app::App::shutdown</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;ids&apos; shadows outer function" verbose="Argument &apos;ids&apos; shadows outer function" cwe="398" hash="3969509441155718081" file0="src/application/service/selection.cpp">
+            <location file="src/application/service/selection.cpp" line="16" column="53" info="Shadow argument"/>
+            <location file="src/application/service/selection.hpp" line="34" column="51" info="Shadowed function"/>
+            <symbol>ids</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::copy_if algorithm instead of a raw loop." verbose="Consider using std::copy_if algorithm instead of a raw loop." cwe="398" hash="3585822004515137705" file0="src/application/service/selection.cpp">
+            <location file="src/application/service/selection.cpp" line="21" column="23"/>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;status&apos; shadows outer function" verbose="Argument &apos;status&apos; shadows outer function" cwe="398" hash="5200289497866040143" file0="src/application/tasks/task_context.cpp">
+            <location file="src/application/tasks/task_context.cpp" line="26" column="52" info="Shadow argument"/>
+            <location file="src/application/tasks/task_context.hpp" line="58" column="35" info="Shadowed function"/>
+            <symbol>status</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;baseName&apos; shadows outer function" verbose="Argument &apos;baseName&apos; shadows outer function" cwe="398" hash="15398426057599113041" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="33" column="65" info="Shadow argument"/>
+            <location file="src/application/service/scene_service.hpp" line="89" column="42" info="Shadowed function"/>
+            <symbol>baseName</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;brep&apos; shadows outer function" verbose="Argument &apos;brep&apos; shadows outer function" cwe="398" hash="10925405976674999865" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="74" column="66" info="Shadow argument"/>
+            <location file="src/application/service/scene_service.hpp" line="117" column="52" info="Shadowed function"/>
+            <symbol>brep</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Local variable &apos;brep&apos; shadows outer function" verbose="Local variable &apos;brep&apos; shadows outer function" cwe="398" hash="12038188038621029445" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="116" column="19" info="Shadow local variable"/>
+            <location file="src/application/service/scene_service.hpp" line="117" column="52" info="Shadowed function"/>
+            <symbol>brep</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;transform&apos; shadows outer function" verbose="Argument &apos;transform&apos; shadows outer function" cwe="398" hash="8303256611644809119" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="145" column="86" info="Shadow argument"/>
+            <location file="src/application/service/scene_service.hpp" line="156" column="49" info="Shadowed function"/>
+            <symbol>transform</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Local variable &apos;brep&apos; shadows outer function" verbose="Local variable &apos;brep&apos; shadows outer function" cwe="398" hash="5978623266965489741" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="166" column="19" info="Shadow local variable"/>
+            <location file="src/application/service/scene_service.hpp" line="117" column="52" info="Shadowed function"/>
+            <symbol>brep</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;transform&apos; shadows outer function" verbose="Argument &apos;transform&apos; shadows outer function" cwe="398" hash="18284303193974836598" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="203" column="87" info="Shadow argument"/>
+            <location file="src/application/service/scene_service.hpp" line="156" column="49" info="Shadowed function"/>
+            <symbol>transform</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::find_if algorithm instead of a raw loop." verbose="Consider using std::find_if algorithm instead of a raw loop." cwe="398" hash="8897848757404805894" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="131" column="17"/>
+        </error>
+        <error id="returnByReference" severity="performance" msg="Function &apos;getLanguage()&apos; should return member &apos;m_currentLanguage&apos; by const reference." verbose="Function &apos;getLanguage()&apos; should return member &apos;m_currentLanguage&apos; by const reference." hash="10096048264590847425" file0="src/platform/locale/locale_manager.cpp">
+            <location file="src/platform/locale/locale_manager.hpp" line="40" column="21"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="8082664217774851629" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="141" column="20"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="17891735348742667125" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="192" column="19"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="17491261724180343840" file0="src/application/service/scene_service.cpp">
+            <location file="src/application/service/scene_service.cpp" line="268" column="20"/>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;prefix&apos; should be passed by const reference." verbose="Parameter &apos;prefix&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="10043080222608379747" file0="src/platform/locale/locale_manager.cpp">
+            <location file="src/platform/locale/locale_manager.cpp" line="92" column="43" info="Function parameter &apos;prefix&apos; should be passed by const reference."/>
+            <symbol>prefix</symbol>
+        </error>
+        <error id="uselessCallsSubstr" severity="performance" msg="Ineffective call of function &apos;substr&apos; because a prefix of the string is assigned to itself. Use resize() or pop_back() instead." verbose="Ineffective call of function &apos;substr&apos; because a prefix of the string is assigned to itself. Use resize() or pop_back() instead." cwe="398" hash="15340678311242707398" file0="src/platform/locale/locale_manager.cpp">
+            <location file="src/platform/locale/locale_manager.cpp" line="147" column="20"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::find_if algorithm instead of a raw loop." verbose="Consider using std::find_if algorithm instead of a raw loop." cwe="398" hash="12336523819995926152" file0="src/app/wx/wx_app.cpp">
+            <location file="src/core/utils/data_root.hpp" line="44" column="17"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::any_of algorithm instead of a raw loop." verbose="Consider using std::any_of algorithm instead of a raw loop." cwe="398" hash="5279211274247169587" file0="src/platform/locale/locale_manager.cpp">
+            <location file="src/platform/locale/locale_manager.cpp" line="151" column="17"/>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;transform&apos; should be passed by const reference." verbose="Parameter &apos;transform&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="9452061441764035382" file0="src/application/tasks/model_tasks.cpp">
+            <location file="src/application/tasks/model_tasks.cpp" line="164" column="48" info="Function parameter &apos;transform&apos; should be passed by const reference."/>
+            <symbol>transform</symbol>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;models&apos; should be passed by const reference." verbose="Parameter &apos;models&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="14714953510367057300" file0="src/application/tasks/model_tasks.cpp">
+            <location file="src/application/tasks/model_tasks.cpp" line="291" column="70" info="Function parameter &apos;models&apos; should be passed by const reference."/>
+            <symbol>models</symbol>
+        </error>
+        <error id="functionStatic" severity="style" msg="The member function &apos;ui::framework::wx::theme::ThemeManager::applyFontSize&apos; can be static." verbose="The member function &apos;ui::framework::wx::theme::ThemeManager::applyFontSize&apos; can be static." cwe="398" hash="7213820566735593546" file0="src/ui/framework/wx/theme/theme_manager.cpp">
+            <location file="src/ui/framework/wx/theme/theme_manager.cpp" line="57" column="28"/>
+            <location file="src/ui/framework/wx/theme/theme_manager.hpp" line="43" column="18"/>
+            <symbol>ui::framework::wx::theme::ThemeManager::applyFontSize</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Local variable &apos;byWorkers&apos; shadows outer function" verbose="Local variable &apos;byWorkers&apos; shadows outer function" cwe="398" hash="7959372121582645530" file0="src/platform/threading/scalability_profile.cpp">
+            <location file="src/platform/threading/scalability_profile.cpp" line="103" column="24" info="Shadow local variable"/>
+            <location file="src/platform/threading/scalability_profile.hpp" line="55" column="65" info="Shadowed function"/>
+            <symbol>byWorkers</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="11605866569718616570" file0="src/ui/icons/Icons.cpp">
+            <location file="src/ui/icons/Icons.cpp" line="55" column="19"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="342097131705994612" file0="src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp">
+            <location file="src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp" line="95" column="32"/>
+        </error>
+        <error id="noCopyConstructor" severity="warning" msg="Class &apos;MainLayout&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." verbose="Class &apos;MainLayout&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." cwe="398" hash="11016189492320735767" file0="src/ui/layouts/main_layout/main_layout.cpp">
+            <location file="src/ui/layouts/main_layout/main_layout.cpp" line="8" column="9"/>
+            <symbol>MainLayout</symbol>
+        </error>
+        <error id="noCopyConstructor" severity="warning" msg="Class &apos;TwoColumnLayout&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." verbose="Class &apos;TwoColumnLayout&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." cwe="398" hash="14999307184103570812" file0="src/ui/layouts/two_column_layout/two_column_layout.cpp">
+            <location file="src/ui/layouts/two_column_layout/two_column_layout.cpp" line="8" column="9"/>
+            <symbol>TwoColumnLayout</symbol>
+        </error>
+        <error id="noOperatorEq" severity="warning" msg="Class &apos;MainLayout&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." verbose="Class &apos;MainLayout&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." cwe="398" hash="10496071358382701444" file0="src/ui/layouts/main_layout/main_layout.cpp">
+            <location file="src/ui/layouts/main_layout/main_layout.cpp" line="8" column="9"/>
+            <symbol>MainLayout</symbol>
+        </error>
+        <error id="noOperatorEq" severity="warning" msg="Class &apos;TwoColumnLayout&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." verbose="Class &apos;TwoColumnLayout&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." cwe="398" hash="7784148505587113365" file0="src/ui/layouts/two_column_layout/two_column_layout.cpp">
+            <location file="src/ui/layouts/two_column_layout/two_column_layout.cpp" line="8" column="9"/>
+            <symbol>TwoColumnLayout</symbol>
+        </error>
+        <error id="knownConditionTrueFalse" severity="style" msg="Condition &apos;users()++==0&apos; is always true" verbose="Condition &apos;users()++==0&apos; is always true" cwe="571" hash="13257968145108376602" file0="src/geometry/occt/stl_reader.cpp">
+            <location file="src/geometry/occt/stl_reader.cpp" line="194" column="31" info="Condition &apos;users()++==0&apos; is always true"/>
+            <location file="src/geometry/occt/stl_reader.cpp" line="194" column="26" info="Calling function &apos;users&apos; returns 0"/>
+        </error>
+        <error id="constParameterPointer" severity="style" msg="Either there is a missing override/final keyword, or the parameter &apos;page&apos; can be declared as pointer to const" verbose="Either there is a missing override/final keyword, or the parameter &apos;page&apos; can be declared as pointer to const" cwe="398" hash="4213418386828809346" file0="src/ui/panels/side_dock/side_dock.cpp">
+            <location file="src/ui/panels/side_dock/side_dock.cpp" line="58" column="42" info="Either there is a missing override/final keyword, or the parameter &apos;page&apos; can be declared as pointer to const"/>
+            <symbol>page</symbol>
+        </error>
+        <error id="knownConditionTrueFalse" severity="style" msg="Condition &apos;--users()==0&apos; is always true" verbose="Condition &apos;--users()==0&apos; is always true" cwe="571" hash="10723317837730454954" file0="src/geometry/occt/stl_reader.cpp">
+            <location file="src/geometry/occt/stl_reader.cpp" line="213" column="31" info="Condition &apos;--users()==0&apos; is always true"/>
+            <location file="src/geometry/occt/stl_reader.cpp" line="213" column="28" info="Calling function &apos;users&apos; returns 0"/>
+        </error>
+        <error id="functionStatic" severity="style" msg="The member function &apos;application::tasks::TaskManager::_snapshot&apos; can be static." verbose="The member function &apos;application::tasks::TaskManager::_snapshot&apos; can be static." cwe="398" hash="13204585936105921967" file0="src/application/tasks/task_manager.cpp">
+            <location file="src/application/tasks/task_manager.cpp" line="229" column="31"/>
+            <location file="src/application/tasks/task_manager.hpp" line="119" column="36"/>
+            <symbol>application::tasks::TaskManager::_snapshot</symbol>
+        </error>
+        <error id="constVariablePointer" severity="style" msg="Variable &apos;data&apos; can be declared as pointer to const" verbose="Variable &apos;data&apos; can be declared as pointer to const" cwe="398" hash="18208419048291823680" file0="src/geometry/occt/stl_reader.cpp">
+            <location file="src/geometry/occt/stl_reader.cpp" line="75" column="23" info="Variable &apos;data&apos; can be declared as pointer to const"/>
+            <symbol>data</symbol>
+        </error>
+        <error id="functionStatic" severity="style" msg="The member function &apos;platform::telemetry::Telemetry::deleteFiles&apos; can be static." verbose="The member function &apos;platform::telemetry::Telemetry::deleteFiles&apos; can be static." cwe="398" hash="3860278427088660802" file0="src/platform/telemetry/telemetry.cpp">
+            <location file="src/platform/telemetry/telemetry.cpp" line="180" column="21"/>
+            <location file="src/platform/telemetry/telemetry.hpp" line="137" column="14"/>
+            <symbol>platform::telemetry::Telemetry::deleteFiles</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Local variable &apos;snapshot&apos; shadows outer function" verbose="Local variable &apos;snapshot&apos; shadows outer function" cwe="398" hash="5890182106704905406" file0="src/application/tasks/task_manager.cpp">
+            <location file="src/application/tasks/task_manager.cpp" line="231" column="22" info="Shadow local variable"/>
+            <location file="src/application/tasks/task_manager.hpp" line="88" column="51" info="Shadowed function"/>
+            <symbol>snapshot</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::replace_if algorithm instead of a raw loop." verbose="Consider using std::replace_if algorithm instead of a raw loop." cwe="398" hash="4061517497178735136" file0="src/geometry/occt/stl_reader.cpp">
+            <location file="src/geometry/occt/stl_reader.cpp" line="386" column="26"/>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Argument &apos;snapshot&apos; shadows outer function" verbose="Argument &apos;snapshot&apos; shadows outer function" cwe="398" hash="15137389018487002170" file0="src/application/tasks/task_manager.cpp">
+            <location file="src/application/tasks/task_manager.cpp" line="509" column="49" info="Shadow argument"/>
+            <location file="src/application/tasks/task_manager.hpp" line="88" column="51" info="Shadowed function"/>
+            <symbol>snapshot</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="2796401037921468415" file0="src/application/tasks/task_manager.cpp">
+            <location file="src/application/tasks/task_manager.cpp" line="187" column="20"/>
+        </error>
+        <error id="constVariableReference" severity="style" msg="Variable &apos;line&apos; can be declared as reference to const" verbose="Variable &apos;line&apos; can be declared as reference to const" cwe="398" hash="8876730255131543290" file0="src/platform/telemetry/telemetry.cpp">
+            <location file="src/platform/telemetry/telemetry.cpp" line="291" column="20" info="Variable &apos;line&apos; can be declared as reference to const"/>
+            <symbol>line</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::fill or std::generate algorithm instead of a raw loop." verbose="Consider using std::fill or std::generate algorithm instead of a raw loop." cwe="398" hash="7163730243251892778" file0="src/platform/telemetry/telemetry.cpp">
+            <location file="src/platform/telemetry/telemetry.cpp" line="27" column="23"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="14329365960870042776" file0="src/platform/telemetry/telemetry.cpp">
+            <location file="src/platform/telemetry/telemetry.cpp" line="364" column="19"/>
+        </error>
+        <error id="returnByReference" severity="performance" msg="Function &apos;GetValue()&apos; should return member &apos;value_&apos; by const reference." verbose="Function &apos;GetValue()&apos; should return member &apos;value_&apos; by const reference." hash="17612312111848533238" file0="src/ui/widgets/key_bind_button/key_bind_button.cpp">
+            <location file="src/ui/widgets/key_bind_button/key_bind_button.hpp" line="44" column="35"/>
+        </error>
+        <error id="functionStatic" severity="style" msg="The member function &apos;platform::threading::Dispatcher::nproc&apos; can be static." verbose="The member function &apos;platform::threading::Dispatcher::nproc&apos; can be static." cwe="398" hash="83956343682188461" file0="src/platform/threading/dispatcher.cpp">
+            <location file="src/platform/threading/dispatcher.cpp" line="72" column="29"/>
+            <location file="src/platform/threading/dispatcher.hpp" line="124" column="35"/>
+            <symbol>platform::threading::Dispatcher::nproc</symbol>
+        </error>
+        <error id="constParameterPointer" severity="style" msg="Either there is a missing override/final keyword, or the parameter &apos;panel&apos; can be declared as pointer to const" verbose="Either there is a missing override/final keyword, or the parameter &apos;panel&apos; can be declared as pointer to const" cwe="398" hash="18123434007442487536" file0="src/ui/toolbars/transform_toolbar/transform_toolbar.cpp">
+            <location file="src/ui/toolbars/transform_toolbar/transform_toolbar.cpp" line="411" column="53" info="Either there is a missing override/final keyword, or the parameter &apos;panel&apos; can be declared as pointer to const"/>
+            <symbol>panel</symbol>
+        </error>
+        <error id="noCopyConstructor" severity="warning" msg="Class &apos;Viewer&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." verbose="Class &apos;Viewer&apos; does not have a copy constructor which is recommended since it has dynamic memory/resource management." cwe="398" hash="14525281146106273253" file0="src/ui/framework/occt/model_viewer_panel.cpp">
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="118" column="13"/>
+            <symbol>Viewer</symbol>
+        </error>
+        <error id="noOperatorEq" severity="warning" msg="Class &apos;Viewer&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." verbose="Class &apos;Viewer&apos; does not have a operator= which is recommended since it has dynamic memory/resource management." cwe="398" hash="70501306845291252" file0="src/ui/framework/occt/model_viewer_panel.cpp">
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="118" column="13"/>
+            <symbol>Viewer</symbol>
+        </error>
+        <error id="shadowFunction" severity="style" msg="Local variable &apos;camera&apos; shadows outer function" verbose="Local variable &apos;camera&apos; shadows outer function" cwe="398" hash="7910965683902689195" file0="src/ui/framework/occt/model_viewer_panel.cpp">
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="665" column="25" info="Shadow local variable"/>
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="650" column="53" info="Shadowed function"/>
+            <symbol>camera</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="15809082885631582764" file0="src/ui/framework/occt/model_viewer_panel.cpp">
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="450" column="28"/>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="17291732076529853063" file0="src/ui/framework/occt/model_viewer_panel.cpp">
+            <location file="src/ui/framework/occt/model_viewer_panel.cpp" line="1165" column="19"/>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;indices&apos; should be passed by const reference." verbose="Parameter &apos;indices&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="13243063839590426680" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="172" column="62" info="Function parameter &apos;indices&apos; should be passed by const reference."/>
+            <symbol>indices</symbol>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;indices&apos; should be passed by const reference." verbose="Parameter &apos;indices&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="16801615171856976242" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="174" column="62" info="Function parameter &apos;indices&apos; should be passed by const reference."/>
+            <symbol>indices</symbol>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;indices&apos; should be passed by const reference." verbose="Parameter &apos;indices&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="2576135542799937178" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="176" column="62" info="Function parameter &apos;indices&apos; should be passed by const reference."/>
+            <symbol>indices</symbol>
+        </error>
+        <error id="passedByValue" severity="performance" msg="Function parameter &apos;indices&apos; should be passed by const reference." verbose="Parameter &apos;indices&apos; is passed by value. It could be passed as a const reference which is usually faster and recommended in C++." cwe="398" hash="14210583642316886944" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="177" column="62" info="Function parameter &apos;indices&apos; should be passed by const reference."/>
+            <symbol>indices</symbol>
+        </error>
+        <error id="constVariablePointer" severity="style" msg="Variable &apos;page&apos; can be declared as pointer to const" verbose="Variable &apos;page&apos; can be declared as pointer to const" cwe="398" hash="1246432883623883441" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="411" column="29" info="Variable &apos;page&apos; can be declared as pointer to const"/>
+            <symbol>page</symbol>
+        </error>
+        <error id="useStlAlgorithm" severity="style" msg="Consider using std::transform algorithm instead of a raw loop." verbose="Consider using std::transform algorithm instead of a raw loop." cwe="398" hash="12285020550967029291" file0="src/ui/windows/main_window/main_window.cpp">
+            <location file="src/ui/windows/main_window/main_window.cpp" line="497" column="17"/>
+        </error>
+    </errors>
+</results>
