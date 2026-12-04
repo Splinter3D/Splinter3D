@@ -50,3 +50,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: check_architecture
+        name: check_architecture
+        entry: python3 scripts/check-architecture.py
+        language: system
+        pass_filenames: false
+        always_run: true
