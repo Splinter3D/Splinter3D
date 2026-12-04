@@ -1,6 +1,7 @@
 #include "task_manager.hpp"
 
 #include "platform/locale/locale_manager.hpp"
+#include "platform/logger/logger.hpp"
 #include "platform/threading/dispatcher.hpp"
 
 #include <algorithm>
@@ -15,8 +16,8 @@ namespace application::tasks
     {
         bool overlaps(const std::vector<service::ModelId>& lhs, const std::vector<service::ModelId>& rhs)
         {
-            return std::any_of(lhs.begin(), lhs.end(), [&](service::ModelId id) {
-                return std::find(rhs.begin(), rhs.end(), id) != rhs.end();
+            return std::ranges::any_of(lhs, [&](service::ModelId id) {
+                return std::ranges::find(rhs, id) != rhs.end();
             });
         }
 
@@ -124,7 +125,7 @@ namespace application::tasks
             platform::threading::Dispatcher::getInstance().unsubscribe(_capacityToken);
             _capacityToken = 0;
         }
-        for (auto& entry : _entries)
+        for (const auto& entry : _entries)
             if (entry.context)
                 entry.context->cancel();
 
@@ -153,9 +154,9 @@ namespace application::tasks
     bool TaskManager::wouldWait(service::ModelId id) const
     {
         const auto mentions = [id](const std::vector<service::ModelId>& ids) {
-            return std::find(ids.begin(), ids.end(), id) != ids.end();
+            return std::ranges::find(ids, id) != ids.end();
         };
-        return std::any_of(_entries.begin(), _entries.end(), [&](const Entry& entry) {
+        return std::ranges::any_of(_entries, [&](const Entry& entry) {
             return (entry.state != TaskState::Failed && mentions(entry.task.writes)) ||
                    (entry.state == TaskState::Queued && mentions(entry.task.reads));
         });
@@ -163,11 +164,11 @@ namespace application::tasks
 
     bool TaskManager::hasPending(std::string_view operation, service::ModelId id) const
     {
-        return std::any_of(_entries.begin(), _entries.end(), [&](const Entry& entry) {
+        return std::ranges::any_of(_entries, [&](const Entry& entry) {
             // A cancelling task won't produce anything: it doesn't count.
             return (entry.state == TaskState::Queued || entry.state == TaskState::Running) &&
                    entry.task.operation == operation &&
-                   std::find(entry.task.writes.begin(), entry.task.writes.end(), id) != entry.task.writes.end();
+                   std::ranges::find(entry.task.writes, id) != entry.task.writes.end();
         });
     }
 
@@ -196,14 +197,14 @@ namespace application::tasks
     TaskManager::Entry* TaskManager::_find(TaskId id)
     {
         const auto found =
-            std::find_if(_entries.begin(), _entries.end(), [id](const Entry& entry) { return entry.id == id; });
+            std::ranges::find_if(_entries, [id](const Entry& entry) { return entry.id == id; });
         return found == _entries.end() ? nullptr : &*found;
     }
 
     const TaskManager::Entry* TaskManager::_find(TaskId id) const
     {
         const auto found =
-            std::find_if(_entries.begin(), _entries.end(), [id](const Entry& entry) { return entry.id == id; });
+            std::ranges::find_if(_entries, [id](const Entry& entry) { return entry.id == id; });
         return found == _entries.end() ? nullptr : &*found;
     }
 
@@ -268,10 +269,19 @@ namespace application::tasks
         {
             bool& flag;
 
+            explicit Reset(bool& reset) : flag(reset)
+            {
+            }
+
             ~Reset()
             {
                 flag = false;
             }
+
+            Reset(const Reset&)            = delete;
+            Reset& operator=(const Reset&) = delete;
+            Reset(Reset&&)                 = delete;
+            Reset& operator=(Reset&&)      = delete;
         } const reset{_scheduling};
 
         // Starting a task can change _entries (an instant edit is removed), so
@@ -347,12 +357,12 @@ namespace application::tasks
 
         Entry& started = *_find(id);
 
-        started.context = std::make_shared<TaskContext>();
-        auto shared     = _shared;
-        auto poster     = _poster;
+        started.context   = std::make_shared<TaskContext>();
+        const auto shared = _shared;
+        const auto poster = _poster;
 
         // Progress: at most one notification per kProgressInterval.
-        auto lastPost = std::make_shared<std::atomic<std::int64_t>>(0);
+        const auto lastPost = std::make_shared<std::atomic<std::int64_t>>(0);
         started.context->setOnChange([this, shared, poster, id, lastPost] {
             const std::int64_t now = nowMs();
             if (now - lastPost->load() < kProgressInterval.count())
@@ -364,13 +374,13 @@ namespace application::tasks
             });
         });
 
-        auto error   = std::make_shared<std::optional<std::string>>();
-        auto began   = std::make_shared<std::atomic<bool>>(false);
-        auto work    = started.task.work;
-        auto context = started.context;
+        const auto error   = std::make_shared<std::optional<std::string>>();
+        const auto began   = std::make_shared<std::atomic<bool>>(false);
+        const auto work    = started.task.work;
+        const auto context = started.context;
         _notify(started); // before the counters: nothing can leak them from here
         {
-            const std::lock_guard lock(shared->mutex);
+            const std::scoped_lock lock(shared->mutex);
             ++shared->inFlight;
         }
         ++shared->launching;
@@ -389,7 +399,7 @@ namespace application::tasks
                                 _schedule();
                         });
                     }
-                    catch (...)
+                    catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
                     {
                         // Out of memory: the next finish reschedules.
                     }
@@ -419,12 +429,12 @@ namespace application::tasks
                                 _finish(id, *error);
                         });
                     }
-                    catch (...)
+                    catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
                     {
                         // Out of memory: the card stays until cancelAllAndWait().
                     }
                     {
-                        const std::lock_guard lock(shared->mutex);
+                        const std::scoped_lock lock(shared->mutex);
                         --shared->inFlight;
                     }
                     shared->settled.notify_all();
@@ -433,7 +443,7 @@ namespace application::tasks
         catch (const std::exception& exception)
         {
             {
-                const std::lock_guard lock(shared->mutex);
+                const std::scoped_lock lock(shared->mutex);
                 --shared->inFlight;
             }
             --shared->launching;
@@ -491,7 +501,7 @@ namespace application::tasks
     void TaskManager::_remove(TaskId id)
     {
         const auto found =
-            std::find_if(_entries.begin(), _entries.end(), [id](const Entry& entry) { return entry.id == id; });
+            std::ranges::find_if(_entries, [id](const Entry& entry) { return entry.id == id; });
         if (found == _entries.end())
             return;
         const TaskSnapshot last = _snapshot(*found);
@@ -515,6 +525,7 @@ namespace application::tasks
         catch (...)
         {
             // A listener failing to show a card must not break the scheduling.
+            platform::logger::reportIgnored("[tasks] task listener");
         }
     }
 
@@ -530,6 +541,7 @@ namespace application::tasks
         catch (...)
         {
             // Best effort: a leftover (e.g. a temporary file) is all that is lost.
+            platform::logger::reportIgnored("[tasks] discarding a cancelled task's result");
         }
     }
 

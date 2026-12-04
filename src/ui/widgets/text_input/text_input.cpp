@@ -1,5 +1,7 @@
 #include "text_input.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
+
 namespace ui::widgets
 {
     TextInput::TextInput(wxWindow* parent) : parent_(parent)
@@ -59,16 +61,16 @@ namespace ui::widgets
         long style = 0;
 
         if (password_mode_)
-            style |= wxTE_PASSWORD;
+            style = ui::framework::wx::combineFlags<long>(style, wxTE_PASSWORD);
 
         if (multiline_)
-            style |= wxTE_MULTILINE;
+            style = ui::framework::wx::combineFlags<long>(style, wxTE_MULTILINE);
 
         if (read_only_)
-            style |= wxTE_READONLY;
+            style = ui::framework::wx::combineFlags<long>(style, wxTE_READONLY);
 
         if (on_enter_)
-            style |= wxTE_PROCESS_ENTER;
+            style = ui::framework::wx::combineFlags<long>(style, wxTE_PROCESS_ENTER);
 
         auto* text = new wxTextCtrl(
             parent_,

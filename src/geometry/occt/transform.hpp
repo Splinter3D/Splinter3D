@@ -58,6 +58,7 @@ namespace geometry::occt
      * @brief Returns start rotated by the rotation part of delta around one
      * world axis.
      *
+     * @param start The transform to rotate.
      * @param axisIndex 0 for X, 1 for Y, anything else for Z.
      * @param delta A transformation whose rotation is around that axis. Its
      * angle is counted positive when its axis points the same way as the world

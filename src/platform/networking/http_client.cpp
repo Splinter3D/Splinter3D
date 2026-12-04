@@ -29,7 +29,7 @@ namespace platform::networking
         }
 
         // Called by curl during the transfer (at least once a second): non-zero stops it.
-        int abortCheck(void* abort, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+        int abortCheck(const void* abort, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
         {
             return static_cast<const std::atomic<bool>*>(abort)->load() ? 1 : 0;
         }

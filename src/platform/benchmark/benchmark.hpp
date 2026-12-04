@@ -34,33 +34,35 @@ namespace platform::benchmark
 
             ScopeExit(const ScopeExit&)            = delete;
             ScopeExit& operator=(const ScopeExit&) = delete;
+            ScopeExit(ScopeExit&&)                 = delete;
+            ScopeExit& operator=(ScopeExit&&)      = delete;
 
           private:
             F _func;
         };
     } // namespace detail
 
-    enum Metrics
+    enum Metrics : unsigned
     {
-        CPUTime  = 1 << 0,
-        CPUCores = 1 << 1,
-        RAM      = 1 << 2,
-        GPU      = 1 << 3,
-        Time     = 1 << 4,
-        FPS      = 1 << 5,
-        OS       = 1 << 6, // page faults and context switches (OS overhead)
+        CPUTime  = 1U << 0U,
+        CPUCores = 1U << 1U,
+        RAM      = 1U << 2U,
+        GPU      = 1U << 3U,
+        Time     = 1U << 4U,
+        FPS      = 1U << 5U,
+        OS       = 1U << 6U, // page faults and context switches (OS overhead)
         ALL      = CPUTime | CPUCores | RAM | GPU | Time | FPS | OS,
         NOFPS    = CPUTime | CPUCores | RAM | GPU | Time | OS
     };
 
     [[nodiscard]] constexpr Metrics operator|(Metrics lhs, Metrics rhs) noexcept
     {
-        return static_cast<Metrics>(static_cast<int>(lhs) | static_cast<int>(rhs));
+        return static_cast<Metrics>(static_cast<unsigned>(lhs) | static_cast<unsigned>(rhs));
     }
 
     [[nodiscard]] constexpr Metrics operator&(Metrics lhs, Metrics rhs) noexcept
     {
-        return static_cast<Metrics>(static_cast<int>(lhs) & static_cast<int>(rhs));
+        return static_cast<Metrics>(static_cast<unsigned>(lhs) & static_cast<unsigned>(rhs));
     }
 
     /**

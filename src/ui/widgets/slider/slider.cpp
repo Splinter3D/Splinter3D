@@ -1,5 +1,7 @@
 #include "slider.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
+
 namespace ui::widgets
 {
     Slider::Slider(wxWindow* parent) : parent_(parent)
@@ -48,10 +50,10 @@ namespace ui::widgets
         long style = vertical_ ? wxSL_VERTICAL : wxSL_HORIZONTAL;
         if (with_labels_)
         {
-            style |= wxSL_LABELS;
+            style = ui::framework::wx::combineFlags<long>(style, wxSL_LABELS);
 
             if (vertical_)
-                style |= wxSL_INVERSE; // top = high, bottom = low
+                style = ui::framework::wx::combineFlags<long>(style, wxSL_INVERSE); // top = high, bottom = low
         }
 
         wxSize size = wxDefaultSize;

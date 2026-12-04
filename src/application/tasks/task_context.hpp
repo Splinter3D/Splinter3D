@@ -27,6 +27,8 @@ namespace application::tasks
 
         TaskContext(const TaskContext&)            = delete;
         TaskContext& operator=(const TaskContext&) = delete;
+        TaskContext(TaskContext&&)                 = delete;
+        TaskContext& operator=(TaskContext&&)      = delete;
 
         /**
          * @brief Called (on the reporting thread, outside any lock) after each

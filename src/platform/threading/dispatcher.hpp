@@ -51,14 +51,14 @@ namespace platform::threading
 
         /**
          * @brief Where the profiles live: $SPLINTER3D_PROFILES if set (tests
-         * point it at a temporary file), else <directory>/kProfilesFile.
+         * point it at a temporary file), else `<directory>/kProfilesFile`.
          */
         [[nodiscard]] static std::filesystem::path profilesPath(const std::filesystem::path& directory);
 
         /**
          * @brief The profiles file to load(): profilesPath(userDir) - a per-user,
          * per-machine, writable folder (core::utils::userLocalDataDir()) - or,
-         * if userDir is empty, the old <dataRoot>/assets location.
+         * if userDir is empty, the old `<dataRoot>/assets` location.
          *
          * Profiles left at the old location (an install may be read-only) are
          * moved to the new one first, unless it already has some; a failed
@@ -213,6 +213,8 @@ namespace platform::threading
 
             Lease(const Lease&)            = delete;
             Lease& operator=(const Lease&) = delete;
+            Lease(Lease&&)                 = delete;
+            Lease& operator=(Lease&&)      = delete;
 
             mutable std::optional<benchmark::Report> report;
 

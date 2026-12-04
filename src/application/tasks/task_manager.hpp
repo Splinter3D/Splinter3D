@@ -53,6 +53,8 @@ namespace application::tasks
 
         TaskManager(const TaskManager&)            = delete;
         TaskManager& operator=(const TaskManager&) = delete;
+        TaskManager(TaskManager&&)                 = delete;
+        TaskManager& operator=(TaskManager&&)      = delete;
 
         /** @brief Queues task; returns 0 (and drops it) after cancelAllAndWait(). */
         TaskId submit(Task task);

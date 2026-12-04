@@ -39,7 +39,7 @@ namespace geometry::occt
         for (TopExp_Explorer it(shape.value(), TopAbs_FACE); it.More(); it.Next())
         {
             TopLoc_Location location;
-            auto            mesh = BRep_Tool::Triangulation(TopoDS::Face(it.Current()), location);
+            const auto      mesh = BRep_Tool::Triangulation(TopoDS::Face(it.Current()), location);
             if (mesh.IsNull() || mesh->NbTriangles() == 0)
                 continue;
             Face face;
@@ -72,9 +72,7 @@ namespace geometry::occt
     void MeshPickIndex::corners(std::uint32_t triangle, gp_XYZ& a, gp_XYZ& b, gp_XYZ& c) const
     {
         // The last face starting at or before this triangle.
-        const auto  face = std::upper_bound(faces_.begin(), faces_.end(), triangle,
-                                            [](std::uint32_t id, const Face& f) { return id < f.first; }) -
-                           1;
+        const auto  face = std::ranges::upper_bound(faces_, triangle, std::ranges::less{}, &Face::first) - 1;
         const auto& mesh = face->mesh;
         int         n1   = 0;
         int         n2   = 0;

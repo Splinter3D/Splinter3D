@@ -9,6 +9,7 @@
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 
@@ -77,6 +78,11 @@ namespace platform::logger
             _debug = debug;
         }
 
+        Logger(const Logger&)            = delete;
+        Logger& operator=(const Logger&) = delete;
+        Logger(Logger&&)                 = delete;
+        Logger& operator=(Logger&&)      = delete;
+
       protected:
         constexpr explicit Logger() noexcept = default;
         ~Logger() noexcept                   = default;
@@ -105,8 +111,8 @@ namespace platform::logger
     };
 
 /**
- * @brief Prints a message to given output.
- * @param args The arguments to print.
+ * @brief Defines platform::logger::FNAME(args...), forwarding to the
+ * Logger instance's method of the same name.
  */
 #define __S3D_LOGGER_FUNCS_FACTORY(FNAME)                                                                                 \
     template <typename... Args>                                                                                           \
@@ -120,6 +126,14 @@ namespace platform::logger
     __S3D_LOGGER_FUNCS_FACTORY(clog)
 
 #undef __S3D_LOGGER_FUNCS_FACTORY
+
+    /**
+     * @brief For a catch block that deliberately goes on after a failure: logs
+     * "`context` failed: `what()`" on the error stream for the exception being
+     * handled. Call it only inside a catch block. Never throws: if logging
+     * fails too (e.g. out of memory), the message is lost.
+     */
+    void reportIgnored(std::string_view context) noexcept;
 
     namespace logger
     {

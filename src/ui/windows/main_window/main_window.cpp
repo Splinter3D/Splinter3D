@@ -63,7 +63,7 @@ namespace ui::windows
         const auto iconPath = findIcon("logo_borderless.png");
         if (!iconPath.empty())
         {
-            wxImage image(wxString(iconPath.wstring()), wxBITMAP_TYPE_PNG);
+            const wxImage image(wxString(iconPath.wstring()), wxBITMAP_TYPE_PNG);
             if (image.IsOk())
                 SetIcons(makeIconBundle(image));
             else
@@ -169,12 +169,12 @@ namespace ui::windows
             actions.setVisibility  = [this](int index, bool visible) { model_viewer_->SetModelVisibility(index, visible); };
             actions.remove         = [this](int index) { DeleteModels({index}); };
             actions.focus          = [this](int index) { model_viewer_->FocusModel(index); };
-            actions.select         = [this](std::vector<int> indices) { model_viewer_->Select(indices); };
+            actions.select         = [this](const std::vector<int>& indices) { model_viewer_->Select(indices); };
             actions.toggleSelected = [this](int index) { model_viewer_->ToggleSelected(index); };
-            actions.hide           = [this](std::vector<int> indices) { HideModels(indices); };
+            actions.hide           = [this](const std::vector<int>& indices) { HideModels(indices); };
             actions.removeMany     = [this](std::vector<int> indices) { DeleteModels(std::move(indices)); };
-            actions.showOnly       = [this](std::vector<int> indices) { ShowOnlyModels(indices); };
-            actions.duplicate      = [this](std::vector<int> indices) { DuplicateModels(indices); };
+            actions.showOnly       = [this](const std::vector<int>& indices) { ShowOnlyModels(indices); };
+            actions.duplicate      = [this](const std::vector<int>& indices) { DuplicateModels(indices); };
             actions.showAll        = [this] { ShowAllModels(); };
             models_panel_          = new ui::panels::ModelsPanel(side_dock_, std::move(actions));
             side_dock_->AddPage(models_panel_, ui::icons::MakeIcon(ui::icons::modelsSvg), tr("models.title"));
@@ -408,7 +408,7 @@ namespace ui::windows
         {
             if (side_dock_->IsClosedByHand())
                 reloaded->side_dock_->Close();
-            wxWindow* const page = side_dock_->CurrentPage();
+            const wxWindow* const page = side_dock_->CurrentPage();
             if (page != nullptr && page == settings_panel_ && reloaded->settings_panel_ != nullptr)
             {
                 reloaded->side_dock_->Open(reloaded->settings_panel_);
@@ -484,8 +484,9 @@ namespace ui::windows
             return;
         const auto names = model_viewer_->GetModelNames();
         std::erase_if(indices, [&](int index) { return index < 0 || static_cast<std::size_t>(index) >= names.size(); });
-        std::sort(indices.begin(), indices.end());
-        indices.erase(std::unique(indices.begin(), indices.end()), indices.end());
+        std::ranges::sort(indices);
+        const auto duplicates = std::ranges::unique(indices);
+        indices.erase(duplicates.begin(), duplicates.end());
         if (indices.empty())
             return;
 
@@ -520,9 +521,9 @@ namespace ui::windows
         std::vector<int> current;
         const auto       nowIds = model_viewer_->GetModelIds();
         for (const auto id : ids)
-            if (const auto found = std::find(nowIds.begin(), nowIds.end(), id); found != nowIds.end())
+            if (const auto found = std::ranges::find(nowIds, id); found != nowIds.end())
                 current.push_back(static_cast<int>(found - nowIds.begin()));
-        std::sort(current.begin(), current.end());
+        std::ranges::sort(current);
         model_viewer_->RemoveModels(current);
         model_viewer_->ClearSelection();
     }
@@ -577,7 +578,7 @@ namespace ui::windows
         for (std::size_t index = 0; index < count; ++index)
         {
             const int i = static_cast<int>(index);
-            model_viewer_->SetModelVisibility(i, std::find(indices.begin(), indices.end(), i) != indices.end());
+            model_viewer_->SetModelVisibility(i, std::ranges::find(indices, i) != indices.end());
         }
         if (models_panel_ != nullptr)
             models_panel_->RefreshModelRows();

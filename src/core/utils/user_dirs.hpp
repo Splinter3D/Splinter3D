@@ -87,7 +87,7 @@ namespace core::utils
     }
 
     /**
-     * @brief Where a dev build keeps its settings and profiles: <dataRoot>/dev-data,
+     * @brief Where a dev build keeps its settings and profiles: `<dataRoot>/dev-data`,
      * so it never reads or overwrites those of an installed release.
      */
     inline std::filesystem::path devDataDir(const std::filesystem::path& dataRoot)

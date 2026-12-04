@@ -80,22 +80,22 @@ namespace platform::telemetry
     {
         // The server refuses other keys, and a refused batch is dropped whole.
         const auto valid = [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; };
-        if (key.empty() || key.size() > 32 || !std::all_of(key.begin(), key.end(), valid))
+        if (key.empty() || key.size() > 32 || !std::ranges::all_of(key, valid))
             return;
         AnnotationScope* scope = t_innermost;
         if (!scope)
             return;
         try
         {
-            auto& attributes = scope->_attributes;
-            auto  existing   = std::find_if(attributes.begin(), attributes.end(),
-                                            [&](const auto& entry) { return entry.first == key; });
+            auto&      attributes = scope->_attributes;
+            const auto existing   = std::ranges::find_if(attributes,
+                                                         [&](const auto& entry) { return entry.first == key; });
             if (existing != attributes.end())
                 existing->second = value;
             else
                 attributes.emplace_back(std::string(key), value);
         }
-        catch (...)
+        catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
         {
             // Out of memory: the annotation is lost, the operation is not.
         }

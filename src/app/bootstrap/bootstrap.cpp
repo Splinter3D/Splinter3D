@@ -36,7 +36,7 @@ namespace app
          */
         std::filesystem::path resolveExecutablePath()
         {
-            wxString exe = wxStandardPaths::Get().GetExecutablePath();
+            const wxString exe = wxStandardPaths::Get().GetExecutablePath();
             return std::filesystem::path(exe.ToStdString(wxConvUTF8));
         }
 
@@ -67,7 +67,7 @@ namespace app
         platform::logger::logger::setDebug(true);
         platform::logger::clog("[bootstrap] startup");
 
-        std::filesystem::path exePath = resolveExecutablePath();
+        const std::filesystem::path exePath = resolveExecutablePath();
 
         if (!exePath.empty())
         {

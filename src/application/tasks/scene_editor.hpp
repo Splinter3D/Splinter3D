@@ -34,6 +34,8 @@ namespace application::tasks
         SceneEditor()                              = default;
         SceneEditor(const SceneEditor&)            = default;
         SceneEditor& operator=(const SceneEditor&) = default;
+        SceneEditor(SceneEditor&&)                 = default;
+        SceneEditor& operator=(SceneEditor&&)      = default;
     };
 
     /** @brief Applies changes to a SceneService only (no viewer): batch mode and tests. */

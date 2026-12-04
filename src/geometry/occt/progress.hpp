@@ -33,6 +33,8 @@ namespace geometry::occt
 
         ProgressReporter(const ProgressReporter&)            = delete;
         ProgressReporter& operator=(const ProgressReporter&) = delete;
+        ProgressReporter(ProgressReporter&&)                 = delete;
+        ProgressReporter& operator=(ProgressReporter&&)      = delete;
 
         /** @brief The root range of this reporter; call it once. */
         [[nodiscard]] ProgressRange start();

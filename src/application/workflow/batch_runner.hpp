@@ -59,6 +59,7 @@ namespace application::workflow
         /**
          * @brief Runs a script given as JSON text.
          *
+         * @param scriptJson The script: a JSON document listing the steps.
          * @param baseDir Directory relative paths are resolved against.
          */
         Result run(std::string_view scriptJson, const std::filesystem::path& baseDir);

@@ -4,11 +4,11 @@ namespace ui::layouts
 {
     MainLayout::MainLayout(wxWindow* parent)
         : BaseLayout(parent)
+        , rootSizer_(new wxBoxSizer(wxVERTICAL))
+        , middleSizer_(new wxBoxSizer(wxHORIZONTAL))
     {
-        rootSizer_ = new wxBoxSizer(wxVERTICAL);
         parent_->SetSizer(rootSizer_);
 
-        middleSizer_ = new wxBoxSizer(wxHORIZONTAL);
         // proportion=1 so the middle band eats remaining vertical space
         rootSizer_->Add(middleSizer_, 1, wxEXPAND);
     }

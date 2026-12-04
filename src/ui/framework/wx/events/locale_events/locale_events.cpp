@@ -4,47 +4,44 @@
 #include "platform/settings/settings_registry.hpp"
 #include "ui/framework/wx/ids/ids.hpp"
 
-namespace ui::framework::wx
+namespace ui::framework::wx::events
 {
-    namespace events
+    void LocaleEvents::bind()
     {
-        void LocaleEvents::bind()
-        {
-            bindLanguages();
-        }
+        bindLanguages();
+    }
 
-        void LocaleEvents::setLanguageCallback(
-            std::function<void(const std::string&)> callback)
-        {
-            on_language_changed_ = std::move(callback);
-        }
+    void LocaleEvents::setLanguageCallback(
+        std::function<void(const std::string&)> callback)
+    {
+        on_language_changed_ = std::move(callback);
+    }
 
-        void LocaleEvents::bindLanguages()
-        {
+    void LocaleEvents::bindLanguages()
+    {
 
-            auto bindLanguage =
-                [this](int id, const std::string& language) {
-                    frame_->Bind(
-                        wxEVT_MENU,
+        const auto bindLanguage =
+            [this](int id, const std::string& language) {
+                frame_->Bind(
+                    wxEVT_MENU,
 
-                        [this, language](wxCommandEvent&) {
-                            platform::settings::SettingsRegistry::getInstance().set(
-                                platform::locale::kLanguageSetting, language);
+                    [this, language](wxCommandEvent&) {
+                        platform::settings::SettingsRegistry::getInstance().set(
+                            platform::locale::kLanguageSetting, language);
 
-                            if (on_language_changed_)
-                            {
-                                on_language_changed_(language);
-                            }
-                        },
+                        if (on_language_changed_)
+                        {
+                            on_language_changed_(language);
+                        }
+                    },
 
-                        id);
-                };
-            bindLanguage(ids::language::kDefault, "default");
-            bindLanguage(ids::language::kEnglish, "en");
-            bindLanguage(ids::language::kFrench, "fr");
-            bindLanguage(ids::language::kGerman, "de");
-            bindLanguage(ids::language::kSpanish, "es");
-        }
+                    id);
+            };
+        bindLanguage(ids::language::kDefault, "default");
+        bindLanguage(ids::language::kEnglish, "en");
+        bindLanguage(ids::language::kFrench, "fr");
+        bindLanguage(ids::language::kGerman, "de");
+        bindLanguage(ids::language::kSpanish, "es");
+    }
 
-    } // namespace events
-} // namespace ui::framework::wx
+} // namespace ui::framework::wx::events

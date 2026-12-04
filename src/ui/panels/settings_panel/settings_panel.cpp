@@ -1,5 +1,6 @@
 #include "settings_panel.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 #include "ui/widgets/key_bind_button/key_bind_button.hpp"
 
@@ -105,7 +106,7 @@ namespace ui::panels
         const auto&              settings = SettingsRegistry::getInstance().settings();
         std::vector<std::string> sections;
         for (const auto& setting : settings)
-            if (!setting.section.empty() && std::find(sections.begin(), sections.end(), setting.section) == sections.end())
+            if (!setting.section.empty() && std::ranges::find(sections, setting.section) == sections.end())
                 sections.push_back(setting.section);
 
         for (const auto& section : sections)
@@ -113,13 +114,13 @@ namespace ui::panels
             auto* heading = new wxStaticText(this, wxID_ANY, tr(section));
             heading->SetFont(heading->GetFont().Bold());
             heading->Wrap(FromDIP(kTextWidth));
-            root->Add(heading, 0, wxLEFT | wxRIGHT | wxTOP, kMargin);
+            root->Add(heading, 0, ui::framework::wx::combineFlags(wxLEFT, wxRIGHT, wxTOP), kMargin);
             auto*            list = new wxBoxSizer(wxVERTICAL);
             wxFlexGridSizer* keys = nullptr;
             for (const auto& setting : settings)
                 if (setting.section == section)
                     addSetting(setting, list, keys);
-            root->Add(list, 0, wxEXPAND | wxLEFT | wxRIGHT, kMargin);
+            root->Add(list, 0, ui::framework::wx::combineFlags(wxEXPAND, wxLEFT, wxRIGHT), kMargin);
         }
 
         SetSizer(root); // deletes the previous one
@@ -170,7 +171,7 @@ namespace ui::panels
                     choice->Append(tr(option.label));
                 choice->SetMinSize(wxSize(FromDIP(kLabelFloor), -1)); // a long option doesn't widen the panel
                 const auto selectionOf = [choices = setting.choices](const std::string& v) {
-                    const auto found = std::find_if(choices.begin(), choices.end(), [&](const auto& c) { return c.value == v; });
+                    const auto found = std::ranges::find_if(choices, [&](const auto& c) { return c.value == v; });
                     return found != choices.end() ? static_cast<int>(found - choices.begin()) : wxNOT_FOUND;
                 };
                 choice->SetSelection(selectionOf(value));

@@ -16,8 +16,8 @@ namespace platform::settings
                 case Kind::Toggle:
                     return value == "0" || value == "1";
                 case Kind::Choice:
-                    return std::any_of(setting.choices.begin(), setting.choices.end(),
-                                       [&](const Choice& choice) { return choice.value == value; });
+                    return std::ranges::any_of(setting.choices,
+                                               [&](const Choice& choice) { return choice.value == value; });
                 case Kind::KeyBind:
                     return value.find('\n') == std::string::npos;
                 default:
@@ -66,8 +66,8 @@ namespace platform::settings
 
     void SettingsRegistry::add(Setting setting)
     {
-        const auto found = std::find_if(settings_.begin(), settings_.end(),
-                                        [&](const Setting& s) { return s.key == setting.key; });
+        const auto found = std::ranges::find_if(settings_,
+                                                [&](const Setting& s) { return s.key == setting.key; });
         if (found != settings_.end())
             *found = std::move(setting);
         else
@@ -76,7 +76,7 @@ namespace platform::settings
 
     Subscription SettingsRegistry::add(Setting setting, Callback onChange)
     {
-        std::string key = setting.key;
+        const std::string key = setting.key;
         add(std::move(setting));
         return subscribe(key, std::move(onChange));
     }
@@ -100,7 +100,7 @@ namespace platform::settings
 
     const Setting* SettingsRegistry::find(const std::string& key) const
     {
-        const auto found = std::find_if(settings_.begin(), settings_.end(), [&](const Setting& s) { return s.key == key; });
+        const auto found = std::ranges::find_if(settings_, [&](const Setting& s) { return s.key == key; });
         return found != settings_.end() ? &*found : nullptr;
     }
 

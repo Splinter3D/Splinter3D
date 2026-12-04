@@ -32,6 +32,8 @@ namespace platform::threading
 
         WorkerPool(const WorkerPool&)            = delete;
         WorkerPool& operator=(const WorkerPool&) = delete;
+        WorkerPool(WorkerPool&&)                 = delete;
+        WorkerPool& operator=(WorkerPool&&)      = delete;
 
         /** @brief Number of worker threads (the calling thread not included). */
         [[nodiscard]] std::size_t size() const noexcept;

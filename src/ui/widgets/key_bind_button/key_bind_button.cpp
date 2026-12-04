@@ -1,5 +1,6 @@
 #include "key_bind_button.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 
 #include <utility>
@@ -43,14 +44,14 @@ namespace ui::widgets
             return {};
         int flags = wxACCEL_NORMAL;
         if (event.ControlDown()) // Command on macOS
-            flags |= wxACCEL_CTRL;
+            flags = ui::framework::wx::combineFlags(flags, wxACCEL_CTRL);
         if (event.AltDown())
-            flags |= wxACCEL_ALT;
+            flags = ui::framework::wx::combineFlags(flags, wxACCEL_ALT);
         if (event.ShiftDown())
-            flags |= wxACCEL_SHIFT;
+            flags = ui::framework::wx::combineFlags(flags, wxACCEL_SHIFT);
 #if defined(__WXOSX__)
         if (event.RawControlDown()) // the Control key (elsewhere, the same as ControlDown())
-            flags |= wxACCEL_RAW_CTRL;
+            flags = ui::framework::wx::combineFlags(flags, wxACCEL_RAW_CTRL);
 #endif
         return wxAcceleratorEntry(flags, keyCode).ToRawString().utf8_string();
     }
@@ -72,13 +73,13 @@ namespace ui::widgets
 #if defined(__WXOSX__)
         const int flags = entry.GetFlags();
         wxString  text;
-        if (flags & wxACCEL_RAW_CTRL)
+        if (ui::framework::wx::hasFlag(flags, wxACCEL_RAW_CTRL))
             text += wxString::FromUTF8("\u2303"); // ⌃
-        if (flags & wxACCEL_ALT)
+        if (ui::framework::wx::hasFlag(flags, wxACCEL_ALT))
             text += wxString::FromUTF8("\u2325"); // ⌥
-        if (flags & wxACCEL_SHIFT)
+        if (ui::framework::wx::hasFlag(flags, wxACCEL_SHIFT))
             text += wxString::FromUTF8("\u21E7"); // ⇧
-        if (flags & wxACCEL_CTRL)
+        if (ui::framework::wx::hasFlag(flags, wxACCEL_CTRL))
             text += wxString::FromUTF8("\u2318"); // ⌘
         return text + wxAcceleratorEntry(wxACCEL_NORMAL, entry.GetKeyCode()).ToString();
 #else

@@ -24,9 +24,9 @@ namespace geometry::occt
         // the triangles it outputs. Mesh shapes are written as they are; only
         // shapes without a mesh (e.g. results of B-Rep operations) need
         // meshing first.
-        BRep_Builder    builder;
-        TopoDS_Compound exported;
-        TopoDS_Compound brepParts;
+        const BRep_Builder builder;
+        TopoDS_Compound    exported;
+        TopoDS_Compound    brepParts;
         builder.MakeCompound(exported);
         builder.MakeCompound(brepParts);
         bool hasBRep = false;
@@ -60,7 +60,7 @@ namespace geometry::occt
             parameters.Relative   = true;
             parameters.Angle      = 0.5;
             parameters.InParallel = false;
-            BRepMesh_IncrementalMesh mesher(copy, parameters, meshing);
+            const BRepMesh_IncrementalMesh mesher(copy, parameters, meshing);
             if (scope.UserBreak())
                 return false;
             builder.Add(exported, copy);

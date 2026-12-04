@@ -12,7 +12,7 @@ namespace core::utils
      * Searches in order the current working directory, the
      * executable's directory, the executable's parent directory, and
      * the sibling "Resources" directory (macOS .app bundle layout:
-     * Contents/MacOS/<exe> next to Contents/Resources), returning the
+     * `Contents/MacOS/<exe>` next to `Contents/Resources`), returning the
      * first one that contains either a "locale" or an "assets" subfolder.
      *
      * This allows the application to find its data files regardless of

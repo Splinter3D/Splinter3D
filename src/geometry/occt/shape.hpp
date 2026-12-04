@@ -51,6 +51,8 @@ namespace geometry::occt
          * @param path The path to the STL file.
          * @param progress Receives the progress of reading then building; a
          * user break on it cancels the import.
+         * @param parallelFor Spreads the binary reader over threads; empty
+         * reads on the calling thread.
          * @param precision How the mesh stores its nodes.
          * @return The imported Shape.
          * @throws std::invalid_argument for an empty path, std::runtime_error
@@ -66,7 +68,7 @@ namespace geometry::occt
          * triangulation. Cheap to build, display and export; operations that
          * need real topology (booleans, analysis) use toBRep() first.
          */
-        static Shape fromMesh(occ::handle<Poly_Triangulation> mesh);
+        static Shape fromMesh(const occ::handle<Poly_Triangulation>& mesh);
 
         /** @brief The triangulation of a mesh shape (fromMesh()); null for any other shape. */
         [[nodiscard]] occ::handle<Poly_Triangulation> mesh() const;

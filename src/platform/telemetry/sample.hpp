@@ -46,6 +46,8 @@ namespace platform::telemetry
         ~AnnotationScope();
         AnnotationScope(const AnnotationScope&)            = delete;
         AnnotationScope& operator=(const AnnotationScope&) = delete;
+        AnnotationScope(AnnotationScope&&)                 = delete;
+        AnnotationScope& operator=(AnnotationScope&&)      = delete;
 
         /** @brief What was annotated so far, in first-annotation order; clears it. */
         [[nodiscard]] Attributes take();

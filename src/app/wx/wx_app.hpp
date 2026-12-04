@@ -48,6 +48,10 @@ namespace app
          * type in wx_app.cpp, not wherever WxApp is used (e.g. main.cpp).
          */
         ~WxApp() override;
+        WxApp(const WxApp&)            = delete;
+        WxApp& operator=(const WxApp&) = delete;
+        WxApp(WxApp&&)                 = delete;
+        WxApp& operator=(WxApp&&)      = delete;
 
         /**
          * @brief wxWidgets entry point, called once the wx runtime is ready.

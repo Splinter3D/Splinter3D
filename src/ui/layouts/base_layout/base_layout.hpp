@@ -14,6 +14,14 @@ namespace ui::layouts
 
         virtual ~BaseLayout() = default;
 
+        BaseLayout(const BaseLayout&) = delete;
+
+        BaseLayout& operator=(const BaseLayout&) = delete;
+
+        BaseLayout(BaseLayout&&) = delete;
+
+        BaseLayout& operator=(BaseLayout&&) = delete;
+
         virtual void AddTop(wxWindow* widget)
         {
             (void) widget;

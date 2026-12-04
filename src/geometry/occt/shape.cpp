@@ -72,10 +72,10 @@ namespace geometry::occt
         return fromMesh(inPrecision(triangulation, precision));
     }
 
-    Shape Shape::fromMesh(occ::handle<Poly_Triangulation> mesh)
+    Shape Shape::fromMesh(const occ::handle<Poly_Triangulation>& mesh)
     {
-        TopoDS_Face  face;
-        BRep_Builder builder;
+        TopoDS_Face        face;
+        const BRep_Builder builder;
         builder.MakeFace(face, mesh);
         return Shape(face);
     }

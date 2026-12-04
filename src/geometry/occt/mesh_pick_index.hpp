@@ -52,8 +52,8 @@ namespace geometry::occt
         // inner node (count == 0) its children are the next node and `right`.
         struct Node
         {
-            float         min[3];
-            float         max[3];
+            float         min[3]{};
+            float         max[3]{};
             std::uint32_t start = 0;
             std::uint32_t count = 0;
             std::uint32_t right = 0;

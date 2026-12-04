@@ -175,8 +175,8 @@ namespace ui::framework::occt
             // every model's transform. setGizmoTarget() attaches
             // a fresh AIS_Manipulator to this same proxy every time the
             // active tool changes; see its comment for why.
-            TopoDS_Vertex dummyVertex;
-            BRep_Builder  builder;
+            TopoDS_Vertex      dummyVertex;
+            const BRep_Builder builder;
             builder.MakeVertex(dummyVertex, gp_Pnt(0, 0, 0), Precision::Confusion());
             manipulatorProxy_ = new AIS_Shape(dummyVertex);
         }
@@ -221,9 +221,10 @@ namespace ui::framework::occt
                     view_->FitAll(0.1, true);
             });
 
-            const auto& model   = scene_.models()[index];
-            const auto  display = report->time.value_or(platform::benchmark::Duration::zero());
-            platform::logger::clog("[viewer] displayed '", model.name, "' (", *report, "; import ",
+            const auto& model    = scene_.models()[index];
+            const auto  measured = report.value_or(platform::benchmark::Report{});
+            const auto  display  = measured.time.value_or(platform::benchmark::Duration::zero());
+            platform::logger::clog("[viewer] displayed '", model.name, "' (", measured, "; import ",
                                    platform::benchmark::formatMilliseconds(model.loadDuration), ", total ",
                                    platform::benchmark::formatMilliseconds(model.loadDuration + display), ")");
             buildPickIndex(model.id);
@@ -857,7 +858,7 @@ namespace ui::framework::occt
     ModelViewerPanel::ModelViewerPanel(wxWindow* parent)
         : wxPanel(parent, wxID_ANY)
         // Results come back on the UI thread; pending ones die with the panel.
-        , tasks_([this](std::function<void()> callback) { CallAfter(std::move(callback)); })
+        , tasks_([this](const std::function<void()>& callback) { CallAfter(callback); })
     {
         wxGLAttributes attributes;
         attributes.PlatformDefaults().RGBA().DoubleBuffer().Depth(24).Stencil(8).EndList();
@@ -915,7 +916,7 @@ namespace ui::framework::occt
     {
         {
             // Background work finishing from now on drops its result.
-            const std::lock_guard lock(mailbox_->mutex);
+            const std::scoped_lock lock(mailbox_->mutex);
             mailbox_->panel = nullptr;
         }
         // Running work references the scene and the viewer: stop it first.
@@ -1050,8 +1051,8 @@ namespace ui::framework::occt
     {
         // A model still being imported counts: the export queues behind it.
         const auto& reserved      = scene_.reservedIds();
-        const bool  importPending = std::any_of(reserved.begin(), reserved.end(),
-                                                [this](application::service::ModelId id) { return tasks_.wouldWait(id); });
+        const bool  importPending = std::ranges::any_of(reserved,
+                                                        [this](application::service::ModelId id) { return tasks_.wouldWait(id); });
         if (scene_.empty() && !importPending)
         {
             wxLogError("%s", tr("viewer.error.export_empty"));
@@ -1080,10 +1081,10 @@ namespace ui::framework::occt
         initialized_ = true;
         viewer_->setOnModelsChanged([this] { notifyModelStateChanged(); });
         mailbox_->panel = this;
-        viewer_->setRunOnUi([mailbox = mailbox_](std::function<void()> callback) {
-            const std::lock_guard lock(mailbox->mutex);
+        viewer_->setRunOnUi([mailbox = mailbox_](const std::function<void()>& callback) {
+            const std::scoped_lock lock(mailbox->mutex);
             if (mailbox->panel != nullptr)
-                mailbox->panel->CallAfter(std::move(callback));
+                mailbox->panel->CallAfter(callback);
         });
         viewer_->setIsInteracting([this] { return rotating_ || panning_ || gizmo_dragging_; });
         showAdoptedModels();
@@ -1131,7 +1132,8 @@ namespace ui::framework::occt
     {
         if (!adopted_)
             return;
-        ModelsSnapshot adopted = *std::exchange(adopted_, std::nullopt);
+        ModelsSnapshot adopted = std::move(*adopted_);
+        adopted_.reset();
         for (std::size_t i = 0; i < adopted.models.size(); ++i)
         {
             auto& model = adopted.models[i];
@@ -1292,12 +1294,12 @@ namespace ui::framework::occt
         for (int copy = 0; copy < copies; ++copy)
             for (const auto id : sources)
             {
-                const auto source = scene_.find(id);
-                if (source == nullptr)
+                const auto source      = scene_.find(id);
+                const auto sourceIndex = scene_.indexOf(id);
+                if (source == nullptr || !sourceIndex)
                     continue;
-                const auto sourceIndex = *scene_.indexOf(id);
-                const bool visible     = viewer_->modelVisibility()[sourceIndex];
-                const auto model       = *source; // shapes are shared handles: cheap
+                const bool visible = viewer_->modelVisibility()[*sourceIndex];
+                const auto model   = *source; // shapes are shared handles: cheap
                 viewer_->addModel(0, application::service::SceneService::baseName(model.name), model.shape, model.loadDuration);
                 const auto copyId = scene_.models().back().id;
                 if (model.brep)
@@ -1373,7 +1375,7 @@ namespace ui::framework::occt
             return false;
         // A move still queued would land after the restore, and undo it.
         const auto ids = scene_.ids();
-        return std::none_of(ids.begin(), ids.end(), [this](application::service::ModelId id) { return tasks_.wouldWait(id); });
+        return std::ranges::none_of(ids, [this](application::service::ModelId id) { return tasks_.wouldWait(id); });
     }
 
     application::commands::History::State ModelViewerPanel::captureState() const
@@ -1395,8 +1397,8 @@ namespace ui::framework::occt
     void ModelViewerPanel::restoreState(const application::commands::History::State& state)
     {
         for (const auto id : scene_.ids())
-            if (std::none_of(state.models.begin(), state.models.end(),
-                             [id](const application::service::SceneService::Model& model) { return model.id == id; }))
+            if (std::ranges::none_of(state.models,
+                                     [id](const application::service::SceneService::Model& model) { return model.id == id; }))
                 viewer_->removeModel(id);
 
         // The models both have are in the same order: putting the others
@@ -1467,8 +1469,8 @@ namespace ui::framework::occt
         else if (targetIndex >= 0 && static_cast<std::size_t>(targetIndex) < scene_.size())
             targets.push_back(scene_.models()[static_cast<std::size_t>(targetIndex)].id);
 
-        if (std::all_of(targets.begin(), targets.end(),
-                        [&](application::service::ModelId id) { return latestTransform(id) == transform; }))
+        if (std::ranges::all_of(targets,
+                                [&](application::service::ModelId id) { return latestTransform(id) == transform; }))
             return; // e.g. the fields showing what was just undone
         std::string key = "move";
         for (const auto id : targets)
@@ -1522,7 +1524,7 @@ namespace ui::framework::occt
 
     void ModelViewerPanel::onPaint(wxPaintEvent& event)
     {
-        wxPaintDC paintDc(canvas_);
+        const wxPaintDC paintDc(canvas_);
         (void) event;
 
         try
@@ -1653,7 +1655,7 @@ namespace ui::framework::occt
         {
             viewer_->stopGizmoDrag();
             // A model was busy: what was previewed becomes a queued move.
-            auto pending = std::move(pending_drags_);
+            const auto pending = std::move(pending_drags_);
             pending_drags_.clear();
             for (const auto& [id, transform] : pending)
             {
