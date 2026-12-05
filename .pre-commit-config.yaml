@@ -60,3 +60,9 @@ repos:
         files: ^src/.*\.(cpp|hpp|h)$
         require_serial: true
         verbose: true  # shows the result table, and why it skipped when it did
+      - id: check_architecture
+        name: check_architecture
+        entry: python3 scripts/check-architecture.py
+        language: system
+        pass_filenames: false
+        always_run: true

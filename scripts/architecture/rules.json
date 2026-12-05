@@ -1,0 +1,55 @@
+{
+  "layers": {
+    "app": [
+      "*"
+    ],
+    "ui": [
+      "application",
+      "core",
+      "platform"
+    ],
+    "application": [
+      "core",
+      "geometry",
+      "rendering",
+      "platform"
+    ],
+    "core": [
+      "platform"
+    ],
+    "geometry": [],
+    "rendering": [
+      "geometry",
+      "core"
+    ],
+    "platform": []
+  },
+  "externals": {
+    "OpenCASCADE": {
+      "match": "\\.hxx$",
+      "allowed_in": [
+        "geometry",
+        "ui/framework/occt"
+      ]
+    },
+    "wxWidgets": {
+      "match": "^wx/",
+      "allowed_in": [
+        "ui",
+        "app"
+      ]
+    },
+    "nlohmann-json": {
+      "match": "^nlohmann/",
+      "allowed_in": [
+        "*"
+      ]
+    },
+    "curl": {
+      "match": "^curl/",
+      "allowed_in": [
+        "*"
+      ]
+    }
+  }
+}
