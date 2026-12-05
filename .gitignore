@@ -2,6 +2,7 @@
 !*/
 !*.*
 !CODEOWNERS
+!/Doxyfile
 !overlay-ports/**/usage
 
 # Prerequisites

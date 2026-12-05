@@ -1,101 +1,84 @@
-# General Architecture
+# Splinter3D
 
-Splinter3D is organized into layers. The fundamental rule: **a layer depends only on the layers below it**, never the other way around.
+**Prepare large 3D models for printing: open them, inspect them, and (soon) split them into parts that fit your printer.**
 
-In `src/`:
-```
-app/            orchestration, startup, assembly
-   ↓
-ui/             presentation (windows, panels, widgets)
-   ↓
-application/    logic orchestration (commands, controllers, services)
-   ↓
-core/           UI ↔ logic mediation, central state, events
-   ↓
-geometry/       business domain (mesh, split, transform...)
-rendering/      2D/3D display
-platform/       OS-related concerns (files, config, threads...)
-```
+[Website](https://splinter3d.com) · [Download](https://github.com/Splinter3D/Splinter3D/releases) · [Discussions](https://github.com/Splinter3D/Splinter3D/discussions) · [Contributing](.github/CONTRIBUTING.md)
 
-`geometry/`, `rendering/`, and `platform/` are at the same level: they are independent domains, each depending only on `core/` (and nothing above it).
+<!-- TODO: screenshot of the main window with a model loaded (docs/images/main-window.png) -->
 
-## Why this separation?
+## Status
 
-- **`app/`** contains *only* startup logic. If you put business logic or data managers there, the layer loses its purpose and becomes a catch-all.
-- **`ui/`** must never call `geometry/` or `rendering/` directly. It goes through `application/` (triggering a command) and observes `core/` (state, events) to update itself.
-- **`core/`** is the only layer allowed to be known by both `ui/` and `application/`/`geometry/`/`rendering/`. It is the mandatory gateway, not a catch-all folder either.
-- **`platform/`** never knows anything about the layers above it. A `PreferenceManager` must never include a UI header.
+Splinter3D is in early development (0.x): expect missing features and breaking changes between versions.
 
-## Auxiliary folders
+What works today:
 
-- `tests/`: `unit/`, `integration/`, `end_to_end/` - mirrors the `src/` structure but tests each layer in isolation, followed by their integration, then the real executable from the outside. Run them with `scripts/build.sh --tests [--coverage]`; see `tests/README.md`.
-- `third_party/`: only if an external library is vendored directly into the repo (i.e., not via a package manager). - `plugins/`: intended for future extensibility; empty for now.
+- Import and export STL files (ASCII and binary), including very large meshes (tens of millions of triangles), loaded in parallel.
+- Convert a mesh to an exact B-Rep solid, on demand.
+- 3D viewer: orbit, pan, zoom, selection and multi-selection, show/hide, move and rotate gizmo.
+- Undo/redo of scene edits.
+- Settings panel, interface in English, French, German and Spanish.
+- Windows, macOS and Linux, on x64 and arm64.
 
-## Convention
+Coming next: splitting a model into printable parts, assembly guides and part optimisation (see [splinter3d.com](https://splinter3d.com)).
 
-Each top-level subdirectory has its own `README.md` explaining what goes there and why.
+## Install
 
-## Doxygen
+### Download a release
 
-### How to Generate Documentation
+Packages for every platform are attached to each [GitHub release](https://github.com/Splinter3D/Splinter3D/releases), with a `.sha256` checksum:
 
-By using Doxygen, you need to use a specific commenting style in your code. Here are some examples of how to comment your code for Doxygen:
+| Platform | Package |
+| --- | --- |
+| Windows (x64, arm64) | `splinter3D-<version>-windows-<arch>.zip`: unzip and run `splinter3D.exe` |
+| macOS (Apple Silicon) | `splinter3D-<version>-macos-arm64.dmg`: open it and drag Splinter3D to Applications (signed and notarised) |
+| Linux (x64, arm64) | `splinter3D-<version>-linux-<arch>.tar.xz`: extract and run `splinter3D` |
 
-```cpp
-/**
- * @brief This is a brief description of the function.
- *
- * This is a more detailed description of the function, explaining its purpose and usage.
- *
- * @param param1 Description of the first parameter.
- * @param param2 Description of the second parameter.
- * @return Description of the return value.
- * @code{.cpp}
- * // some code
- * @endcode
- */
-```
+Versions tagged `-rc.N` are release candidates from the `dev` branch; the others are stable releases from `main`.
 
-Common Doxygen tags in C++:
+### Run it in Docker
 
-| Tag              | Purpose |
-|------------------|---------|
-| @brief           | Short description |
-| @param           | Function parameter |
-| @return          | Return value |
-| @code / @endcode | Code examples |
-| @note            | Additional information |
-| @warning         | Warning |
-| @see             | Reference to another class/function |
-| @ingroup         | Documentation grouping |
-
-Then you can generate the documentation, running the following command:
+The prebuilt image runs the app in a container and shows it in your browser through noVNC:
 
 ```bash
-doxygen Doxyfile
+docker compose -f docker-compose-prebuilt.yml up -d
 ```
 
-**Assure that the Doxyfile is properly configured for your project.**
+Then open <http://localhost:6080/vnc.html>. To build the image from your checkout instead: `docker compose build --no-cache && docker compose up -d`.
 
-Example of a Doxyfile configuration:
-```Doxyfile
-PROJECT_NAME = "Splinter3D"
+### Build from source
 
-INPUT = widgets
-
-RECURSIVE = YES
-
-FILE_PATTERNS = *.hpp *.cpp
-
-GENERATE_HTML = YES
-
-OUTPUT_DIRECTORY = docs
-
-EXTRACT_PRIVATE = NO
-
-EXTRACT_PUBLIC = YES
-
-MARKDOWN_SUPPORT = YES
-
-SOURCE_BROWSER = YES
+```bash
+git clone https://github.com/Splinter3D/Splinter3D.git
+cd Splinter3D
+scripts/build.sh          # Windows: scripts/build.ps1
 ```
+
+The script checks the tools it needs, installs the C++ dependencies with vcpkg (wxWidgets, OpenCASCADE...) and builds `build/bin/splinter3D`. The first build takes a while. Prerequisites and options: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+### Sample models
+
+Large test models are not stored in the repository. Download them with:
+
+```bash
+python3 scripts/fetch-assets.py --list    # what is available
+python3 scripts/fetch-assets.py           # download everything into assets/stl/large/
+```
+
+## Privacy
+
+Splinter3D can send anonymous performance measurements (how long operations take, on which kind of hardware) to help us make it faster. It is **off by default** and only turned on from *Settings > Privacy*. No file names, paths, model data or identifiers are sent. Details: <https://perf.splinter3d.com/privacy>.
+
+## Contributing
+
+Contributions are welcome: bug reports, ideas, translations, documentation and code.
+
+- [Contribution guide](.github/CONTRIBUTING.md): how to propose a change, and what to discuss with us first.
+- [Development guide](docs/DEVELOPMENT.md): set up, build, test and find your way in the code.
+- [Architecture](src/README.md): the layers of `src/` and the rules between them.
+- [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Security policy](.github/SECURITY.md)
+
+Questions and ideas go to [GitHub Discussions](https://github.com/Splinter3D/Splinter3D/discussions).
+
+## Licence
+
+Splinter3D is released under the [MIT licence](LICENSE.md).
