@@ -1,5 +1,6 @@
 #include "models_panel.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 #include "ui/icons/Icons.hpp"
 
@@ -78,8 +79,8 @@ namespace ui::panels
 
         auto* layout = new wxBoxSizer(wxVERTICAL);
         layout->Add(title, 0, wxALL, 8);
-        layout->Add(list_, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
-        layout->Add(includeHidden, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+        layout->Add(list_, 1, ui::framework::wx::combineFlags(wxEXPAND, wxLEFT, wxRIGHT), 8);
+        layout->Add(includeHidden, 0, ui::framework::wx::combineFlags(wxLEFT, wxRIGHT, wxTOP), 8);
         layout->Add(buttons, 0, wxEXPAND | wxALL, 8);
         SetSizer(layout);
         RefreshModelRows();
@@ -179,7 +180,7 @@ namespace ui::panels
             button->Enable(!selected.empty());
         for (int row = 0; row < list_->GetItemCount(); ++row)
         {
-            const bool on = std::find(selected.begin(), selected.end(), row) != selected.end();
+            const bool on = std::ranges::find(selected, row) != selected.end();
             list_->SetItemState(row, on ? wxLIST_STATE_SELECTED : 0, wxLIST_STATE_SELECTED);
         }
     }

@@ -2,37 +2,34 @@
 
 #include "../event_binder.hpp"
 
-namespace ui::framework::wx
+namespace ui::framework::wx::events
 {
-    namespace events
+    /**
+     * @brief Handles application window related events.
+     *
+     * Responsible for:
+     * - fullscreen management
+     * - window closing
+     * - window lifecycle events
+     */
+    class WindowEvents final : public EventBinder
     {
+      public:
+        using EventBinder::EventBinder;
+
         /**
-         * @brief Handles application window related events.
-         *
-         * Responsible for:
-         * - fullscreen management
-         * - window closing
-         * - window lifecycle events
+         * @brief Registers all window event handlers.
          */
-        class WindowEvents final : public EventBinder
-        {
-          public:
-            using EventBinder::EventBinder;
+        void bind() override;
 
-            /**
-             * @brief Registers all window event handlers.
-             */
-            void bind() override;
+      private:
+        void bindFullscreen();
 
-          private:
-            void bindFullscreen();
+        void bindClose();
 
-            void bindClose();
+        void bindResize();
 
-            void bindResize();
+        void toggleFullscreen(bool enabled);
+    };
 
-            void toggleFullscreen(bool enabled);
-        };
-
-    } // namespace events
-} // namespace ui::framework::wx
+} // namespace ui::framework::wx::events

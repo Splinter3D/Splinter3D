@@ -64,6 +64,7 @@ namespace application::service
          *
          * @param baseName Display name; made unique with a " (2)", " (3)", ...
          * suffix if another model already uses it.
+         * @param shape The model's geometry.
          * @param id An id from reserveId(), or 0 to take a new one.
          * @param loadDuration How long importing it took, if it was imported.
          * @return Index of the new model.
@@ -185,18 +186,10 @@ namespace application::service
     };
 
     /**
-     * @brief Writes models (each placed at its transform) to one STL file.
-     *
-     * Meshes a copy of them if needed (the models' own shapes are never
-     * changed), writes a uniquely named "<path>.<n>.tmp" and renames it over path, so
-     * path is never left half-written: on failure or cancellation (a user
-     * break on progress) the temporary file is deleted and path is untouched.
-     *
-     * @return false if models is empty, the write failed or it was cancelled.
-     */
-    /**
      * @brief Frees shape on a pool thread. A converted B-Rep holds millions of
      * OCCT objects; freeing it on the UI thread would freeze it for seconds.
+     *
+     * @param shape The shape to free; a null shape is ignored.
      */
     void releaseInBackground(geometry::occt::Shape shape);
 
@@ -213,6 +206,19 @@ namespace application::service
     /** @brief The quick half: renames temporary over path; on failure deletes it and returns false. */
     [[nodiscard]] bool commitSTLTemporary(const std::filesystem::path& temporary, const std::filesystem::path& path);
 
+    /**
+     * @brief Writes models (each placed at its transform) to one STL file.
+     *
+     * Meshes a copy of them if needed (the models' own shapes are never
+     * changed), writes a uniquely named `<path>.<n>.tmp` and renames it over path, so
+     * path is never left half-written: on failure or cancellation (a user
+     * break on progress) the temporary file is deleted and path is untouched.
+     *
+     * @param models The models to write.
+     * @param path The STL file to write.
+     * @param progress Receives the progress; a user break on it cancels the export.
+     * @return false if models is empty, the write failed or it was cancelled.
+     */
     [[nodiscard]] bool exportSTL(const std::vector<SceneService::Model>& models,
                                  const std::filesystem::path&            path,
                                  const geometry::occt::ProgressRange&    progress = geometry::occt::ProgressRange());

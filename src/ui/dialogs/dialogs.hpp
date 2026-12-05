@@ -316,10 +316,10 @@ namespace ui::dialogs
      * @param perStep Function executed for each progress step.
      */
     inline void progress(
-        wxWindow*                                   parent,
-        const wxString&                             title,
-        int                                         steps,
-        std::function<void(wxProgressDialog&, int)> perStep)
+        wxWindow*                                          parent,
+        const wxString&                                    title,
+        int                                                steps,
+        const std::function<void(wxProgressDialog&, int)>& perStep)
     {
         wxProgressDialog dlg(
             title,

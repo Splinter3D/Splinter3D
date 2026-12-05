@@ -1,5 +1,7 @@
 #include "task_context.hpp"
 
+#include "platform/logger/logger.hpp"
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -17,7 +19,7 @@ namespace application::tasks
     void TaskContext::setProgress(double fraction) noexcept
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             _progress = std::clamp(fraction, 0.0, 1.0);
         }
         _changed();
@@ -26,7 +28,7 @@ namespace application::tasks
     void TaskContext::setIndeterminate(std::string status)
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             _progress.reset();
             _status = std::move(status);
         }
@@ -45,6 +47,7 @@ namespace application::tasks
         {
             // A lost progress notification only delays the bar; never let it
             // unwind through the OCCT algorithm that reported progress.
+            platform::logger::reportIgnored("[tasks] progress notification");
         }
     }
 
@@ -69,13 +72,13 @@ namespace application::tasks
 
     std::optional<double> TaskContext::progress() const
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         return _progress;
     }
 
     std::string TaskContext::status() const
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         return _status;
     }
 } // namespace application::tasks

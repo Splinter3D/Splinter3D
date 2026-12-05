@@ -27,6 +27,11 @@ namespace platform::utils
             return instance;
         }
 
+        Singleton(const Singleton&)            = delete;
+        Singleton& operator=(const Singleton&) = delete;
+        Singleton(Singleton&&)                 = delete;
+        Singleton& operator=(Singleton&&)      = delete;
+
       protected:
         constexpr explicit Singleton() noexcept = default;
         ~Singleton() noexcept                   = default;

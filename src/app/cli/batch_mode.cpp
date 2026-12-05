@@ -29,7 +29,7 @@ namespace app::cli
 
     std::optional<int> runBatchIfRequested(const std::vector<std::string>& args)
     {
-        const auto flag = std::find(args.begin(), args.end(), "--batch");
+        const auto flag = std::ranges::find(args, "--batch");
         if (flag == args.end())
             return std::nullopt;
 

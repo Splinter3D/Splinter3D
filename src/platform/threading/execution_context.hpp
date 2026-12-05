@@ -38,6 +38,8 @@ namespace platform::threading
 
         Scope(const Scope&)            = delete;
         Scope& operator=(const Scope&) = delete;
+        Scope(Scope&&)                 = delete;
+        Scope& operator=(Scope&&)      = delete;
 
       private:
         std::optional<ExecutionContext> _previous;

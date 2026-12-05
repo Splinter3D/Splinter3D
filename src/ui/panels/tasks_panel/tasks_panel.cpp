@@ -1,6 +1,7 @@
 #include "tasks_panel.hpp"
 
 #include "application/tasks/task_manager.hpp"
+#include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 
 #include <algorithm>
@@ -23,6 +24,7 @@ namespace ui::panels
 
     TasksPanel::TasksPanel(wxWindow* parent)
         : wxPanel(parent, wxID_ANY)
+        , list_(new wxBoxSizer(wxVERTICAL))
         , pulse_(this)
     {
         SetMinSize(wxSize(kWidth, -1));
@@ -36,8 +38,7 @@ namespace ui::panels
         empty_->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         root->Add(empty_, 0, wxLEFT | wxRIGHT, 8);
 
-        list_ = new wxBoxSizer(wxVERTICAL);
-        root->Add(list_, 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
+        root->Add(list_, 0, ui::framework::wx::combineFlags(wxEXPAND, wxLEFT, wxRIGHT), 8);
         SetSizer(root);
 
         Bind(wxEVT_TIMER, &TasksPanel::onPulse, this, pulse_.GetId());
@@ -70,7 +71,7 @@ namespace ui::panels
             return;
         }
         const auto found =
-            std::find_if(cards_.begin(), cards_.end(), [&](const Card& card) { return card.id == snapshot.id; });
+            std::ranges::find_if(cards_, [&](const Card& card) { return card.id == snapshot.id; });
         updateCard(found != cards_.end() ? *found : addCard(snapshot), snapshot);
         refreshLayout();
     }
@@ -94,7 +95,7 @@ namespace ui::panels
         card.status = new wxStaticText(card.panel, wxID_ANY, "");
 
         sizer->Add(row, 0, wxEXPAND);
-        sizer->Add(card.gauge, 0, wxEXPAND | wxTOP | wxBOTTOM, 4);
+        sizer->Add(card.gauge, 0, ui::framework::wx::combineFlags(wxEXPAND, wxTOP, wxBOTTOM), 4);
         sizer->Add(card.status, 0, wxEXPAND);
         card.panel->SetSizer(sizer);
 
@@ -154,7 +155,7 @@ namespace ui::panels
 
     void TasksPanel::removeCard(application::tasks::TaskId id)
     {
-        const auto found = std::find_if(cards_.begin(), cards_.end(), [id](const Card& card) { return card.id == id; });
+        const auto found = std::ranges::find_if(cards_, [id](const Card& card) { return card.id == id; });
         if (found == cards_.end())
             return;
         list_->Detach(found->panel);
@@ -165,7 +166,7 @@ namespace ui::panels
 
     void TasksPanel::onButton(application::tasks::TaskId id)
     {
-        const auto found = std::find_if(cards_.begin(), cards_.end(), [id](const Card& card) { return card.id == id; });
+        const auto found = std::ranges::find_if(cards_, [id](const Card& card) { return card.id == id; });
         if (found == cards_.end() || tasks_ == nullptr)
             return;
         if (found->state == TaskState::Failed)

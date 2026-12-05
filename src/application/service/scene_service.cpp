@@ -24,9 +24,10 @@ namespace application::service
         auto              shape     = platform::benchmark::measure(&report, platform::benchmark::ALL,
                                                                    [&] { return geometry::occt::Shape::fromSTL(path); });
         const std::size_t index     = add(geometry::occt::toUtf8(path.filename()), std::move(shape));
-        models_[index].loadDuration = report->time.value_or(platform::benchmark::Duration::zero());
+        const auto        measured  = report.value_or(platform::benchmark::Report{});
+        models_[index].loadDuration = measured.time.value_or(platform::benchmark::Duration::zero());
         platform::logger::clog("[scene] imported '", models_[index].name, "' from ", geometry::occt::toUtf8(path),
-                               " (", *report, ")");
+                               " (", measured, ")");
         return index;
     }
 
@@ -236,7 +237,7 @@ namespace application::service
         if (open == std::string::npos || open == 0 || open + 4 > name.size()) // at least one digit
             return name;
         const auto digits = std::string_view(name).substr(open + 2, name.size() - open - 3);
-        if (!std::all_of(digits.begin(), digits.end(), [](char c) { return c >= '0' && c <= '9'; }))
+        if (!std::ranges::all_of(digits, [](char c) { return c >= '0' && c <= '9'; }))
             return name;
         return name.substr(0, open);
     }
@@ -244,8 +245,8 @@ namespace application::service
     std::string SceneService::uniqueName(const std::string& base) const
     {
         const auto taken = [this](const std::string& name) {
-            return std::any_of(models_.begin(), models_.end(),
-                               [&](const Model& model) { return model.name == name; });
+            return std::ranges::any_of(models_,
+                                       [&](const Model& model) { return model.name == name; });
         };
 
         std::string candidate = base;
@@ -291,7 +292,7 @@ namespace application::service
             // must not make tasks wait for workers.
             platform::threading::Dispatcher::getInstance().post([holder]() mutable { holder.reset(); });
         }
-        catch (...)
+        catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
         {
             // Out of memory: it is freed here, on this thread, instead.
         }

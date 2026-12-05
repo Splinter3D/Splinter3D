@@ -32,8 +32,8 @@ namespace ui::widgets
 
     wxListBox* ListBox::build() const
     {
-        long  style   = multi_selection_ ? wxLB_MULTIPLE : wxLB_SINGLE;
-        auto* listBox = new wxListBox(
+        const long style   = multi_selection_ ? wxLB_MULTIPLE : wxLB_SINGLE;
+        auto*      listBox = new wxListBox(
             parent_,
             wxID_ANY,
             wxDefaultPosition,

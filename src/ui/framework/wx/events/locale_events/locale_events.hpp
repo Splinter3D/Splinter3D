@@ -4,36 +4,33 @@
 
 #include <functional>
 
-namespace ui::framework::wx
+namespace ui::framework::wx::events
 {
-    namespace events
+    /**
+     * @brief Handles application language switching events.
+     */
+    class LocaleEvents final : public EventBinder
     {
+
+      public:
+        using EventBinder::EventBinder;
+
         /**
-         * @brief Handles application language switching events.
+         * @brief Registers locale events.
          */
-        class LocaleEvents final : public EventBinder
-        {
+        void bind() override;
 
-          public:
-            using EventBinder::EventBinder;
+        /**
+         * @brief Sets callback called after language change.
+         */
+        void setLanguageCallback(
+            std::function<void(const std::string&)> callback);
 
-            /**
-             * @brief Registers locale events.
-             */
-            void bind() override;
+      private:
+        void bindLanguages();
 
-            /**
-             * @brief Sets callback called after language change.
-             */
-            void setLanguageCallback(
-                std::function<void(const std::string&)> callback);
+      private:
+        std::function<void(const std::string&)> on_language_changed_;
+    };
 
-          private:
-            void bindLanguages();
-
-          private:
-            std::function<void(const std::string&)> on_language_changed_;
-        };
-
-    } // namespace events
-} // namespace ui::framework::wx
+} // namespace ui::framework::wx::events

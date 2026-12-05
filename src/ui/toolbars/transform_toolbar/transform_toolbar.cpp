@@ -1,5 +1,6 @@
 #include "transform_toolbar.hpp"
 
+#include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/ids/ids.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 #include "ui/icons/Icons.hpp"
@@ -383,7 +384,7 @@ namespace ui::toolbars
         auto*        fieldsSizer = new wxBoxSizer(wxHORIZONTAL);
         const wxSize spinSize(80, 28);
 
-        auto addAxis = [&](const wxString& axisLabel, wxSpinCtrlDouble*& out) {
+        const auto addAxis = [&](const wxString& axisLabel, wxSpinCtrlDouble*& out) {
             fieldsSizer->Add(new wxStaticText(panel, wxID_ANY, axisLabel), 0,
                              wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
 
@@ -401,7 +402,7 @@ namespace ui::toolbars
         fieldsSizer->Add(new wxStaticText(panel, wxID_ANY, unit), 0, wxALIGN_CENTER_VERTICAL);
 
         auto* outerSizer = new wxBoxSizer(wxVERTICAL);
-        outerSizer->Add(outTarget, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, 10);
+        outerSizer->Add(outTarget, 0, ui::framework::wx::combineFlags(wxLEFT, wxRIGHT, wxTOP, wxEXPAND), 10);
         outerSizer->Add(fieldsSizer, 0, wxALL, 10);
         panel->SetSizer(outerSizer);
 

@@ -16,7 +16,7 @@ namespace platform::locale
     inline constexpr const char* kLanguageSetting = "general.language";
 
     /**
-     * @brief Loads assets/locale/<language>.json files and translates dotted keys.
+     * @brief Loads `assets/locale/<language>.json` files and translates dotted keys.
      *
      * Each instance has its own locale folder, language and translations, so
      * tests (or several windows) can use independent managers. get() returns

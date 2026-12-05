@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstring>
 #include <exception>
 #include <fstream>
 #include <iterator>
+#include <ranges>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -33,8 +36,8 @@ namespace platform::telemetry
         std::string trim(std::string text)
         {
             const auto space = [](unsigned char c) { return std::isspace(c) != 0; };
-            text.erase(text.begin(), std::find_if_not(text.begin(), text.end(), space));
-            text.erase(std::find_if_not(text.rbegin(), text.rend(), space).base(), text.end());
+            text.erase(text.begin(), std::ranges::find_if_not(text, space));
+            text.erase(std::ranges::find_if_not(std::views::reverse(text), space).base(), text.end());
             return text;
         }
 
@@ -204,17 +207,15 @@ namespace platform::telemetry
         if (!fallback.empty() || implementer.empty())
             return fallback;
 
-        std::string vendor;
-        try
-        {
-            const unsigned id = static_cast<unsigned>(std::stoul(implementer, nullptr, 16));
+        std::string      vendor;
+        std::string_view digits = implementer; // e.g. "0x61"
+        if (digits.starts_with("0x") || digits.starts_with("0X"))
+            digits.remove_prefix(2);
+        unsigned id = 0;
+        if (std::from_chars(digits.data(), digits.data() + digits.size(), id, 16).ec == std::errc{})
             for (const auto& [known, name] : kImplementers)
                 if (known == id)
                     vendor = name;
-        }
-        catch (const std::exception&)
-        {
-        }
         if (vendor.empty())
             vendor = "implementer " + implementer;
         return part.empty() ? vendor : vendor + " part " + part;

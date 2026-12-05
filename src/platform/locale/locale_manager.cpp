@@ -54,7 +54,7 @@ namespace platform::locale
     std::string LocaleManager::gettext(
         const std::string& key) const
     {
-        auto it = m_translations.find(key);
+        const auto it = m_translations.find(key);
 
         if (it == m_translations.end())
             return key;
@@ -89,12 +89,12 @@ namespace platform::locale
 
             flatten =
                 [&](const nlohmann::json& node,
-                    std::string           prefix) {
+                    const std::string&    prefix) {
                     if (node.is_object())
                     {
                         for (auto& [key, value] : node.items())
                         {
-                            std::string next =
+                            const std::string next =
                                 prefix.empty()
                                     ? key
                                     : prefix + "." + key;
@@ -135,9 +135,8 @@ namespace platform::locale
 
         std::string code = language;
 
-        std::transform(
-            code.begin(),
-            code.end(),
+        std::ranges::transform(
+            code,
             code.begin(),
             [](unsigned char c) {
                 return std::tolower(c);

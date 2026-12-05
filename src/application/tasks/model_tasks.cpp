@@ -75,7 +75,7 @@ namespace application::tasks
 
         const std::string      baseName = geometry::occt::toUtf8(path.filename());
         const service::ModelId id       = scene.reserveId(baseName);
-        auto                   result   = std::make_shared<Result>();
+        const auto             result   = std::make_shared<Result>();
 
         Task task;
         task.name = platform::locale::tr("tasks.name.import", {{"name", baseName}});
@@ -110,9 +110,9 @@ namespace application::tasks
         return task;
     }
 
-    Task exportTask(const service::SceneService& scene, std::filesystem::path path)
+    Task exportTask(const service::SceneService& scene, const std::filesystem::path& path)
     {
-        auto snapshot = std::make_shared<std::vector<service::SceneService::Model>>();
+        const auto snapshot = std::make_shared<std::vector<service::SceneService::Model>>();
 
         Task task;
         task.name      = platform::locale::tr("tasks.name.export", {{"name", geometry::occt::toUtf8(path.filename())}});
@@ -122,11 +122,12 @@ namespace application::tasks
         task.prepare = [&scene, reads = task.reads, snapshot]() -> std::optional<std::string> {
             snapshot->clear();
             for (const auto& model : scene.models())
-                if (std::find(reads.begin(), reads.end(), model.id) != reads.end())
+                if (std::ranges::find(reads, model.id) != reads.end())
                 {
                     snapshot->push_back(model);
                     snapshot->back().brep.reset(); // not needed, and must not outlive the model
                 }
+            // cppcheck-suppress knownConditionTrueFalse ; filled just above, cppcheck misreads the const handle
             if (snapshot->empty())
                 return platform::locale::tr("tasks.error.no_model");
             return std::nullopt;
@@ -134,8 +135,8 @@ namespace application::tasks
         // The file is written beside path in the background, and only
         // replaces it in apply(): a cancel, even after the writing, leaves
         // path as it was.
-        auto temporary = std::make_shared<std::optional<std::filesystem::path>>();
-        task.work      = [path, snapshot, temporary](TaskContext& context) {
+        const auto temporary = std::make_shared<std::optional<std::filesystem::path>>();
+        task.work            = [path, snapshot, temporary](TaskContext& context) {
             *temporary = service::writeSTLTemporary(*snapshot, path, context.progressRange());
             if (*temporary)
                 return;
@@ -158,10 +159,10 @@ namespace application::tasks
         return task;
     }
 
-    Task moveTask(const service::SceneService& scene,
-                  SceneEditor&                 editor,
-                  service::ModelId             id,
-                  geometry::occt::Transform    transform)
+    Task moveTask(const service::SceneService&     scene,
+                  SceneEditor&                     editor,
+                  service::ModelId                 id,
+                  const geometry::occt::Transform& transform)
     {
         const std::string name = nameOf(scene, id);
 
@@ -197,8 +198,8 @@ namespace application::tasks
     Task convertTask(const service::SceneService& scene, SceneEditor& editor, service::ModelId id)
     {
         const std::string name   = nameOf(scene, id);
-        auto              mesh   = std::make_shared<geometry::occt::Shape>();
-        auto              result = std::make_shared<geometry::occt::Shape>();
+        const auto        mesh   = std::make_shared<geometry::occt::Shape>();
+        const auto        result = std::make_shared<geometry::occt::Shape>();
 
         Task task;
         task.name      = platform::locale::tr("tasks.name.convert", {{"name", name}});
@@ -232,8 +233,8 @@ namespace application::tasks
                        geometry::occt::Shape::Precision precision)
     {
         const std::string name   = nameOf(scene, id);
-        auto              shape  = std::make_shared<geometry::occt::Shape>();
-        auto              result = std::make_shared<std::optional<geometry::occt::Shape>>();
+        const auto        shape  = std::make_shared<geometry::occt::Shape>();
+        const auto        result = std::make_shared<std::optional<geometry::occt::Shape>>();
 
         Task task;
         task.name      = platform::locale::tr(precision == geometry::occt::Shape::Precision::Double ? "tasks.name.precision_double"
@@ -285,11 +286,11 @@ namespace application::tasks
         };
     }
 
-    std::vector<TaskId> submitWithBRep(TaskManager&                  tasks,
-                                       const service::SceneService&  scene,
-                                       SceneEditor&                  editor,
-                                       std::vector<service::ModelId> models,
-                                       Task                          operation)
+    std::vector<TaskId> submitWithBRep(TaskManager&                         tasks,
+                                       const service::SceneService&         scene,
+                                       SceneEditor&                         editor,
+                                       const std::vector<service::ModelId>& models,
+                                       Task                                 operation)
     {
         std::vector<TaskId> submitted;
         for (const auto id : models)

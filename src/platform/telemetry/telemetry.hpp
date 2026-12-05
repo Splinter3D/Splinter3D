@@ -76,8 +76,8 @@ namespace platform::telemetry
       public:
         static constexpr std::string_view kSpoolFile            = "telemetry.pending.jsonl";
         static constexpr std::string_view kSendingFile          = "telemetry.sending.jsonl";
-        static constexpr std::size_t      kMaxSpoolBytes        = 1u << 20;
-        static constexpr std::size_t      kTrimmedSpoolBytes    = 768u << 10; // what a full spool is cut down to
+        static constexpr std::size_t      kMaxSpoolBytes        = 1U << 20U;
+        static constexpr std::size_t      kTrimmedSpoolBytes    = 768U << 10U; // what a full spool is cut down to
         static constexpr std::size_t      kMaxSamplesPerRequest = 500;
         static constexpr int              kSchema               = 1;
         /** @brief After shutdown()'s budget, how long an aborted send may take to stop. */
@@ -87,6 +87,9 @@ namespace platform::telemetry
 
         Telemetry(const Telemetry&)            = delete;
         Telemetry& operator=(const Telemetry&) = delete;
+        Telemetry(Telemetry&&)                 = delete;
+        Telemetry& operator=(Telemetry&&)      = delete;
+        ~Telemetry()                           = default;
 
         /** @brief Where and what to send. Does not enable anything; takes effect for later records and sends. */
         void configure(Config config);
@@ -132,7 +135,7 @@ namespace platform::telemetry
 
         void startThread();
         void stopThread();
-        void run(std::stop_token stop, std::chrono::seconds interval, bool flushOnStart);
+        void run(const std::stop_token& stop, std::chrono::seconds interval, bool flushOnStart);
         void appendLine(const std::string& line);
         void deleteFiles(const std::filesystem::path& directory);
         void abortSends(); // under _mutex

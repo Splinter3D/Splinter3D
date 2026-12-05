@@ -2,51 +2,48 @@
 
 #include <wx/wx.h>
 
-namespace ui::framework::wx
+namespace ui::framework::wx::theme
 {
-    namespace theme
+    /**
+     * @brief Applies application themes to wxWidgets windows.
+     */
+    class ThemeManager
     {
+
+      public:
+        static ThemeManager& get();
+
         /**
-         * @brief Applies application themes to wxWidgets windows.
+         * @brief Changes current theme mode.
          */
-        class ThemeManager
-        {
+        void setDark(bool enabled);
+        /**
+         * @brief Returns current theme mode.
+         */
+        bool isDark() const;
 
-          public:
-            static ThemeManager& get();
+        /**
+         * @brief Changes current theme font.
+         */
+        void setFontSize(int points);
+        /**
+         * @brief Returns current theme font.
+         */
+        int getFontSize() const;
 
-            /**
-             * @brief Changes current theme mode.
-             */
-            void setDark(bool enabled);
-            /**
-             * @brief Returns current theme mode.
-             */
-            bool isDark() const;
+        /**
+         * @brief Applies theme recursively to a window tree.
+         */
+        void apply(wxWindow* window);
+        /**
+         * @brief Changes font size recursively.
+         */
+        void applyFontSize(wxWindow* window, int points);
 
-            /**
-             * @brief Changes current theme font.
-             */
-            void setFontSize(int points);
-            /**
-             * @brief Returns current theme font.
-             */
-            int getFontSize() const;
+      private:
+        ThemeManager()  = default;
+        bool dark_      = false;
+        int  font_size_ = 11;
+    };
 
-            /**
-             * @brief Applies theme recursively to a window tree.
-             */
-            void apply(wxWindow* window);
-            /**
-             * @brief Changes font size recursively.
-             */
-            void applyFontSize(wxWindow* window, int points);
-
-          private:
-            ThemeManager()  = default;
-            bool dark_      = false;
-            int  font_size_ = 11;
-        };
-
-    } // namespace theme
-} // namespace ui::framework::wx
+} // namespace ui::framework::wx::theme

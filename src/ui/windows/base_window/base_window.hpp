@@ -34,6 +34,9 @@ namespace ui::windows
       public:
         BaseWindow(const BaseWindow&)            = delete;
         BaseWindow& operator=(const BaseWindow&) = delete;
+        BaseWindow(BaseWindow&&)                 = delete;
+        BaseWindow& operator=(BaseWindow&&)      = delete;
+        ~BaseWindow() override                   = default;
 
       protected:
         /**

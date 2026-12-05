@@ -22,7 +22,7 @@ namespace application::tasks
      */
 
     /** @brief From this file size on, an import has its own Dispatcher profile (see importOperation()). */
-    inline constexpr std::uintmax_t kLargeImportBytes = std::uintmax_t{64} << 20;
+    inline constexpr std::uintmax_t kLargeImportBytes = std::uintmax_t{64} << 20U;
 
     /**
      * @brief The Dispatcher operation key of importing a file of `bytes`:
@@ -55,13 +55,13 @@ namespace application::tasks
      * @brief "Export <file>": every model, including ones still being
      * imported by earlier tasks, as they are once earlier changes applied.
      */
-    [[nodiscard]] Task exportTask(const service::SceneService& scene, std::filesystem::path path);
+    [[nodiscard]] Task exportTask(const service::SceneService& scene, const std::filesystem::path& path);
 
     /** @brief "Move <model>": sets the model's transform. */
-    [[nodiscard]] Task moveTask(const service::SceneService& scene,
-                                SceneEditor&                 editor,
-                                service::ModelId             id,
-                                geometry::occt::Transform    transform);
+    [[nodiscard]] Task moveTask(const service::SceneService&     scene,
+                                SceneEditor&                     editor,
+                                service::ModelId                 id,
+                                const geometry::occt::Transform& transform);
 
     /** @brief "Remove <model>". */
     [[nodiscard]] Task removeTask(const service::SceneService& scene, SceneEditor& editor, service::ModelId id);
@@ -77,7 +77,7 @@ namespace application::tasks
      */
     [[nodiscard]] constexpr service::ModelId brepResource(service::ModelId id) noexcept
     {
-        return id | (service::ModelId{1} << 63);
+        return id | (service::ModelId{1} << 63U);
     }
 
     /**
@@ -103,8 +103,8 @@ namespace application::tasks
                                            service::ModelId             id);
 
     /**
-     * @brief For an operation's prepare(): fails with "model "<name>" could not
-     * be converted" when the model has no B-Rep (its conversion was cancelled
+     * @brief For an operation's prepare(): fails with "model \"\<name\>\" could
+     * not be converted" when the model has no B-Rep (its conversion was cancelled
      * or failed), or "... no longer exists" when it is gone.
      */
     [[nodiscard]] std::function<std::optional<std::string>()> requireBRep(const service::SceneService& scene,
@@ -117,9 +117,9 @@ namespace application::tasks
      *
      * @return The ids submitted: the conversions, then the operation.
      */
-    std::vector<TaskId> submitWithBRep(TaskManager&                  tasks,
-                                       const service::SceneService&  scene,
-                                       SceneEditor&                  editor,
-                                       std::vector<service::ModelId> models,
-                                       Task                          operation);
+    std::vector<TaskId> submitWithBRep(TaskManager&                         tasks,
+                                       const service::SceneService&         scene,
+                                       SceneEditor&                         editor,
+                                       const std::vector<service::ModelId>& models,
+                                       Task                                 operation);
 } // namespace application::tasks

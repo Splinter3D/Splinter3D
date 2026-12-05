@@ -8,10 +8,10 @@ namespace ui::panels
 {
     SideDock::SideDock(wxWindow* parent)
         : wxPanel(parent, wxID_ANY)
+        , content_(new wxBoxSizer(wxVERTICAL))
+        , strip_(new wxBoxSizer(wxVERTICAL))
     {
         auto* root = new wxBoxSizer(wxHORIZONTAL);
-        content_   = new wxBoxSizer(wxVERTICAL);
-        strip_     = new wxBoxSizer(wxVERTICAL);
         root->Add(content_, 0, wxEXPAND);
         root->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL), 0, wxEXPAND);
         root->Add(strip_, 0, wxEXPAND | wxALL, 4);
@@ -78,7 +78,7 @@ namespace ui::panels
 
     wxToggleButton* SideDock::GetButton(wxWindow* page) const
     {
-        const auto found = std::find_if(pages_.begin(), pages_.end(), [page](const Page& p) { return p.window == page; });
+        const auto found = std::ranges::find_if(pages_, [page](const Page& p) { return p.window == page; });
         return found != pages_.end() ? found->button : nullptr;
     }
 

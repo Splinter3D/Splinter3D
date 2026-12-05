@@ -4,8 +4,8 @@ namespace ui::layouts
 {
     TwoColumnLayout::TwoColumnLayout(wxWindow* parent)
         : BaseLayout(parent)
+        , rootSizer_(new wxBoxSizer(wxHORIZONTAL))
     {
-        rootSizer_ = new wxBoxSizer(wxHORIZONTAL);
         parent_->SetSizer(rootSizer_);
     }
 

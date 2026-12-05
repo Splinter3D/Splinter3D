@@ -65,6 +65,7 @@ namespace geometry::occt
                     fail(path);
                 _stamp = stamp();
 #else
+                // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): each platform opens its own handle here
                 _fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
                 struct stat info{};
                 if (_fd < 0 || ::fstat(_fd, &info) != 0)
@@ -72,7 +73,7 @@ namespace geometry::occt
                 _size = static_cast<std::size_t>(info.st_size);
                 if (_size == 0)
                     return;
-                void* data = ::mmap(nullptr, _size, PROT_READ, MAP_PRIVATE, _fd, 0);
+                const void* data = ::mmap(nullptr, _size, PROT_READ, MAP_PRIVATE, _fd, 0);
                 if (data == MAP_FAILED)
                     fail(path);
                 _data  = static_cast<const unsigned char*>(data);
@@ -87,6 +88,8 @@ namespace geometry::occt
 
             MappedFile(const MappedFile&)            = delete;
             MappedFile& operator=(const MappedFile&) = delete;
+            MappedFile(MappedFile&&)                 = delete;
+            MappedFile& operator=(MappedFile&&)      = delete;
 
             [[nodiscard]] const unsigned char* data() const noexcept
             {
@@ -179,7 +182,7 @@ namespace geometry::occt
           public:
             BusGuard(const unsigned char* data, std::size_t size)
             {
-                const std::lock_guard lock(mutex());
+                const std::scoped_lock lock(mutex());
                 for (std::size_t i = 0; i < kSlots; ++i)
                 {
                     std::uintptr_t expected = 0;
@@ -204,7 +207,7 @@ namespace geometry::occt
 
             ~BusGuard()
             {
-                const std::lock_guard lock(mutex());
+                const std::scoped_lock lock(mutex());
                 if (_slot < kSlots)
                 {
                     slots()[_slot].end   = 0;
@@ -216,6 +219,8 @@ namespace geometry::occt
 
             BusGuard(const BusGuard&)            = delete;
             BusGuard& operator=(const BusGuard&) = delete;
+            BusGuard(BusGuard&&)                 = delete;
+            BusGuard& operator=(BusGuard&&)      = delete;
 
             [[nodiscard]] bool faulted() const noexcept
             {
@@ -278,7 +283,7 @@ namespace geometry::occt
                     }
                 }
                 const struct sigaction& before = previous();
-                if ((before.sa_flags & SA_SIGINFO) != 0 && before.sa_sigaction != nullptr)
+                if ((static_cast<unsigned>(before.sa_flags) & static_cast<unsigned>(SA_SIGINFO)) != 0U && before.sa_sigaction != nullptr)
                     before.sa_sigaction(signal, info, context);
                 else if (before.sa_handler != SIG_DFL && before.sa_handler != SIG_IGN && before.sa_handler != nullptr)
                     before.sa_handler(signal);
@@ -297,16 +302,16 @@ namespace geometry::occt
 
         std::uint64_t mix(std::uint64_t value) noexcept // splitmix64 finalizer
         {
-            value ^= value >> 30;
+            value ^= value >> 30U;
             value *= 0xbf58476d1ce4e5b9ULL;
-            value ^= value >> 27;
+            value ^= value >> 27U;
             value *= 0x94d049bb133111ebULL;
-            return value ^ (value >> 31);
+            return value ^ (value >> 31U);
         }
 
         std::uint64_t hashOf(const Key& key) noexcept
         {
-            return mix((static_cast<std::uint64_t>(key[0]) << 32 | key[1]) ^ mix(key[2]));
+            return mix((static_cast<std::uint64_t>(key[0]) << 32U | key[1]) ^ mix(key[2]));
         }
 
         // Splits [0, count) into `parts` contiguous ranges; part p is [begin(p), begin(p + 1)).
@@ -389,7 +394,7 @@ namespace geometry::occt
 
         // 1. Scatter corners into hash buckets: equal vertices share a bucket.
         //    Each chunk counts, then writes, its corners at precomputed offsets.
-        const std::size_t          buckets = std::clamp<std::size_t>(corners / 2048, 1, 1 << 14);
+        const std::size_t          buckets = std::clamp<std::size_t>(corners / 2048, 1, std::size_t{1} << 14U);
         const Split                chunks{corners, std::min<std::size_t>(256, std::max<std::size_t>(1, corners / 4096))};
         std::vector<std::uint32_t> counts(chunks.parts * buckets, 0);
         run(0, chunks.parts, [&](std::size_t chunk) {

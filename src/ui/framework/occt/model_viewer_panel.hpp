@@ -47,6 +47,10 @@ namespace ui::framework::occt
 
         explicit ModelViewerPanel(wxWindow* parent);
         ~ModelViewerPanel() override;
+        ModelViewerPanel(const ModelViewerPanel&)            = delete;
+        ModelViewerPanel& operator=(const ModelViewerPanel&) = delete;
+        ModelViewerPanel(ModelViewerPanel&&)                 = delete;
+        ModelViewerPanel& operator=(ModelViewerPanel&&)      = delete;
 
         void newFile();
         // Asks for an STL file with a dialog, then loadFile()s it.

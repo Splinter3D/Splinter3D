@@ -17,7 +17,7 @@ namespace application::service
     {
         std::vector<ModelId> unique;
         for (const ModelId id : ids)
-            if (std::find(unique.begin(), unique.end(), id) == unique.end())
+            if (std::ranges::find(unique, id) == unique.end())
                 unique.push_back(id);
         if (unique == ids_)
             return;
@@ -44,7 +44,7 @@ namespace application::service
 
     bool Selection::remove(ModelId id)
     {
-        const auto found = std::find(ids_.begin(), ids_.end(), id);
+        const auto found = std::ranges::find(ids_, id);
         if (found == ids_.end())
             return false;
         ids_.erase(found);
@@ -54,9 +54,9 @@ namespace application::service
 
     void Selection::retainOnly(const std::vector<ModelId>& existing)
     {
-        const auto gone = std::remove_if(ids_.begin(), ids_.end(), [&](ModelId id) {
-            return std::find(existing.begin(), existing.end(), id) == existing.end();
-        });
+        const auto gone = std::ranges::remove_if(ids_, [&](ModelId id) {
+                              return std::ranges::find(existing, id) == existing.end();
+                          }).begin();
         if (gone == ids_.end())
             return;
         ids_.erase(gone, ids_.end());
@@ -65,7 +65,7 @@ namespace application::service
 
     bool Selection::contains(ModelId id) const noexcept
     {
-        return std::find(ids_.begin(), ids_.end(), id) != ids_.end();
+        return std::ranges::find(ids_, id) != ids_.end();
     }
 
     const std::vector<ModelId>& Selection::ids() const noexcept

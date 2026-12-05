@@ -131,7 +131,7 @@ namespace platform::threading
                 const std::size_t workers = std::stoull(key);
                 if (!value.at("runs").is_number_unsigned())
                     return std::nullopt;
-                WorkerStats stats{
+                const WorkerStats stats{
                     .runs     = value.at("runs").get<std::size_t>(),
                     .wallMs   = optionalField<double>(value, "wallMs"),
                     .cpuMs    = optionalField<double>(value, "cpuMs"),

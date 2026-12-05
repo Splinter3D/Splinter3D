@@ -20,13 +20,13 @@ namespace platform::telemetry
         std::string makeUuidV4()
         {
             std::random_device                           seed;
-            std::mt19937_64                              engine((static_cast<std::uint64_t>(seed()) << 32) ^ seed());
+            std::mt19937_64                              engine((static_cast<std::uint64_t>(seed()) << 32U) ^ seed());
             std::uniform_int_distribution<std::uint32_t> byte(0, 255);
             std::array<std::uint8_t, 16>                 bytes{};
             for (auto& value : bytes)
                 value = static_cast<std::uint8_t>(byte(engine));
-            bytes[6] = static_cast<std::uint8_t>((bytes[6] & 0x0F) | 0x40); // version 4
-            bytes[8] = static_cast<std::uint8_t>((bytes[8] & 0x3F) | 0x80); // RFC 4122 variant
+            bytes[6] = static_cast<std::uint8_t>((bytes[6] & 0x0FU) | 0x40U); // version 4
+            bytes[8] = static_cast<std::uint8_t>((bytes[8] & 0x3FU) | 0x80U); // RFC 4122 variant
 
             static constexpr char kHex[] = "0123456789abcdef";
             std::string           id;
@@ -34,8 +34,8 @@ namespace platform::telemetry
             {
                 if (i == 4 || i == 6 || i == 8 || i == 10)
                     id += '-';
-                id += kHex[bytes[i] >> 4];
-                id += kHex[bytes[i] & 0x0F];
+                id += kHex[bytes[i] >> 4U];
+                id += kHex[bytes[i] & 0x0FU];
             }
             return id;
         }
@@ -113,7 +113,7 @@ namespace platform::telemetry
 
     void Telemetry::configure(Config config)
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         _config = std::move(config);
     }
 
@@ -125,7 +125,7 @@ namespace platform::telemetry
     void Telemetry::useSettings(settings::SettingsRegistry& settings)
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             if (_config.directory.empty())
             {
                 logger::clog("[telemetry] no per-user folder: telemetry unavailable");
@@ -153,7 +153,7 @@ namespace platform::telemetry
     void Telemetry::setEnabled(bool on)
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             if (_closed || on == _enabled.load() || (on && _config.directory.empty()))
                 return;
             ++_generation;
@@ -200,7 +200,7 @@ namespace platform::telemetry
             nlohmann::json sampleJson = toJson(sample);
             sampleJson["id"]          = makeUuidV4(); // lets the server ignore a sample it already has
 
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             if (!enabled() || _config.directory.empty())
                 return;
             const auto day = std::chrono::floor<std::chrono::days>(sample.at).time_since_epoch().count();
@@ -219,6 +219,7 @@ namespace platform::telemetry
         catch (...)
         {
             // Telemetry must never break what it measures: the sample is lost.
+            platform::logger::reportIgnored("[telemetry] recording a sample");
         }
     }
 
@@ -249,14 +250,14 @@ namespace platform::telemetry
 
     bool Telemetry::flush()
     {
-        const std::lock_guard flushLock(_flushMutex);
+        const std::scoped_lock flushLock(_flushMutex);
 
         // Flushing also runs during shutdown (closed): only an opt-out stops it.
         Config                             config;
         std::uint64_t                      generation = 0;
         std::shared_ptr<std::atomic<bool>> abort;
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             if (!_enabled || _config.directory.empty())
                 return true;
             config     = _config;
@@ -274,7 +275,7 @@ namespace platform::telemetry
 
         // Take what is spooled now; records made while sending go to a new spool.
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             if (!current())
                 return done(true);
             // After a crash, sending may still hold a batch. If the spool cannot be set aside
@@ -288,7 +289,7 @@ namespace platform::telemetry
         // Group by app version/channel, keeping the order samples were recorded in.
         std::vector<std::string>                          order;
         std::map<std::string, std::vector<SpooledSample>> groups;
-        for (auto& line : readLines(sending))
+        for (const auto& line : readLines(sending))
         {
             auto parsed = parseLine(line);
             if (!parsed)
@@ -301,7 +302,7 @@ namespace platform::telemetry
 
         nlohmann::json machine;
         {
-            const std::lock_guard lock(_profileMutex);
+            const std::scoped_lock lock(_profileMutex);
             if (!_profile)
                 _profile = collectMachineProfile();
             machine = toJson(*_profile);
@@ -342,6 +343,8 @@ namespace platform::telemetry
                     }
                     catch (...)
                     {
+                        // Treated as not delivered (Retry): the batch stays for the next attempt.
+                        platform::logger::reportIgnored("[telemetry] sending");
                     }
                     if (result != SendResult::Retry)
                         continue; // sent, or refused for good: dropped either way
@@ -355,7 +358,7 @@ namespace platform::telemetry
 
         // Unsent lines go back in front of what was recorded meanwhile - unless the user
         // opted out (and maybe in again) meanwhile: then that data was to be deleted.
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         removeQuietly(sending);
         if (!current() || unsent.empty())
             return done(true);
@@ -368,22 +371,22 @@ namespace platform::telemetry
 
     void Telemetry::startThread()
     {
-        std::chrono::seconds interval;
-        bool                 flushOnStart;
+        std::chrono::seconds interval{};
+        bool                 flushOnStart = false;
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             interval     = _config.interval;
             flushOnStart = _config.flushOnStart;
         }
-        const std::lock_guard lock(_threadMutex);
+        const std::scoped_lock lock(_threadMutex);
         if (_thread.joinable())
             return;
-        _thread = std::jthread([this, interval, flushOnStart](std::stop_token stop) { run(stop, interval, flushOnStart); });
+        _thread = std::jthread([this, interval, flushOnStart](const std::stop_token& stop) { run(stop, interval, flushOnStart); });
     }
 
     void Telemetry::stopThread()
     {
-        const std::lock_guard lock(_threadMutex);
+        const std::scoped_lock lock(_threadMutex);
         if (!_thread.joinable())
             return;
         _thread.request_stop();
@@ -392,7 +395,7 @@ namespace platform::telemetry
         _thread.detach();
     }
 
-    void Telemetry::run(std::stop_token stop, std::chrono::seconds interval, bool flushOnStart)
+    void Telemetry::run(const std::stop_token& stop, std::chrono::seconds interval, bool flushOnStart)
     {
         if (flushOnStart && !stop.stop_requested())
             flush();
@@ -431,8 +434,10 @@ namespace platform::telemetry
             }
             catch (...)
             {
+                // What was not sent stays spooled for the next session.
+                platform::logger::reportIgnored("[telemetry] final flush");
             }
-            const std::lock_guard lock(done->mutex);
+            const std::scoped_lock lock(done->mutex);
             done->done = true;
             done->cv.notify_all();
         });
@@ -442,7 +447,7 @@ namespace platform::telemetry
             // Out of time: stop every send (this one, and the background thread's) and give them a
             // moment to unwind, so no transfer is still running while the process exits.
             {
-                const std::lock_guard stateLock(_mutex);
+                const std::scoped_lock stateLock(_mutex);
                 _aborting = true;
                 abortSends();
             }
@@ -459,11 +464,11 @@ namespace platform::telemetry
         _settingsSubscription.reset();
         stopThread();
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             abortSends(); // what an earlier test left sending stops now...
         }
-        const std::lock_guard flushLock(_flushMutex); // ...and is waited for, so the next test starts clean
-        const std::lock_guard lock(_mutex);
+        // ...and is waited for (_flushMutex), so the next test starts clean
+        const std::scoped_lock locks(_flushMutex, _mutex);
         _inflight.clear();
         ++_generation;
         _enabled.store(false, std::memory_order_release);

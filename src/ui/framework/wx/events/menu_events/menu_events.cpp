@@ -4,68 +4,65 @@
 #include "ui/framework/wx/ids/ids.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
 
-namespace ui::framework::wx
+namespace ui::framework::wx::events
 {
-    namespace events
+    void MenuEvents::bind()
     {
-        void MenuEvents::bind()
-        {
-            bindFileMenu();
-            bindHelpMenu();
-        }
+        bindFileMenu();
+        bindHelpMenu();
+    }
 
-        void MenuEvents::bindFileMenu()
-        {
-            frame_->Bind(
-                wxEVT_MENU,
-                [this](wxCommandEvent&) {
-                    if (on_new_)
-                        on_new_();
-                },
-                ids::file::kNew);
+    void MenuEvents::bindFileMenu()
+    {
+        frame_->Bind(
+            wxEVT_MENU,
+            [this](wxCommandEvent&) {
+                if (on_new_)
+                    on_new_();
+            },
+            ids::file::kNew);
 
-            frame_->Bind(
-                wxEVT_MENU,
-                [this](wxCommandEvent&) {
-                    if (on_open_)
-                        on_open_();
-                },
-                ids::file::kOpen);
+        frame_->Bind(
+            wxEVT_MENU,
+            [this](wxCommandEvent&) {
+                if (on_open_)
+                    on_open_();
+            },
+            ids::file::kOpen);
 
-            frame_->Bind(
-                wxEVT_MENU,
-                [this](wxCommandEvent&) {
-                    if (on_save_)
-                        on_save_();
-                },
-                ids::file::kSave);
+        frame_->Bind(
+            wxEVT_MENU,
+            [this](wxCommandEvent&) {
+                if (on_save_)
+                    on_save_();
+            },
+            ids::file::kSave);
 
-            frame_->Bind(
-                wxEVT_MENU,
-                [this](wxCommandEvent&) {
-                    if (on_exit_)
-                        on_exit_();
-                },
-                ids::file::kExit);
-        }
+        frame_->Bind(
+            wxEVT_MENU,
+            [this](wxCommandEvent&) {
+                if (on_exit_)
+                    on_exit_();
+            },
+            ids::file::kExit);
+    }
 
-        void MenuEvents::bindHelpMenu()
-        {
-            frame_->Bind(
-                wxEVT_MENU,
-                [this](wxCommandEvent&) {
-                    onAbout();
-                },
-                ids::help::kAbout);
-        }
+    void MenuEvents::bindHelpMenu()
+    {
+        frame_->Bind(
+            wxEVT_MENU,
+            [this](wxCommandEvent&) {
+                onAbout();
+            },
+            ids::help::kAbout);
+    }
 
-        void MenuEvents::onAbout()
-        {
-            ui::dialogs::info(
-                frame_,
-                locale::tr("menu.about.text"),
-                locale::tr("menu.about.title"));
-        }
+    void MenuEvents::onAbout()
+    {
+        ui::dialogs::info(
+            frame_,
+            locale::tr("menu.about.text"),
+            locale::tr("menu.about.title"));
+    }
 
-    } // namespace events
-} // namespace ui::framework::wx
+} // namespace ui::framework::wx::events

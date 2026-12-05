@@ -120,7 +120,7 @@ namespace platform::threading
 
     std::size_t Dispatcher::freeWorkers() const noexcept
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         return total() - std::min(_allocated, total());
     }
 
@@ -131,8 +131,8 @@ namespace platform::threading
 
     std::optional<ScalabilityProfile> Dispatcher::profile(std::string_view operation) const
     {
-        const std::lock_guard lock(_mutex);
-        const auto            found = _operations.find(operation);
+        const std::scoped_lock lock(_mutex);
+        const auto             found = _operations.find(operation);
         if (found == _operations.end() || found->second.profile.runs() == 0)
             return std::nullopt;
         return found->second.profile;
@@ -148,9 +148,9 @@ namespace platform::threading
 
     Dispatcher::Ticket Dispatcher::_acquire(std::string_view operation)
     {
-        const std::lock_guard lock(_mutex);
-        Operation&            entry  = _operation(operation);
-        const auto&           parent = ExecutionContext::current();
+        const std::scoped_lock lock(_mutex);
+        Operation&             entry  = _operation(operation);
+        const auto&            parent = ExecutionContext::current();
 
         // A nested run shares its parent's workers; a top-level one takes from what is free.
         const std::size_t cap       = parent ? parent->budget : std::max<std::size_t>(1, total() - std::min(_allocated, total()));
@@ -195,7 +195,7 @@ namespace platform::threading
     {
         try
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             ticket.contended = ticket.contended || _active > 1;
             if (!ticket.nested)
             {
@@ -206,7 +206,7 @@ namespace platform::threading
             if (succeeded && report && report->time && *report->time >= _minLearned)
                 _operation(ticket.operation).profile.record(ticket.budget, *report, ticket.contended);
         }
-        catch (...)
+        catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
         {
             // Out of memory while recording: the run still happened, only its sample is lost.
         }
@@ -220,21 +220,21 @@ namespace platform::threading
 
     std::uint64_t Dispatcher::onCapacityFreed(CapacityListener listener)
     {
-        const std::lock_guard lock(_listenersMutex);
-        const std::uint64_t   token = _nextToken++;
+        const std::scoped_lock lock(_listenersMutex);
+        const std::uint64_t    token = _nextToken++;
         _listeners.emplace(token, std::move(listener));
         return token;
     }
 
     void Dispatcher::unsubscribe(std::uint64_t token)
     {
-        const std::lock_guard lock(_listenersMutex);
+        const std::scoped_lock lock(_listenersMutex);
         _listeners.erase(token);
     }
 
     void Dispatcher::_capacityFreed() noexcept
     {
-        const std::lock_guard lock(_listenersMutex);
+        const std::scoped_lock lock(_listenersMutex);
         for (const auto& [token, listener] : _listeners)
         {
             try
@@ -244,6 +244,7 @@ namespace platform::threading
             catch (...)
             {
                 // A listener's failure must not break the run that freed the workers.
+                platform::logger::reportIgnored("[dispatcher] workers-freed listener");
             }
         }
     }
@@ -281,7 +282,7 @@ namespace platform::threading
             }
         }
 
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         _path = path;
         for (auto& [name, entry] : _operations)
             entry.profile = ScalabilityProfile{};
@@ -293,7 +294,7 @@ namespace platform::threading
     {
         std::filesystem::path path;
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             path = _path;
         }
         if (!path.empty())
@@ -304,7 +305,7 @@ namespace platform::threading
     {
         nlohmann::json operations = nlohmann::json::object();
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             for (const auto& [name, entry] : _operations)
                 if (entry.profile.runs() > 0)
                     operations[name] = entry.profile.toJson();
@@ -348,20 +349,20 @@ namespace platform::threading
 #if defined(SPLINTER3D_TESTING)
     void Dispatcher::clear()
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         _operations.clear();
         _path.clear();
     }
 
     void Dispatcher::setMinLearnedDuration(benchmark::Duration duration)
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         _minLearned = duration;
     }
 
     void Dispatcher::setProfile(std::string_view operation, ScalabilityProfile replacement)
     {
-        const std::lock_guard lock(_mutex);
+        const std::scoped_lock lock(_mutex);
         _operation(operation).profile = std::move(replacement);
     }
 #endif

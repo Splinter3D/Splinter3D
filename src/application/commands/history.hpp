@@ -44,10 +44,12 @@ namespace application::commands
          * @brief Records the state before an edit as a new undo step, and
          * forgets what could be redone.
          *
+         * @param before The scene as it was before the edit.
          * @param mergeKey Non-empty: when the last step had the same key and
          * was recorded less than kMergeWindow ago (and nothing was undone
          * since), this edit joins it (e.g. a burst of changes to one model's
          * fields), and `before` is dropped.
+         * @param now When the edit happened (tests pass their own clock).
          */
         void record(State before, std::string mergeKey = {}, Clock::time_point now = Clock::now());
 

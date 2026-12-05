@@ -3,6 +3,7 @@
 #include "application/tasks/model_tasks.hpp"
 #include "geometry/occt/path.hpp"
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -42,7 +43,7 @@ namespace application::workflow
                 return {0.0, 0.0, 0.0};
             const json& value = args.at(key);
             if (!value.is_array() || value.size() != 3 ||
-                !std::all_of(value.begin(), value.end(), [](const json& v) { return v.is_number(); }))
+                !std::ranges::all_of(value, [](const json& v) { return v.is_number(); }))
                 throw StepError(std::string("\"") + key + "\" must be an array of 3 numbers");
             return {value[0].get<double>(), value[1].get<double>(), value[2].get<double>()};
         }
@@ -78,7 +79,7 @@ namespace application::workflow
 
     BatchRunner::Result BatchRunner::runFile(const std::filesystem::path& scriptPath)
     {
-        std::ifstream file(scriptPath);
+        const std::ifstream file(scriptPath);
         if (!file)
             return {false, 0, "cannot read script " + geometry::occt::toUtf8(scriptPath)};
 

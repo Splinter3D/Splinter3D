@@ -36,7 +36,7 @@ namespace platform::threading
     WorkerPool::~WorkerPool()
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             _stopping = true;
         }
         _wake.notify_all();
@@ -68,7 +68,7 @@ namespace platform::threading
         const std::size_t spare   = budget % slices;
         const auto        context = ExecutionContext::current();
 
-        auto runSlice = [&body, batch, context, first, base, extra, share, spare](std::size_t k) {
+        const auto runSlice = [&body, batch, context, first, base, extra, share, spare](std::size_t k) {
             const std::size_t begin = first + k * base + std::min(k, extra);
             const std::size_t end   = begin + base + (k < extra ? 1 : 0);
             try
@@ -82,30 +82,32 @@ namespace platform::threading
             }
             catch (...)
             {
-                const std::lock_guard lock(batch->mutex);
+                const std::scoped_lock lock(batch->mutex);
                 if (!batch->error)
                     batch->error = std::current_exception();
             }
             if (--batch->remaining == 0)
             {
-                const std::lock_guard lock(batch->mutex);
+                const std::scoped_lock lock(batch->mutex);
                 batch->done.notify_all();
             }
         };
 
-        auto claimSlices = [runSlice, batch, slices] {
+        const auto claimSlices = [runSlice, batch, slices] {
             for (std::size_t k = batch->next++; k < slices; k = batch->next++)
                 runSlice(k);
         };
 
         try
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             for (std::size_t k = 1; k < slices; ++k)
                 _queue.emplace_back(claimSlices);
         }
-        catch (...)
+        catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
         {
+            // Out of memory while queueing: fewer workers help, the calling
+            // thread claims every slice left over just below.
         }
         if (slices > 1)
             _wake.notify_all();
@@ -124,7 +126,7 @@ namespace platform::threading
     void WorkerPool::post(std::function<void()> task)
     {
         {
-            const std::lock_guard lock(_mutex);
+            const std::scoped_lock lock(_mutex);
             _queue.emplace_back([task = std::move(task)] {
                 const ExecutionContext::Scope scope(std::optional<ExecutionContext>{});
                 task();
