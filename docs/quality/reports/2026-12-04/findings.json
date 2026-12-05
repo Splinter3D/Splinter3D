@@ -1,0 +1,3962 @@
+[
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/app.cpp",
+    "line": 17,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'ui::windows::MainWindow *' -> 'bool'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/app/app.cpp",
+    "line": 25,
+    "check": "functionStatic",
+    "severity": "style",
+    "message": "The member function 'app::App::shutdown' can be static."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/bootstrap/bootstrap.cpp",
+    "line": 39,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'exe' of type 'wxString' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/bootstrap/bootstrap.cpp",
+    "line": 40,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/bootstrap/bootstrap.cpp",
+    "line": 65,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method 'build' can be made static"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/bootstrap/bootstrap.cpp",
+    "line": 70,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'exePath' of type 'std::filesystem::path' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/cli/batch_mode.cpp",
+    "line": 32,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/cli/batch_mode.cpp",
+    "line": 72,
+    "check": "modernize-use-starts-ends-with",
+    "severity": "warning",
+    "message": "use starts_with instead of rfind"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/cli/batch_mode.hpp",
+    "line": 10,
+    "check": "cppcoreguidelines-use-enum-class",
+    "severity": "warning",
+    "message": "enum 'BatchExitCode' is unscoped, use 'enum class' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/cli/batch_mode.hpp",
+    "line": 10,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'BatchExitCode' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/main.cpp",
+    "line": 64,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function 'main' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/wx/wx_app.cpp",
+    "line": 96,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method 'onFrameTick' can be made static"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/wx/wx_app.cpp",
+    "line": 96,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/wx/wx_app.cpp",
+    "line": 101,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/wx/wx_app.hpp",
+    "line": 36,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'WxApp' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/app/wx/wx_app.hpp",
+    "line": 36,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'WxApp' defines a destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/commands/history.hpp",
+    "line": 69,
+    "check": "readability-redundant-member-init",
+    "severity": "warning",
+    "message": "initializer for member 'lastRecord_' is redundant"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_geometry.hpp",
+    "line": 17,
+    "check": "readability-redundant-qualified-alias",
+    "severity": "warning",
+    "message": "type alias is redundant; use a using-declaration instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_geometry.hpp",
+    "line": 20,
+    "check": "readability-redundant-qualified-alias",
+    "severity": "warning",
+    "message": "type alias is redundant; use a using-declaration instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_geometry.hpp",
+    "line": 23,
+    "check": "readability-redundant-qualified-alias",
+    "severity": "warning",
+    "message": "type alias is redundant; use a using-declaration instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 27,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 29,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 33,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'baseName' shadows outer function"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 74,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'brep' shadows outer function"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 116,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Local variable 'brep' shadows outer function"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 131,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::find_if algorithm instead of a raw loop."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 141,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 145,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'transform' shadows outer function"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 166,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Local variable 'brep' shadows outer function"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 192,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 203,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'transform' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 239,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 247,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 268,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 292,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/scene_service.cpp",
+    "line": 294,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/selection.cpp",
+    "line": 16,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'ids' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/selection.cpp",
+    "line": 20,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/service/selection.cpp",
+    "line": 21,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::copy_if algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/selection.cpp",
+    "line": 47,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/selection.cpp",
+    "line": 57,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/selection.cpp",
+    "line": 58,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/service/selection.cpp",
+    "line": 68,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 52,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 78,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'result' of type 'shared_ptr<Result>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 105,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/application/tasks/model_tasks.cpp:105:24)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 113,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'path' of type 'std::filesystem::path' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 115,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'snapshot' of type 'shared_ptr<std::vector<application::service::SceneService::Model, std::allocator<application::service::SceneService::Model>>>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 122,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 125,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 137,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'temporary' of type 'shared_ptr<std::optional<std::filesystem::path>>' can be declared 'const'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 164,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'transform' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 200,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'mesh' of type 'shared_ptr<geometry::occt::Shape>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 201,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'result' of type 'shared_ptr<geometry::occt::Shape>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 208,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/application/tasks/model_tasks.cpp:208:26)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 208,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 235,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'shape' of type 'shared_ptr<geometry::occt::Shape>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 236,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'result' of type 'shared_ptr<std::optional<geometry::occt::Shape>>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 244,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/application/tasks/model_tasks.cpp:244:26)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 244,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 279,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 291,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'models' of type 'std::vector<service::ModelId>' (aka 'std::vector<unsigned long long>') is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/model_tasks.cpp",
+    "line": 291,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'models' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.hpp",
+    "line": 25,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/model_tasks.hpp",
+    "line": 80,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/scene_editor.hpp",
+    "line": 16,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'SceneEditor' defines a default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/scene_editor.hpp",
+    "line": 56,
+    "check": "cppcoreguidelines-avoid-const-or-ref-data-members",
+    "severity": "warning",
+    "message": "member '_scene' of type 'service::SceneService &' is a reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task.hpp",
+    "line": 18,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'TaskState' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 20,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 26,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'status' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 29,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 44,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 72,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.cpp",
+    "line": 78,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.hpp",
+    "line": 22,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'TaskContext' defines a default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_context.hpp",
+    "line": 22,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'TaskContext' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 18,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 19,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 127,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'entry' of type 'application::tasks::TaskManager::Entry &' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 156,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 158,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 166,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 170,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 187,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 199,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 206,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 229,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method '_snapshot' can be made static"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 229,
+    "check": "functionStatic",
+    "severity": "style",
+    "message": "The member function 'application::tasks::TaskManager::_snapshot' can be static."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 231,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Local variable 'snapshot' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 260,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function '_schedule' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 267,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Reset' defines a non-default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 269,
+    "check": "cppcoreguidelines-avoid-const-or-ref-data-members",
+    "severity": "warning",
+    "message": "member 'flag' of type 'bool &' is a reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 313,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function '_start' has cognitive complexity of 31 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 313,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function '_start' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 351,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'shared' of type 'std::shared_ptr<Shared>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 352,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'poster' of type 'Poster' (aka 'std::function<void (std::function<void ()>)>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 355,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'lastPost' of type 'shared_ptr<std::atomic<long long>>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 367,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'error' of type 'shared_ptr<std::optional<std::string>>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 368,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'began' of type 'shared_ptr<std::atomic<bool>>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 369,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'work' of type 'std::function<void (TaskContext &)>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 370,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'context' of type 'std::shared_ptr<TaskContext>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 373,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 392,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 422,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 427,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 436,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 494,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 509,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Argument 'snapshot' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 515,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.cpp",
+    "line": 530,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.hpp",
+    "line": 37,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'TaskManager' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/tasks/task_manager.hpp",
+    "line": 37,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'TaskManager' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 16,
+    "check": "readability-redundant-qualified-alias",
+    "severity": "warning",
+    "message": "type alias is redundant; use a using-declaration instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 22,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 45,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 59,
+    "check": "modernize-raw-string-literal",
+    "severity": "warning",
+    "message": "escaped string literal can be written as a raw string literal"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 81,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'file' of type 'std::ifstream' (aka 'basic_ifstream<char>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 90,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'run' has cognitive complexity of 37 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 90,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'run' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/application/workflow/batch_runner.cpp",
+    "line": 174,
+    "check": "performance-inefficient-string-concatenation",
+    "severity": "warning",
+    "message": "string concatenation results in allocation of unnecessary temporary strings; consider using 'operator+=' or 'string::append()' instead"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/core/utils/data_root.hpp",
+    "line": 44,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::find_if algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/core/utils/data_root.hpp",
+    "line": 47,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/core/utils/data_root.hpp",
+    "line": 91,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/core/utils/os_compatibility.hpp",
+    "line": 12,
+    "check": "cppcoreguidelines-macro-usage",
+    "severity": "warning",
+    "message": "macro 'SPLINTER3D_POSIX' used to declare a constant; consider using a 'constexpr' constant"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/core/utils/os_compatibility.hpp",
+    "line": 98,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'int' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/core/utils/os_compatibility.hpp",
+    "line": 102,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 37,
+    "check": "modernize-make-shared",
+    "severity": "warning",
+    "message": "use std::make_shared instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 42,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'mesh' of type 'occ::handle<Poly_Triangulation>' (aka 'opencascade::handle<Poly_Triangulation>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 61,
+    "check": "readability-isolate-declaration",
+    "severity": "warning",
+    "message": "multiple declarations in a single statement reduces readability"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 67,
+    "check": "bugprone-implicit-widening-of-multiplication-result",
+    "severity": "warning",
+    "message": "performing an implicit widening conversion to type 'size_type' (aka 'unsigned long') of a multiplication performed in type 'std::uint32_t' (aka 'unsigned int')"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 75,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 97,
+    "check": "misc-no-recursion",
+    "severity": "warning",
+    "message": "function 'buildNode' is within a recursive call chain"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 112,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 157,
+    "check": "readability-isolate-declaration",
+    "severity": "warning",
+    "message": "multiple declarations in a single statement reduces readability"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 179,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'intersect' has cognitive complexity of 32 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.cpp",
+    "line": 179,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'intersect' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.hpp",
+    "line": 53,
+    "check": "cppcoreguidelines-pro-type-member-init",
+    "severity": "warning",
+    "message": "constructor does not initialize these fields: min, max"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.hpp",
+    "line": 55,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/mesh_pick_index.hpp",
+    "line": 55,
+    "check": "uninitMemberVarNoCtor",
+    "severity": "warning",
+    "message": "Member variable 'Node::min' has no initializer."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/mesh_pick_index.hpp",
+    "line": 56,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/mesh_pick_index.hpp",
+    "line": 56,
+    "check": "uninitMemberVarNoCtor",
+    "severity": "warning",
+    "message": "Member variable 'Node::max' has no initializer."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/path.hpp",
+    "line": 18,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/progress.cpp",
+    "line": 16,
+    "check": "misc-override-with-different-visibility",
+    "severity": "warning",
+    "message": "visibility of function 'UserBreak' is changed from protected in class 'Message_ProgressIndicator' to public"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/progress.cpp",
+    "line": 21,
+    "check": "misc-override-with-different-visibility",
+    "severity": "warning",
+    "message": "visibility of function 'Show' is changed from protected in class 'Message_ProgressIndicator' to public"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/progress.cpp",
+    "line": 21,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/progress.hpp",
+    "line": 28,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'ProgressReporter' defines a default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/progress.hpp",
+    "line": 28,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'ProgressReporter' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/shape.cpp",
+    "line": 75,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'mesh' of type 'occ::handle<Poly_Triangulation>' (aka 'opencascade::handle<Poly_Triangulation>') is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/shape.cpp",
+    "line": 78,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'builder' of type 'BRep_Builder' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/shape.hpp",
+    "line": 28,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'Precision' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 42,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'MappedFile' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 68,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'_fd' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 75,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "pointee of variable 'data' of type 'void *' can be declared 'const'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 75,
+    "check": "constVariablePointer",
+    "severity": "style",
+    "message": "Variable 'data' can be declared as pointer to const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 152,
+    "check": "cppcoreguidelines-pro-type-const-cast",
+    "severity": "warning",
+    "message": "do not use const_cast to remove const qualifier"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 177,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'BusGuard' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 182,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 186,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 189,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 194,
+    "check": "knownConditionTrueFalse",
+    "severity": "style",
+    "message": "Condition 'users()++==0' is always true"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 207,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 213,
+    "check": "knownConditionTrueFalse",
+    "severity": "style",
+    "message": "Condition '--users()==0' is always true"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 267,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 275,
+    "check": "bugprone-unused-return-value",
+    "severity": "warning",
+    "message": "the value returned by this function should not be disregarded; neglecting it may lead to errors"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 275,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 275,
+    "check": "performance-no-int-to-ptr",
+    "severity": "warning",
+    "message": "integer to pointer cast pessimizes optimization opportunities"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 281,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 300,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 302,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 304,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 309,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 332,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 340,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'readBinarySTL' has cognitive complexity of 64 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 340,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'readBinarySTL' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 386,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::replace_if algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 392,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_reader.cpp",
+    "line": 507,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_writer.cpp",
+    "line": 27,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'builder' of type 'BRep_Builder' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/stl_writer.cpp",
+    "line": 63,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'mesher' of type 'BRepMesh_IncrementalMesh' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/geometry/occt/transform.cpp",
+    "line": 70,
+    "check": "readability-avoid-nested-conditional-operator",
+    "severity": "warning",
+    "message": "conditional operator is used as sub-expression of parent conditional operator, refrain from using nested conditional operators"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.cpp",
+    "line": 133,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.cpp",
+    "line": 174,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 23,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'ScopeExit' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 43,
+    "check": "cppcoreguidelines-use-enum-class",
+    "severity": "warning",
+    "message": "enum 'Metrics' is unscoped, use 'enum class' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 43,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'Metrics' uses a larger base type ('unsigned int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 45,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 46,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 47,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 48,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 49,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 50,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 51,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 52,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 53,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 58,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 63,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 151,
+    "check": "readability-redundant-member-init",
+    "severity": "warning",
+    "message": "initializer for member 'wall' is redundant"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/benchmark/benchmark.hpp",
+    "line": 243,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 57,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'it' of type 'const_iterator' (aka '__hash_map_const_iterator<__hash_const_iterator<__hash_node<std::__hash_value_type<std::string, std::string>, void *> *>>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 65,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'loadTranslations' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 92,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'prefix' of type 'std::string' (aka 'basic_string<char>') is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 92,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'prefix' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 95,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'auto &' can be declared as 'const auto &'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 97,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'next' of type 'std::string' (aka 'basic_string<char>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 100,
+    "check": "performance-inefficient-string-concatenation",
+    "severity": "warning",
+    "message": "string concatenation results in allocation of unnecessary temporary strings; consider using 'operator+=' or 'string::append()' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 129,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 138,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 147,
+    "check": "uselessCallsSubstr",
+    "severity": "performance",
+    "message": "Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 151,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::any_of algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.cpp",
+    "line": 183,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'const char *' -> 'bool'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/locale/locale_manager.hpp",
+    "line": 40,
+    "check": "returnByReference",
+    "severity": "performance",
+    "message": "Function 'getLanguage()' should return member 'm_currentLanguage' by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/locale/locale_manager.hpp",
+    "line": 65,
+    "check": "readability-redundant-access-specifiers",
+    "severity": "warning",
+    "message": "redundant access specifier has the same accessibility as the previous access specifier"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 24,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'lock' of type 'std::lock_guard<std::mutex>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 24,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 25,
+    "check": "performance-avoid-endl",
+    "severity": "warning",
+    "message": "do not use 'std::endl' with streams; use '\\n' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 31,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'lock' of type 'std::lock_guard<std::mutex>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 31,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.cpp",
+    "line": 32,
+    "check": "performance-avoid-endl",
+    "severity": "warning",
+    "message": "do not use 'std::endl' with streams; use '\\n' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.hpp",
+    "line": 25,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Logger' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.hpp",
+    "line": 111,
+    "check": "bugprone-reserved-identifier",
+    "severity": "warning",
+    "message": "declaration uses identifier '__S3D_LOGGER_FUNCS_FACTORY', which is a reserved identifier"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/logger/logger.hpp",
+    "line": 111,
+    "check": "cppcoreguidelines-macro-usage",
+    "severity": "warning",
+    "message": "function-like macro '__S3D_LOGGER_FUNCS_FACTORY' used; consider a 'constexpr' template function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 32,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "pointee of variable 'abort' of type 'void *' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 32,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 38,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 66,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function 'postJson' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 110,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'const std::atomic<bool> *' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/networking/http_client.cpp",
+    "line": 113,
+    "check": "cppcoreguidelines-pro-type-const-cast",
+    "severity": "warning",
+    "message": "do not use const_cast to remove const qualifier"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 19,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 22,
+    "check": "readability-container-contains",
+    "severity": "warning",
+    "message": "use 'contains' to check for membership"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 69,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 79,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'key' of type 'std::string' (aka 'basic_string<char>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 88,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 103,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.cpp",
+    "line": 110,
+    "check": "readability-redundant-nested-if",
+    "severity": "warning",
+    "message": "nested 'if' statements can be merged together"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/settings/settings_registry.hpp",
+    "line": 13,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'Kind' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 36,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 37,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 173,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 195,
+    "check": "modernize-use-starts-ends-with",
+    "severity": "warning",
+    "message": "use starts_with instead of rfind"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 197,
+    "check": "modernize-use-starts-ends-with",
+    "severity": "warning",
+    "message": "use starts_with instead of rfind"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 199,
+    "check": "modernize-use-starts-ends-with",
+    "severity": "warning",
+    "message": "use starts_with instead of rfind"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 201,
+    "check": "modernize-use-starts-ends-with",
+    "severity": "warning",
+    "message": "use starts_with instead of rfind"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 210,
+    "check": "modernize-use-auto",
+    "severity": "warning",
+    "message": "use auto when initializing with a cast to avoid duplicating the type name"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/machine_profile.cpp",
+    "line": 215,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 21,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 83,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 86,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'AnnotationScope *' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 91,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'existing' of type 'std::__wrap_iter<std::pair<std::string, double> *>' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 91,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.cpp",
+    "line": 98,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.hpp",
+    "line": 42,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'AnnotationScope' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/sample.hpp",
+    "line": 42,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'AnnotationScope' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 23,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 27,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::fill or std::generate algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 28,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 29,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 31,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 37,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 38,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 110,
+    "check": "modernize-use-auto",
+    "severity": "warning",
+    "message": "use auto when initializing with new to avoid duplicating the type name"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 116,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 128,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 156,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 180,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method 'deleteFiles' can be made static"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 180,
+    "check": "functionStatic",
+    "severity": "style",
+    "message": "The member function 'platform::telemetry::Telemetry::deleteFiles' can be static."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 203,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 219,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 226,
+    "check": "readability-make-member-function-const",
+    "severity": "warning",
+    "message": "method 'appendLine' can be made const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 250,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'flush' has cognitive complexity of 51 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 250,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'flush' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 252,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 259,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 277,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 291,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'line' of type 'std::string &' can be declared 'const'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 291,
+    "check": "constVariableReference",
+    "severity": "style",
+    "message": "Variable 'line' can be declared as reference to const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 304,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 343,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 358,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 364,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 372,
+    "check": "cppcoreguidelines-init-variables",
+    "severity": "warning",
+    "message": "variable 'flushOnStart' is not initialized"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 374,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 378,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 381,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "parameter 'stop' of type 'std::stop_token' is passed by value and only copied once; consider moving it to avoid unnecessary copies"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 386,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 395,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'stop' of type 'std::stop_token' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 432,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 435,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 445,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 462,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.cpp",
+    "line": 465,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use single 'std::scoped_lock' instead of multiple locks"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.hpp",
+    "line": 30,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'SendResult' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.hpp",
+    "line": 74,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Telemetry' defines a copy constructor and a copy assignment operator but does not define a destructor, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.hpp",
+    "line": 79,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/telemetry/telemetry.hpp",
+    "line": 80,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 57,
+    "check": "performance-no-automatic-move",
+    "severity": "warning",
+    "message": "constness of 'legacy' prevents automatic move"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 72,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method 'nproc' can be made static"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 72,
+    "check": "functionStatic",
+    "severity": "style",
+    "message": "The member function 'platform::threading::Dispatcher::nproc' can be static."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 123,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 134,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 151,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 198,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 209,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 223,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 231,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 237,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 244,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 284,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 296,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 307,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 351,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 358,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.cpp",
+    "line": 364,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/dispatcher.hpp",
+    "line": 189,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Lease' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/execution_context.hpp",
+    "line": 32,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Scope' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/execution_context.hpp",
+    "line": 32,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Scope' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/platform/threading/scalability_profile.cpp",
+    "line": 103,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Local variable 'byWorkers' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/scalability_profile.cpp",
+    "line": 134,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'stats' of type 'WorkerStats' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 39,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 69,
+    "check": "performance-unnecessary-copy-initialization",
+    "severity": "warning",
+    "message": "the const qualified variable 'context' of type 'const std::optional<ExecutionContext>' is copy-constructed from a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 71,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/platform/threading/worker_pool.cpp:71:25)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 71,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'runSlice' of type '(lambda at src/platform/threading/worker_pool.cpp:71:25)' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 85,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 91,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 96,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/platform/threading/worker_pool.cpp:96:28)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 96,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'claimSlices' of type '(lambda at src/platform/threading/worker_pool.cpp:96:28)' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 103,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 107,
+    "check": "bugprone-empty-catch",
+    "severity": "warning",
+    "message": "empty catch statements hide issues; to handle exceptions appropriately, consider re-throwing, handling, or avoiding catch altogether"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.cpp",
+    "line": 127,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.hpp",
+    "line": 24,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'WorkerPool' defines a destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/threading/worker_pool.hpp",
+    "line": 24,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'WorkerPool' defines a non-default destructor, a copy constructor and a copy assignment operator but does not define a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/utils/singleton.hpp",
+    "line": 16,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'Singleton' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/platform/utils/singleton.hpp",
+    "line": 31,
+    "check": "bugprone-crtp-constructor-accessibility",
+    "severity": "warning",
+    "message": "protected constructor allows the CRTP to be inherited from as a regular template class; consider making it private and declaring the derived class as friend"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/dialogs/dialogs.hpp",
+    "line": 322,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'perStep' of type 'std::function<void (wxProgressDialog &, int)>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 88,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 116,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'auto displayConnection' can be declared as 'auto *displayConnection'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 117,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'auto graphicDriver' can be declared as 'auto *graphicDriver'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 118,
+    "check": "noCopyConstructor",
+    "severity": "warning",
+    "message": "Class 'Viewer' does not have a copy constructor which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 118,
+    "check": "noOperatorEq",
+    "severity": "warning",
+    "message": "Class 'Viewer' does not have a operator= which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 136,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'auto nativeWindow' can be declared as 'auto *nativeWindow'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 137,
+    "check": "cppcoreguidelines-pro-type-reinterpret-cast",
+    "severity": "warning",
+    "message": "do not use reinterpret_cast"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 179,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'builder' of type 'BRep_Builder' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 206,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'auto presentation' can be declared as 'auto *presentation'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 225,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 226,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 255,
+    "check": "modernize-use-integer-sign-comparison",
+    "severity": "warning",
+    "message": "comparison between 'signed' and 'unsigned' integers"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 328,
+    "check": "readability-isolate-declaration",
+    "severity": "warning",
+    "message": "multiple declarations in a single statement reduces readability"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 352,
+    "check": "readability-isolate-declaration",
+    "severity": "warning",
+    "message": "multiple declarations in a single statement reduces readability"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 450,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 665,
+    "check": "shadowFunction",
+    "severity": "style",
+    "message": "Local variable 'camera' shadows outer function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 740,
+    "check": "readability-isolate-declaration",
+    "severity": "warning",
+    "message": "multiple declarations in a single statement reduces readability"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 742,
+    "check": "modernize-return-braced-init-list",
+    "severity": "warning",
+    "message": "avoid repeating the return type from the declaration; use a braced initializer list instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 822,
+    "check": "cppcoreguidelines-avoid-const-or-ref-data-members",
+    "severity": "warning",
+    "message": "member 'scene_' of type 'application::service::SceneService &' is a reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 860,
+    "check": "performance-move-const-arg",
+    "severity": "warning",
+    "message": "passing result of std::move() as a const reference argument; no move will actually happen"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 860,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'callback' of type 'std::function<void ()>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 918,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1053,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1083,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'callback' of type 'std::function<void ()>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1084,
+    "check": "modernize-use-scoped-lock",
+    "severity": "warning",
+    "message": "use 'std::scoped_lock' instead of 'std::lock_guard'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1086,
+    "check": "performance-move-const-arg",
+    "severity": "warning",
+    "message": "passing result of std::move() as a const reference argument; no move will actually happen"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1134,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1165,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1295,
+    "check": "readability-qualified-auto",
+    "severity": "warning",
+    "message": "'const auto source' can be declared as 'const auto *const source'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1298,
+    "check": "bugprone-unchecked-optional-access",
+    "severity": "warning",
+    "message": "unchecked access to optional value"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1376,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1398,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1434,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'setTransform' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1470,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1525,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'paintDc' of type 'wxPaintDC' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.cpp",
+    "line": 1656,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'pending' of type '__libcpp_remove_reference_t<std::map<unsigned long long, geometry::occt::Transform, std::less<unsigned long long>, std::allocator<std::pair<const unsigned long long, geometry::occt::Transform>>> &>' (aka 'std::map<unsigned long long, geometry::occt::Transform>') can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.hpp",
+    "line": 33,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'ModelViewerPanel' defines a destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.hpp",
+    "line": 33,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'ModelViewerPanel' defines a non-default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.hpp",
+    "line": 177,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'LoadedModelsQuestion' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/occt/model_viewer_panel.hpp",
+    "line": 185,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'GizmoTool' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/event_binder.hpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/event_binder.hpp",
+    "line": 18,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'EventBinder' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/event_manager.cpp",
+    "line": 13,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/event_manager.cpp",
+    "line": 32,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'wxFrame *' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/event_manager.hpp",
+    "line": 10,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/history_events/history_events.cpp",
+    "line": 7,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/history_events/history_events.hpp",
+    "line": 8,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/locale_events/locale_events.cpp",
+    "line": 7,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/locale_events/locale_events.cpp",
+    "line": 25,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'bindLanguage' of type '(lambda at src/ui/framework/wx/events/locale_events/locale_events.cpp:26:17)' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/locale_events/locale_events.hpp",
+    "line": 7,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/locale_events/locale_events.hpp",
+    "line": 34,
+    "check": "readability-redundant-access-specifiers",
+    "severity": "warning",
+    "message": "redundant access specifier has the same accessibility as the previous access specifier"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/menu_events/menu_events.cpp",
+    "line": 7,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/menu_events/menu_events.hpp",
+    "line": 8,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp",
+    "line": 14,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp",
+    "line": 28,
+    "check": "cppcoreguidelines-avoid-c-arrays",
+    "severity": "warning",
+    "message": "do not declare C-style arrays, use 'std::array' instead"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp",
+    "line": 95,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/shortcut_events/shortcut_events.cpp",
+    "line": 139,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "pointee of variable 'menuBar' of type 'wxMenuBar *' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/shortcut_events/shortcut_events.hpp",
+    "line": 11,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/theme_events/theme_events.cpp",
+    "line": 7,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/theme_events/theme_events.hpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/widget_events/widget_events.cpp",
+    "line": 3,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/widget_events/widget_events.hpp",
+    "line": 10,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/window_events/window_events.cpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/events/window_events/window_events.hpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/ids/ids.hpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/locale/locale.hpp",
+    "line": 9,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 3,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 33,
+    "check": "misc-no-recursion",
+    "severity": "warning",
+    "message": "function 'apply' is within a recursive call chain"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 35,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'wxWindow *' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 57,
+    "check": "misc-no-recursion",
+    "severity": "warning",
+    "message": "function 'applyFontSize' is within a recursive call chain"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 57,
+    "check": "functionStatic",
+    "severity": "style",
+    "message": "The member function 'ui::framework::wx::theme::ThemeManager::applyFontSize' can be static."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.cpp",
+    "line": 59,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'wxWindow *' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/framework/wx/theme/theme_manager.hpp",
+    "line": 5,
+    "check": "modernize-concat-nested-namespaces",
+    "severity": "warning",
+    "message": "nested namespaces can be concatenated"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/icons/Icons.cpp",
+    "line": 55,
+    "check": "performance-inefficient-vector-operation",
+    "severity": "warning",
+    "message": "'push_back' is called inside a loop; consider pre-allocating the container capacity before the loop"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/icons/Icons.cpp",
+    "line": 55,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/icons/Icons.hpp",
+    "line": 11,
+    "check": "cppcoreguidelines-use-enum-class",
+    "severity": "warning",
+    "message": "enum 'IconIndex' is unscoped, use 'enum class' instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/icons/Icons.hpp",
+    "line": 11,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'IconIndex' uses a larger base type ('unsigned int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/icons/Icons.hpp",
+    "line": 11,
+    "check": "readability-enum-initial-value",
+    "severity": "warning",
+    "message": "initial values in enum 'ui::icons::IconIndex' are not consistent, consider explicit initialization of all, none or only the first enumerator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/layouts/base_layout/base_layout.hpp",
+    "line": 9,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'BaseLayout' defines a default destructor but does not define a copy constructor, a copy assignment operator, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/layouts/main_layout/main_layout.cpp",
+    "line": 8,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'rootSizer_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/layouts/main_layout/main_layout.cpp",
+    "line": 8,
+    "check": "noCopyConstructor",
+    "severity": "warning",
+    "message": "Class 'MainLayout' does not have a copy constructor which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/layouts/main_layout/main_layout.cpp",
+    "line": 8,
+    "check": "noOperatorEq",
+    "severity": "warning",
+    "message": "Class 'MainLayout' does not have a operator= which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/layouts/main_layout/main_layout.cpp",
+    "line": 11,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'middleSizer_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/layouts/two_column_layout/two_column_layout.cpp",
+    "line": 8,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'rootSizer_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/layouts/two_column_layout/two_column_layout.cpp",
+    "line": 8,
+    "check": "noCopyConstructor",
+    "severity": "warning",
+    "message": "Class 'TwoColumnLayout' does not have a copy constructor which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/layouts/two_column_layout/two_column_layout.cpp",
+    "line": 8,
+    "check": "noOperatorEq",
+    "severity": "warning",
+    "message": "Class 'TwoColumnLayout' does not have a operator= which is recommended since it has dynamic memory/resource management."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/menus/menu_registration.cpp",
+    "line": 22,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/menus/menu_registration.cpp",
+    "line": 26,
+    "check": "readability-redundant-lambda-parameter-list",
+    "severity": "warning",
+    "message": "redundant empty parameter list in lambda expression"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/models_panel/models_panel.cpp",
+    "line": 81,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/models_panel/models_panel.cpp",
+    "line": 82,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/models_panel/models_panel.cpp",
+    "line": 182,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/models_panel/models_panel.cpp",
+    "line": 205,
+    "check": "readability-make-member-function-const",
+    "severity": "warning",
+    "message": "method 'OnItemActivated' can be made const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 49,
+    "check": "modernize-use-integer-sign-comparison",
+    "severity": "warning",
+    "message": "comparison between 'signed' and 'unsigned' integers"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 108,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 116,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 122,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 131,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'addSetting' has cognitive complexity of 26 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 131,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'addSetting' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 173,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 182,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/ui/panels/settings_panel/settings_panel.cpp:182:28)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/settings_panel/settings_panel.cpp",
+    "line": 199,
+    "check": "bugprone-exception-escape",
+    "severity": "warning",
+    "message": "an exception may be thrown in function '(lambda at src/ui/panels/settings_panel/settings_panel.cpp:199:75)' which should not throw exceptions"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/side_dock/side_dock.cpp",
+    "line": 13,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'content_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/side_dock/side_dock.cpp",
+    "line": 14,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'strip_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/panels/side_dock/side_dock.cpp",
+    "line": 58,
+    "check": "constParameterPointer",
+    "severity": "style",
+    "message": "Either there is a missing override/final keyword, or the parameter 'page' can be declared as pointer to const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/side_dock/side_dock.cpp",
+    "line": 81,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 39,
+    "check": "cppcoreguidelines-prefer-member-initializer",
+    "severity": "warning",
+    "message": "'list_' should be initialized in a member initializer of the constructor"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 40,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 73,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 97,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 126,
+    "check": "bugprone-incorrect-roundings",
+    "severity": "warning",
+    "message": "casting (double + 0.5) to integer leads to incorrect rounding; consider using lround (#include <cmath>) instead"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 157,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 168,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/panels/tasks_panel/tasks_panel.cpp",
+    "line": 177,
+    "check": "readability-named-parameter",
+    "severity": "warning",
+    "message": "all parameters should be named in a function"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/toolbars/transform_toolbar/transform_toolbar.cpp",
+    "line": 365,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'MakeFieldsPanel' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/toolbars/transform_toolbar/transform_toolbar.cpp",
+    "line": 386,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'addAxis' of type '(lambda at src/ui/toolbars/transform_toolbar/transform_toolbar.cpp:386:24)' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/toolbars/transform_toolbar/transform_toolbar.cpp",
+    "line": 404,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/toolbars/transform_toolbar/transform_toolbar.cpp",
+    "line": 411,
+    "check": "constParameterPointer",
+    "severity": "style",
+    "message": "Either there is a missing override/final keyword, or the parameter 'panel' can be declared as pointer to const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/toolbars/transform_toolbar/transform_toolbar.hpp",
+    "line": 106,
+    "check": "performance-enum-size",
+    "severity": "warning",
+    "message": "enum 'ActiveTool' uses a larger base type ('int', size: 4 bytes) than necessary for its value set, consider using 'std::uint8_t' (1 byte) as the base type to reduce its size"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 46,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 48,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 50,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 53,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 75,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 75,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'int' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 77,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 77,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'int' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 79,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 79,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'int' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 81,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 81,
+    "check": "readability-implicit-bool-conversion",
+    "severity": "warning",
+    "message": "implicit conversion 'int' -> 'bool'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.cpp",
+    "line": 89,
+    "check": "modernize-pass-by-value",
+    "severity": "warning",
+    "message": "pass by value and use std::move"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/widgets/key_bind_button/key_bind_button.hpp",
+    "line": 44,
+    "check": "returnByReference",
+    "severity": "performance",
+    "message": "Function 'GetValue()' should return member 'value_' by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/list_box/list_box.cpp",
+    "line": 35,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'style' of type 'long' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/slider/slider.cpp",
+    "line": 51,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/slider/slider.cpp",
+    "line": 54,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/text_input/text_input.cpp",
+    "line": 62,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/text_input/text_input.cpp",
+    "line": 65,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/text_input/text_input.cpp",
+    "line": 68,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/widgets/text_input/text_input.cpp",
+    "line": 71,
+    "check": "bugprone-signed-bitwise",
+    "severity": "warning",
+    "message": "use of a signed integer operand with a binary bitwise operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/base_window/base_window.hpp",
+    "line": 32,
+    "check": "cppcoreguidelines-special-member-functions",
+    "severity": "warning",
+    "message": "class 'BaseWindow' defines a copy constructor and a copy assignment operator but does not define a destructor, a move constructor or a move assignment operator"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 66,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "variable 'image' of type 'wxImage' can be declared 'const'"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 78,
+    "check": "readability-convert-member-functions-to-static",
+    "severity": "warning",
+    "message": "method 'InitMenuBarEntry' can be made static"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 144,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'InitPanels' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 172,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'indices' of type 'std::vector<int>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 172,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'indices' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 174,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'indices' of type 'std::vector<int>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 174,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'indices' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 176,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'indices' of type 'std::vector<int>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 176,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'indices' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 177,
+    "check": "performance-unnecessary-value-param",
+    "severity": "warning",
+    "message": "the parameter 'indices' of type 'std::vector<int>' is copied for each invocation but only used as a const reference; consider making it a const reference"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 177,
+    "check": "passedByValue",
+    "severity": "performance",
+    "message": "Function parameter 'indices' should be passed by const reference."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 217,
+    "check": "readability-function-cognitive-complexity",
+    "severity": "warning",
+    "message": "function 'BindEvents' has cognitive complexity of 60 (threshold 25)"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 217,
+    "check": "readability-function-size",
+    "severity": "warning",
+    "message": "function 'BindEvents' exceeds recommended size/complexity thresholds"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 411,
+    "check": "misc-const-correctness",
+    "severity": "warning",
+    "message": "pointee of variable 'page' of type 'wxWindow *const' can be declared 'const'"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 411,
+    "check": "constVariablePointer",
+    "severity": "style",
+    "message": "Variable 'page' can be declared as pointer to const"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 487,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 488,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 497,
+    "check": "performance-inefficient-vector-operation",
+    "severity": "warning",
+    "message": "'push_back' is called inside a loop; consider pre-allocating the container capacity before the loop"
+  },
+  {
+    "tool": "cppcheck",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 497,
+    "check": "useStlAlgorithm",
+    "severity": "style",
+    "message": "Consider using std::transform algorithm instead of a raw loop."
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 523,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 525,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  },
+  {
+    "tool": "clang-tidy",
+    "file": "src/ui/windows/main_window/main_window.cpp",
+    "line": 580,
+    "check": "modernize-use-ranges",
+    "severity": "warning",
+    "message": "use a ranges version of this algorithm"
+  }
+]

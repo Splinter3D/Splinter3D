@@ -1,0 +1,60 @@
+---
+# Static analysis configuration, used by scripts/quality-report.py (the reports in
+# docs/quality/reports/ depend on it: changing it changes what is counted, so note it in
+# the next report) and by editors through clangd.
+#
+# Disabled checks and why:
+# - modernize-use-trailing-return-type: style choice, the code base uses leading return types.
+# - modernize-use-nodiscard: [[nodiscard]] is applied where it matters, not on every getter.
+# - readability-identifier-length: short names (i, x, it) are idiomatic in small scopes.
+# - readability-magic-numbers / cppcoreguidelines-avoid-magic-numbers: flags every literal
+#   (colours, angles, test-tuned thresholds); too noisy to be a useful debt signal.
+# - readability-uppercase-literal-suffix: cosmetic.
+# - readability-braces-around-statements: formatting, handled by clang-format.
+# - bugprone-easily-swappable-parameters: flags most functions taking two values of a type.
+# - cppcoreguidelines-pro-type-vararg, cppcoreguidelines-pro-bounds-*: C APIs (OS, OCCT,
+#   wxWidgets) require them at the boundaries.
+# - cppcoreguidelines-owning-memory, cppcoreguidelines-avoid-non-const-global-variables:
+#   wxWidgets owns its widgets through raw pointers and registers globals by design.
+# - misc-include-cleaner: unreliable with OCCT and wxWidgets umbrella headers.
+# - misc-non-private-member-variables-in-classes (and its cppcoreguidelines alias): plain
+#   structs with public data are intended.
+# - readability-use-concise-preprocessor-directives, readability-math-missing-parentheses,
+#   readability-trailing-comma, readability-inconsistent-ifelse-braces,
+#   modernize-use-designated-initializers: cosmetic, no effect on correctness or maintenance.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  -modernize-use-nodiscard,
+  -modernize-use-designated-initializers,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-uppercase-literal-suffix,
+  -readability-braces-around-statements,
+  -readability-use-concise-preprocessor-directives,
+  -readability-math-missing-parentheses,
+  -readability-trailing-comma,
+  -readability-inconsistent-ifelse-braces,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-pro-bounds-*,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes
+HeaderFilterRegex: '.*/src/.*'
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 25
+  readability-function-size.LineThreshold: 80
+  readability-function-size.StatementThreshold: 60
+  readability-function-size.ParameterThreshold: 6
+  readability-function-size.NestingThreshold: 4
+...

@@ -10,6 +10,10 @@ Developer tooling: building the project, formatting code, checking versions/loca
 - `style.sh` - formats (or checks) all `.cpp`/`.hpp` files under `src/` and `include/` with `clang-format`, via `style.sh.d/run.sh`.
 - `style.sh.d/run.sh` - implementation sourced by `style.sh`; not meant to be called directly.
 - `check-versions.sh` - verifies that `vcpkg.json`'s `version-semver` matches the latest git tag (or a given tag), and can fix it in place.
+- `quality-report.py` - static analysis report of `src/` (clang-tidy with `.clang-tidy`, cppcheck) on the existing compile database, written to `docs/quality/reports/<date>/`; `--compare` diffs it against an earlier report.
+- `quality-gate.py` - fails when a change adds clang-tidy / cppcheck findings to the C++ files of `src/` it touches, comparing each with its version in the base commit. Run by the `quality_gate` pre-commit hook and by `quality-gate-on-pr.yml`.
+- `debt-log.py` - writes `docs/quality/DEBT.md` from the GitHub issues labelled `tech-debt`.
+- `quality/` - the parsers, metrics, gate logic and rendering behind these scripts, and their tests.
 - `check-locales.py` - verifies that every JSON file in `assets/locale/` exposes the same keys and `{placeholder}` sets as the reference (first) locale file.
 - `check-architecture.py` - fails when a file in `src/` includes a layer or a library its layer may not use (rules: `architecture/rules.json`).
 - `generate-architecture.py` - writes the architecture diagram (`.excalidraw`) from `src/` and `architecture/rules.json`.
@@ -45,6 +49,16 @@ scripts/check-versions.sh --fix      # align vcpkg.json to the SCM version on mi
 ```
 
 Used by `prepare-release-pr.yml` (see `.github/workflows/README.md`) to keep `vcpkg.json` in sync with the release tag.
+
+### Code quality
+
+```bash
+python3 scripts/quality-report.py --compare docs/quality/reports/2026-12-04   # report + changes since the baseline
+python3 scripts/quality-gate.py                                              # new findings in what this branch changed since origin/dev?
+python3 scripts/debt-log.py                                                  # regenerate docs/quality/DEBT.md
+```
+
+Never builds: needs `build/compile_commands.json` (written when the project is configured), `clang-tidy` and `cppcheck`. How to read and commit reports, and how to log debt: `docs/quality/README.md`. Tests: `python3 -m unittest discover -s scripts/quality/tests -t scripts`
 
 ### Locale consistency
 

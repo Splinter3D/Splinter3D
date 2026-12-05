@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "git": {
+    "commit": "717da84",
+    "branch": "feat/code-quality-baseline",
+    "dirty": false
+  },
+  "tools": {
+    "clang-tidy": "Homebrew LLVM version 23.1.7",
+    "cppcheck": "Cppcheck 2.22.0"
+  },
+  "config_hash": "daae5742a781b48a",
+  "analysed_files": 74,
+  "failed_files": [],
+  "loc": {
+    "total": 13015,
+    "by_layer": {
+      "app": 391,
+      "application": 1896,
+      "core": 309,
+      "geometry": 1149,
+      "platform": 2934,
+      "rendering": 46,
+      "ui": 6290
+    }
+  },
+  "findings": {
+    "total": 495,
+    "per_kloc": 38.03,
+    "by_tool": {
+      "clang-tidy": 437,
+      "cppcheck": 58
+    },
+    "by_severity": {
+      "clang-tidy:warning": 437,
+      "cppcheck:performance": 10,
+      "cppcheck:style": 40,
+      "cppcheck:warning": 8
+    },
+    "by_check": {
+      "clang-tidy:bugprone-signed-bitwise": 47,
+      "clang-tidy:modernize-use-scoped-lock": 47,
+      "clang-tidy:modernize-use-ranges": 44,
+      "clang-tidy:misc-const-correctness": 43,
+      "clang-tidy:cppcoreguidelines-special-member-functions": 28,
+      "clang-tidy:modernize-concat-nested-namespaces": 21,
+      "cppcheck:useStlAlgorithm": 16,
+      "clang-tidy:bugprone-empty-catch": 14,
+      "clang-tidy:performance-unnecessary-value-param": 13,
+      "clang-tidy:readability-implicit-bool-conversion": 12,
+      "cppcheck:shadowFunction": 12,
+      "clang-tidy:readability-function-size": 12,
+      "clang-tidy:readability-redundant-lambda-parameter-list": 11,
+      "clang-tidy:performance-enum-size": 10,
+      "clang-tidy:cppcoreguidelines-avoid-c-arrays": 10,
+      "clang-tidy:bugprone-exception-escape": 9,
+      "clang-tidy:modernize-return-braced-init-list": 8,
+      "cppcheck:passedByValue": 7,
+      "clang-tidy:readability-function-cognitive-complexity": 7,
+      "clang-tidy:cppcoreguidelines-prefer-member-initializer": 7,
+      "clang-tidy:readability-convert-member-functions-to-static": 6,
+      "clang-tidy:readability-named-parameter": 6,
+      "clang-tidy:bugprone-unchecked-optional-access": 6,
+      "clang-tidy:cppcoreguidelines-pro-type-reinterpret-cast": 6,
+      "clang-tidy:readability-qualified-auto": 6,
+      "cppcheck:functionStatic": 5,
+      "clang-tidy:modernize-use-starts-ends-with": 5,
+      "clang-tidy:readability-isolate-declaration": 5,
+      "clang-tidy:readability-redundant-qualified-alias": 4,
+      "clang-tidy:cppcoreguidelines-use-enum-class": 3,
+      "clang-tidy:cppcoreguidelines-avoid-const-or-ref-data-members": 3,
+      "clang-tidy:misc-no-recursion": 3,
+      "cppcheck:noCopyConstructor": 3,
+      "cppcheck:noOperatorEq": 3,
+      "clang-tidy:readability-redundant-member-init": 2,
+      "clang-tidy:performance-inefficient-string-concatenation": 2,
+      "clang-tidy:cppcoreguidelines-macro-usage": 2,
+      "cppcheck:uninitMemberVarNoCtor": 2,
+      "clang-tidy:misc-override-with-different-visibility": 2,
+      "cppcheck:constVariablePointer": 2,
+      "clang-tidy:cppcoreguidelines-pro-type-const-cast": 2,
+      "cppcheck:knownConditionTrueFalse": 2,
+      "cppcheck:returnByReference": 2,
+      "clang-tidy:readability-redundant-access-specifiers": 2,
+      "clang-tidy:performance-avoid-endl": 2,
+      "clang-tidy:modernize-use-auto": 2,
+      "clang-tidy:readability-make-member-function-const": 2,
+      "clang-tidy:modernize-use-integer-sign-comparison": 2,
+      "clang-tidy:performance-move-const-arg": 2,
+      "clang-tidy:performance-inefficient-vector-operation": 2,
+      "cppcheck:constParameterPointer": 2,
+      "clang-tidy:modernize-raw-string-literal": 1,
+      "clang-tidy:modernize-make-shared": 1,
+      "clang-tidy:bugprone-implicit-widening-of-multiplication-result": 1,
+      "clang-tidy:cppcoreguidelines-pro-type-member-init": 1,
+      "clang-tidy:bugprone-unused-return-value": 1,
+      "clang-tidy:performance-no-int-to-ptr": 1,
+      "clang-tidy:readability-avoid-nested-conditional-operator": 1,
+      "cppcheck:uselessCallsSubstr": 1,
+      "clang-tidy:bugprone-reserved-identifier": 1,
+      "clang-tidy:readability-container-contains": 1,
+      "clang-tidy:readability-redundant-nested-if": 1,
+      "cppcheck:constVariableReference": 1,
+      "clang-tidy:cppcoreguidelines-init-variables": 1,
+      "clang-tidy:performance-no-automatic-move": 1,
+      "clang-tidy:performance-unnecessary-copy-initialization": 1,
+      "clang-tidy:bugprone-crtp-constructor-accessibility": 1,
+      "clang-tidy:readability-enum-initial-value": 1,
+      "clang-tidy:bugprone-incorrect-roundings": 1,
+      "clang-tidy:modernize-pass-by-value": 1
+    },
+    "by_category": {
+      "modernize": 132,
+      "bugprone": 81,
+      "readability": 79,
+      "cppcoreguidelines": 63,
+      "misc": 48,
+      "cppcheck style": 40,
+      "performance": 34,
+      "cppcheck performance": 10,
+      "cppcheck warning": 8
+    },
+    "by_layer": {
+      "app": {
+        "count": 16,
+        "per_kloc": 40.92
+      },
+      "application": {
+        "count": 104,
+        "per_kloc": 54.85
+      },
+      "core": {
+        "count": 6,
+        "per_kloc": 19.42
+      },
+      "geometry": {
+        "count": 54,
+        "per_kloc": 47.0
+      },
+      "platform": {
+        "count": 152,
+        "per_kloc": 51.81
+      },
+      "rendering": {
+        "count": 0,
+        "per_kloc": 0.0
+      },
+      "ui": {
+        "count": 163,
+        "per_kloc": 25.91
+      }
+    }
+  },
+  "complex_functions": 12
+}
