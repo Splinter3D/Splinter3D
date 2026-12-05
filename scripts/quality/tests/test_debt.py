@@ -1,6 +1,6 @@
 import unittest
 
-from quality.debt import form_fields, parse_issue, render_debt_log
+from quality.debt import form_fields, parse_issue, render_debt_log, same_except_date
 
 BODY = """### Area
 
@@ -78,6 +78,15 @@ class DebtTest(unittest.TestCase):
         text = render_debt_log([], "2026-12-04")
         self.assertIn("| Open | 0 | 0 |", text)
         self.assertIn("None yet.", text)
+
+    def test_same_except_date_ignores_generated_line(self):
+        items = [parse_issue(issue())]
+        self.assertTrue(same_except_date(render_debt_log(items, "2026-12-04"), render_debt_log(items, "2026-12-05")))
+
+    def test_same_except_date_sees_real_change(self):
+        before = render_debt_log([parse_issue(issue())], "2026-12-04")
+        after = render_debt_log([parse_issue(issue(state="CLOSED", closedAt="2026-12-05T00:00:00Z"))], "2026-12-05")
+        self.assertFalse(same_except_date(before, after))
 
 
 if __name__ == "__main__":

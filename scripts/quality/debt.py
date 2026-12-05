@@ -88,6 +88,16 @@ def _row(item: DebtItem, with_closed: bool) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+def same_except_date(old: str, new: str) -> bool:
+    """True when two rendered logs differ at most in their "Generated on" line, so a run that
+    only moves the date need not rewrite the file."""
+
+    def body(text: str) -> List[str]:
+        return [line for line in text.splitlines() if not line.startswith("Generated on ")]
+
+    return body(old) == body(new)
+
+
 def render_debt_log(items: List[DebtItem], generated: str) -> str:
     impact_order = {impact: index for index, impact in enumerate(IMPACTS)}
     open_items = sorted((i for i in items if i.open), key=lambda i: (impact_order.get(i.impact, 9), i.number))

@@ -1,5 +1,6 @@
 # After a hotfix/* branch is merged into main, opens a PR merging main back into dev so
-# the hotfix isn't lost the next time dev is released.
+# the hotfix isn't lost the next time dev is released. Opens it as the splinter3d-bot
+# GitHub App so the PR's required checks run.
 name: backmerge-main-to-dev
 
 on:
@@ -19,8 +20,19 @@ jobs:
       github.event.pull_request.merged == true &&
       startsWith(github.event.pull_request.head.ref, 'hotfix/')
     runs-on: ubuntu-22.04
+    # BOT_APP_PRIVATE_KEY lives in this environment, which only dev and main can use.
+    environment: bot
 
     steps:
+      - name: Get bot token
+        # Pushes and PRs made with GITHUB_TOKEN start no workflow, so the PR would never get its
+        # required checks. The splinter3d-bot GitHub App token does start them.
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
       - name: Open back-merge pull request
         run: |
           repo="${{ github.repository }}"
@@ -60,6 +72,6 @@ jobs:
         env:
           BASE_BRANCH: dev
           BODY: "Automatic back-merge PR created after merging `${{ github.event.pull_request.head.ref }}` into `main`."
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           HEAD_BRANCH: main
           TITLE: "chore(backmerge): main into dev after ${{ github.event.pull_request.head.ref }}"
