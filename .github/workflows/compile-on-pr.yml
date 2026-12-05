@@ -1,26 +1,33 @@
-# Validates that a release PR into main (from dev or hotfix/*, i.e. one opened by
-# prepare-release-pr.yml) still compiles on every supported OS/arch before it can be merged.
+# Validates that a PR still compiles and passes its tests on every supported OS/arch
+# before it can be merged:
+# - every PR into dev (feature/fix branches, forks included), except the release PR
+#   from release/dev opened by prepare-release-pr.yml;
+# - every release PR into main (from dev or hotfix/*), except hotfix/release-main.
 # Mirrors ci-release.yml's build matrix but skips signing/notarization/artifact upload
 # (build_only) and doesn't push the Docker image it builds. Each OS first builds and runs
 # the unit + integration test suites (--tests; Linux runs the GUI ones under Xvfb), then
 # does the release build that gets packaged, and finally runs the end-to-end tests
 # against the binary inside that package (.github/workflows/scripts/e2e-package.*).
-name: Compile on PR onto main (matrix)
+# The "Build and test" job sums every platform up in one status check, the one the
+# branch rulesets require; it passes when the builds were skipped (release PRs).
+name: Compile on PR (matrix)
 
 on:
   pull_request:
     branches:
+      - dev
       - main
-    paths-ignore:
-      - CHANGELOG.md
-      - vcpkg.json
+
+concurrency:
+  group: compile-on-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   prepare:
-    if: ${{ github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main') }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -29,7 +36,8 @@ jobs:
           fetch-depth: 0
 
   build:
-    if: ${{ github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main') }}
+    name: build ${{ matrix.os_name }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     needs: prepare
     strategy:
       fail-fast: false
@@ -152,7 +160,8 @@ jobs:
       notary_issuer_id: ${{ secrets.NOTARY_ISSUER_ID }}
 
   docker-build:
-    if: ${{ github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main') }}
+    name: docker ${{ matrix.arch_suffix }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     needs: prepare
     strategy:
       fail-fast: false
@@ -186,3 +195,21 @@ jobs:
           provenance: false
           cache-from: type=gha,scope=docker-${{ matrix.arch_suffix }}
           cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch_suffix }}
+
+  result:
+    name: Build and test
+    if: ${{ always() }}
+    needs: [prepare, build, docker-build]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check every platform
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "A build failed or was cancelled"; exit 1 ;;
+            esac
+          done

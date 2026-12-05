@@ -15,6 +15,9 @@ Developer tooling: building the project, formatting code, checking versions/loca
 - `debt-log.py` - writes `docs/quality/DEBT.md` from the GitHub issues labelled `tech-debt`.
 - `quality/` - the parsers, metrics, gate logic and rendering behind these scripts, and their tests.
 - `check-locales.py` - verifies that every JSON file in `assets/locale/` exposes the same keys and `{placeholder}` sets as the reference (first) locale file.
+- `check-architecture.py` - fails when a file in `src/` includes a layer or a library its layer may not use (rules: `architecture/rules.json`).
+- `generate-architecture.py` - writes the architecture diagram (`.excalidraw`) from `src/` and `architecture/rules.json`.
+- `architecture/` - the layer rules (`rules.json`), the include scanner (`scan.py`) and diagram builder (`diagram.py`) behind both scripts, and their tests.
 - `bootstrap-pre-commit.sh` - installs `pre-commit` if missing, registers the `pre-commit`/`pre-push` git hooks, and runs all hooks once against the repo.
 
 ## Usage
@@ -64,6 +67,24 @@ python3 scripts/check-locales.py
 ```
 
 Run from the repository root. Exits non-zero if any `assets/locale/*.json` file has missing/extra keys, a type mismatch, or a placeholder mismatch relative to the first file (alphabetically) in `assets/locale/`.
+
+### Architecture rules
+
+```bash
+python3 scripts/check-architecture.py
+```
+
+Reads every `#include` of `src/**/*.{hpp,cpp,h,inl}` and checks it against `architecture/rules.json`, the source of truth for the layer dependency rules (the layer READMEs and discussion #135 describe them in prose; when they differ, `rules.json` is what is enforced). Each file belongs to its first folder under `src/`; an include starting with a layer name points at that layer (`"ui/x.hpp"` or `<ui/x.hpp>`: `src/` is on the include path), other quoted includes are resolved against the including file's folder. Two libraries are restricted: OpenCASCADE (`<*.hxx>`) to `src/geometry/` and `src/ui/framework/occt/`, wxWidgets (`<wx/...>`) to `src/ui/` and `src/app/`. Prints `file:line: ui/ -> geometry/ (not allowed)` for each violation and exits non-zero if there is any. Runs in pre-commit (`check_architecture`).
+
+A `//`-commented include is ignored, but one inside `#if 0` or `/* */` still counts. Needs only Python 3.9+ (the hook runs the system `python3`). Tests: `python3 -m unittest discover -s scripts/architecture/tests -t .`
+
+### Architecture diagram
+
+```bash
+python3 scripts/generate-architecture.py [--output PATH] [--title TEXT]
+```
+
+Writes the diagram posted in the architecture discussion (#135), by default to `docs/architecture/Architecture_Splinter3D_<branch>_<DD_MM_YYYY>.excalidraw` (gitignored; `/` in the branch name becomes `-`). Open it on excalidraw.com to look at it or export a PNG. Top right, the layer graph: one box per layer and per library in use, one arrow per dependency found in the `#include`s, forbidden ones dashed red. `app/` may include everything, so only its arrows to the next row are drawn; an allowed arrow that would cross a box is listed under the graph instead. Below, the folder tree: top-level folders one level deep, `src/` in full, the files of each folder grouped by name (`shape.cpp` + `shape.hpp` -> `shape`), notes taken from the bullets of the layer READMEs. Green: folder with code, yellow: empty (`.gitkeep` only), red: holds a file that breaks a rule. The default title has the branch and today's date; everything else depends only on the code, so two runs give the same file.
 
 ### Pre-commit hooks
 

@@ -2,6 +2,7 @@
 !*/
 !*.*
 !CODEOWNERS
+!/Doxyfile
 !overlay-ports/**/usage
 
 # Prerequisites
@@ -95,3 +96,6 @@ __pycache__/
 !/assets/stl/manifest.json
 !/assets/stl/binary/model.stl
 !/assets/stl/binary/mangolia_binary.stl
+
+# Generated architecture diagram (scripts/generate-architecture.py)
+docs/architecture/
