@@ -18,6 +18,7 @@
 /.gitattributes @Splinter3D/Admins @Splinter3D/Maintainers
 /.gitignore @Splinter3D/Admins @Splinter3D/Maintainers
 /.pre-commit-config.yaml @Splinter3D/Admins @Splinter3D/Maintainers
+/.clang-tidy @Splinter3D/Admins @Splinter3D/Maintainers
 
 # Telemetry: what is measured and sent must match the privacy notice
 /src/platform/telemetry/ @Splinter3D/Admins @Splinter3D/Maintainers
@@ -34,3 +35,7 @@
 
 # Licence
 /LICENSE.md @Splinter3D/Admins @Splinter3D/Maintainers
+
+# Quality and Perf (Epitech requirements, may only be changed by the main contributors)
+/docs/quality/ @Splinter3D/Admins @Splinter3D/Maintainers
+/docs/perf/ @Splinter3D/Admins @Splinter3D/Maintainers

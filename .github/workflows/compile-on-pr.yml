@@ -1,7 +1,8 @@
 # Validates that a PR still compiles and passes its tests on every supported OS/arch
 # before it can be merged:
 # - every PR into dev (feature/fix branches, forks included), except the release PR
-#   from release/dev opened by prepare-release-pr.yml;
+#   from release/dev opened by prepare-release-pr.yml and the DEBT.md PR from
+#   chore/debt-log opened by debt-log.yml (a Markdown-only change);
 # - every release PR into main (from dev or hotfix/*), except hotfix/release-main.
 # Mirrors ci-release.yml's build matrix but skips signing/notarization/artifact upload
 # (build_only) and doesn't push the Docker image it builds. Each OS first builds and runs
@@ -27,7 +28,7 @@ permissions:
 
 jobs:
   prepare:
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -37,7 +38,7 @@ jobs:
 
   build:
     name: build ${{ matrix.os_name }}
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     needs: prepare
     strategy:
       fail-fast: false
@@ -151,17 +152,10 @@ jobs:
       build_only: true
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
-      apple_dev_id_cert_b64: ${{ secrets.APPLE_DEV_ID_CERT_B64 }}
-      apple_dev_id_cert_pwd: ${{ secrets.APPLE_DEV_ID_CERT_PWD }}
-      apple_team_id: ${{ secrets.APPLE_TEAM_ID }}
-      apple_dev_id_identity: ${{ secrets.APPLE_DEV_ID_IDENTITY }}
-      notary_key_b64: ${{ secrets.NOTARY_KEY_B64 }}
-      notary_key_id: ${{ secrets.NOTARY_KEY_ID }}
-      notary_issuer_id: ${{ secrets.NOTARY_ISSUER_ID }}
 
   docker-build:
     name: docker ${{ matrix.arch_suffix }}
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
     needs: prepare
     strategy:
       fail-fast: false
