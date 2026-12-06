@@ -1,6 +1,9 @@
 # Shared build/package/sign/notarize/upload logic, parametrized per OS by the caller
 # (ci-release.yml and compile-on-pr.yml) via install/build/verify command strings run
 # through the matching shell. Not triggered directly - only invoked with `uses:`.
+# The Apple signing and notarization secrets are environment secrets of `dev` and
+# `production`: the job only sees them when the caller passes `environment` (ci-release.yml).
+# PR builds (compile-on-pr.yml) pass none, so they never get the certificate.
 name: Build package (reusable)
 
 on:
@@ -52,37 +55,30 @@ on:
         required: false
         type: boolean
         default: false
+      environment:
+        description: "GitHub Environment holding the Apple secrets (dev or production); empty for PR builds"
+        required: false
+        type: string
+        default: ''
     secrets:
       token:
         required: true
-      apple_dev_id_cert_b64:
-        required: false
-      apple_dev_id_cert_pwd:
-        required: false
-      apple_team_id:
-        required: false
-      apple_dev_id_identity:
-        required: false
-      notary_key_b64:
-        required: false
-      notary_key_id:
-        required: false
-      notary_issuer_id:
-        required: false
 
 jobs:
   build:
     runs-on: ${{ inputs.runs_on }}
+    # A caller cannot pass environment secrets: the job reads them by joining the environment.
+    environment: ${{ inputs.environment }}
     env:
       GITHUB_TOKEN: ${{ secrets.token }}
       WORKSPACE: ${{ github.workspace }}
-      APPLE_TEAM_ID: ${{ secrets.apple_team_id }}
-      APPLE_DEV_ID_CERT_B64: ${{ secrets.apple_dev_id_cert_b64 }}
-      APPLE_DEV_ID_CERT_PWD: ${{ secrets.apple_dev_id_cert_pwd }}
-      APPLE_DEV_ID_IDENTITY: ${{ secrets.apple_dev_id_identity }}
-      NOTARY_KEY_B64: ${{ secrets.notary_key_b64 }}
-      NOTARY_KEY_ID: ${{ secrets.notary_key_id }}
-      NOTARY_ISSUER_ID: ${{ secrets.notary_issuer_id }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_DEV_ID_CERT_B64: ${{ secrets.APPLE_DEV_ID_CERT_B64 }}
+      APPLE_DEV_ID_CERT_PWD: ${{ secrets.APPLE_DEV_ID_CERT_PWD }}
+      APPLE_DEV_ID_IDENTITY: ${{ secrets.APPLE_DEV_ID_IDENTITY }}
+      NOTARY_KEY_B64: ${{ secrets.NOTARY_KEY_B64 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
     defaults:
       run:
         shell: ${{ inputs.shell }}
@@ -95,8 +91,22 @@ jobs:
           submodules: ${{ inputs.submodules }}
           ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.tag }}
 
+      - name: Require signing secrets for releases (macOS)
+        # The signing and notarization steps below skip themselves when a secret is empty; for a
+        # release that would publish an unsigned DMG without any error, so fail instead.
+        if: runner.os == 'macOS' && !inputs.build_only
+        run: |
+          missing=""
+          for name in APPLE_DEV_ID_CERT_B64 APPLE_DEV_ID_CERT_PWD NOTARY_KEY_B64 NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            [[ -n "${!name:-}" ]] || missing="$missing $name"
+          done
+          if [[ -n "$missing" ]]; then
+            echo "Missing in environment '${{ inputs.environment }}':$missing" >&2
+            exit 1
+          fi
+
       - name: Import signing certificate (macOS)
-        if: runner.os == 'macOS' && env.APPLE_DEV_ID_CERT_B64 != ''
+        if: runner.os == 'macOS' && env.APPLE_DEV_ID_CERT_B64 != '' && !inputs.build_only
         run: |
           echo "$APPLE_DEV_ID_CERT_B64" | base64 --decode > /tmp/dev_id_app.p12
           security create-keychain -p temp /tmp/build.keychain

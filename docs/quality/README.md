@@ -60,6 +60,6 @@ Technical debt is anything in the code that works but costs us: bugs waiting to 
 
 1. **Log it** as a GitHub issue with the [*Tech debt* template](https://github.com/Splinter3D/Splinter3D/issues/new?template=tech_debt.md): area, impact (High / Medium / Low), estimate (S / M / L), origin (a report and check, a review, a measurement...), description and proposed fix. The template adds the `tech-debt` label.
 2. **Pay it back** in a PR that closes the issue (`Closes #123`).
-3. **Regenerate the log** with `python3 scripts/debt-log.py` (needs the GitHub CLI, logged in) and commit `DEBT.md`, typically together with a new report.
+3. **The log updates itself**: when a `tech-debt` issue is labelled, edited, closed or reopened (and every Monday), `.github/workflows/debt-log.yml` regenerates `DEBT.md` and opens or updates the PR `chore(docs): update DEBT.md` from `chore/debt-log` into `dev`; review and merge it. To regenerate by hand: `python3 scripts/debt-log.py` (needs the GitHub CLI, logged in), or run the workflow from the Actions tab.
 
 Not every finding is debt: a report lists hundreds of small findings, while the debt log holds the items worth planning, often grouping many findings of one check.

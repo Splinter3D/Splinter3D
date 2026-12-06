@@ -43,6 +43,7 @@ Like every pull request, changes there are reviewed by a maintainer (see also [`
 
 - The telemetry server and dashboards (Telemetry-Backend repository).
 - Releases, tags and version numbers: maintainers publish them from CI.
+- Contents of `docs/quality/` and `docs/perf/`: they are Epitech requirements and may only be changed by the main contributors.
 
 ## Making a change
 

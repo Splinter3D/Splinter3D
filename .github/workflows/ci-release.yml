@@ -214,15 +214,9 @@ jobs:
       package_glob: ${{ matrix.package_glob }}
       sha_glob: ${{ matrix.sha_glob }}
       artifact_name: ${{ matrix.artifact_name }}
+      environment: ${{ needs.prepare.outputs.environment_name }}
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
-      apple_dev_id_cert_b64: ${{ secrets.APPLE_DEV_ID_CERT_B64 }}
-      apple_dev_id_cert_pwd: ${{ secrets.APPLE_DEV_ID_CERT_PWD }}
-      apple_team_id: ${{ secrets.APPLE_TEAM_ID }}
-      apple_dev_id_identity: ${{ secrets.APPLE_DEV_ID_IDENTITY }}
-      notary_key_b64: ${{ secrets.NOTARY_KEY_B64 }}
-      notary_key_id: ${{ secrets.NOTARY_KEY_ID }}
-      notary_issuer_id: ${{ secrets.NOTARY_ISSUER_ID }}
 
   docker-build:
     needs: prepare
