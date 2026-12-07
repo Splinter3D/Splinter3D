@@ -4,6 +4,8 @@
 Needs the GitHub CLI (gh), logged in. Usage:
     python3 scripts/debt-log.py                 # write docs/quality/DEBT.md
     python3 scripts/debt-log.py --output -      # print it instead
+
+The file is left untouched when only its "Generated on" date would change.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from quality.debt import LABEL, parse_issue, render_debt_log  # noqa: E402
+from quality.debt import LABEL, parse_issue, render_debt_log, same_except_date  # noqa: E402
 
 FIELDS = "number,title,url,state,createdAt,closedAt,body"
 
@@ -48,6 +50,9 @@ def main() -> int:
         sys.stdout.write(text)
     else:
         output = Path(args.output)
+        if output.is_file() and same_except_date(output.read_text(encoding="utf-8"), text):
+            print(f"{output} is up to date ({len(items)} debt items), left as is", file=sys.stderr)
+            return 0
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text, encoding="utf-8")
         print(f"{len(items)} debt items -> {output}", file=sys.stderr)

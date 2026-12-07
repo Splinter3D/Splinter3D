@@ -1,3 +1,18 @@
+## v0.3.0-rc.5 (2026-12-05)
+
+### Feat
+
+- architecture check scripts
+- check code quality on pre-commit and pr on dev/main
+- check code quality on pre-commit and pr on dev/main
+- introduce code quality checking and scripts
+
+### Fix
+
+- quality gate script false positive
+- quality gate script false positive
+- fix easy static analysis debt
+
 ## v0.3.0-rc.4 (2026-12-04)
 
 ### Feat
