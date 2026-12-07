@@ -7,6 +7,7 @@
 #include <array>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 
@@ -48,6 +49,20 @@ namespace application::workflow
             return {value[0].get<double>(), value[1].get<double>(), value[2].get<double>()};
         }
 
+        // Ids of the models a "transform" or "convert" step targets.
+        std::vector<service::ModelId> targets(const service::SceneService& scene, int index)
+        {
+            const bool all = index == service::SceneService::kAllModels;
+            if (scene.empty() || (!all && (index < 0 || static_cast<std::size_t>(index) >= scene.size())))
+                throw StepError("no such target (" + std::to_string(scene.size()) + " model(s) loaded)");
+            return all ? scene.ids() : std::vector<service::ModelId>{scene.models()[static_cast<std::size_t>(index)].id};
+        }
+
+        std::string targetName(int index)
+        {
+            return index == service::SceneService::kAllModels ? std::string("all") : std::to_string(index);
+        }
+
         int target(const json& args)
         {
             if (!args.contains("target"))
@@ -81,7 +96,7 @@ namespace application::workflow
     {
         const std::ifstream file(scriptPath);
         if (!file)
-            return {false, 0, "cannot read script " + geometry::occt::toUtf8(scriptPath)};
+            return {false, 0, "cannot read script " + geometry::occt::toUtf8(scriptPath), {}};
 
         std::ostringstream content;
         content << file.rdbuf();
@@ -124,51 +139,58 @@ namespace application::workflow
             const std::string& action = entry.key();
             const json&        args   = entry.value();
 
+            std::optional<platform::benchmark::Report> report;
             try
             {
-                if (action == "open")
-                {
-                    const auto path = resolve(args, baseDir);
-                    _run(tasks::importTask(_scene, _editor, path));
-                    const std::size_t index = _scene.size() - 1;
-                    _log << "[batch] " << prefix << ": open " << geometry::occt::toUtf8(path) << " -> model " << index << " '"
-                         << _scene.models()[index].name << "' in "
-                         << platform::benchmark::formatMilliseconds(_scene.models()[index].loadDuration) << "\n";
-                }
-                else if (action == "transform")
-                {
-                    if (!args.is_object())
-                        throw StepError("expected an object");
-                    const auto                      move   = vector3(args, "move");
-                    const auto                      rotate = vector3(args, "rotate");
-                    const int                       index  = target(args);
-                    const geometry::occt::Transform transform{move[0], move[1], move[2], rotate[0], rotate[1], rotate[2]};
-                    const bool                      all = index == service::SceneService::kAllModels;
-                    if (_scene.empty() || (!all && (index < 0 || static_cast<std::size_t>(index) >= _scene.size())))
-                        throw StepError("no such target (" + std::to_string(_scene.size()) + " model(s) loaded)");
-                    for (const auto id : all ? _scene.ids() : std::vector<service::ModelId>{_scene.models()[static_cast<std::size_t>(index)].id})
-                        _run(tasks::moveTask(_scene, _editor, id, transform));
-                    _log << "[batch] " << prefix << ": transform "
-                         << (index == service::SceneService::kAllModels ? std::string("all") : std::to_string(index))
-                         << "\n";
-                }
-                else if (action == "export")
-                {
-                    const auto path = resolve(args, baseDir);
-                    if (_scene.empty())
-                        throw StepError("could not export to " + geometry::occt::toUtf8(path) + " (no model loaded)");
-                    _run(tasks::exportTask(_scene, path));
-                    _log << "[batch] " << prefix << ": export " << geometry::occt::toUtf8(path) << "\n";
-                }
-                else if (action == "clear")
-                {
-                    _run(tasks::clearTask(_scene, _editor));
-                    _log << "[batch] " << prefix << ": clear\n";
-                }
-                else
-                {
-                    throw StepError("unknown action \"" + action + "\"");
-                }
+                platform::benchmark::measure(&report, platform::benchmark::Metrics::NOFPS, [&] {
+                    if (action == "open")
+                    {
+                        const auto path = resolve(args, baseDir);
+                        _run(tasks::importTask(_scene, _editor, path));
+                        const std::size_t index = _scene.size() - 1;
+                        _log << "[batch] " << prefix << ": open " << geometry::occt::toUtf8(path) << " -> model " << index << " '"
+                             << _scene.models()[index].name << "' in "
+                             << platform::benchmark::formatMilliseconds(_scene.models()[index].loadDuration) << "\n";
+                    }
+                    else if (action == "transform")
+                    {
+                        if (!args.is_object())
+                            throw StepError("expected an object");
+                        const auto                      move   = vector3(args, "move");
+                        const auto                      rotate = vector3(args, "rotate");
+                        const int                       index  = target(args);
+                        const geometry::occt::Transform transform{move[0], move[1], move[2], rotate[0], rotate[1], rotate[2]};
+                        for (const auto id : targets(_scene, index))
+                            _run(tasks::moveTask(_scene, _editor, id, transform));
+                        _log << "[batch] " << prefix << ": transform " << targetName(index) << "\n";
+                    }
+                    else if (action == "convert")
+                    {
+                        if (!args.is_object())
+                            throw StepError("expected an object");
+                        const int index = target(args);
+                        for (const auto id : targets(_scene, index))
+                            _run(tasks::convertTask(_scene, _editor, id));
+                        _log << "[batch] " << prefix << ": convert " << targetName(index) << "\n";
+                    }
+                    else if (action == "export")
+                    {
+                        const auto path = resolve(args, baseDir);
+                        if (_scene.empty())
+                            throw StepError("could not export to " + geometry::occt::toUtf8(path) + " (no model loaded)");
+                        _run(tasks::exportTask(_scene, path));
+                        _log << "[batch] " << prefix << ": export " << geometry::occt::toUtf8(path) << "\n";
+                    }
+                    else if (action == "clear")
+                    {
+                        _run(tasks::clearTask(_scene, _editor));
+                        _log << "[batch] " << prefix << ": clear\n";
+                    }
+                    else
+                    {
+                        throw StepError("unknown action \"" + action + "\"");
+                    }
+                });
             }
             catch (const std::exception& error)
             {
@@ -176,9 +198,40 @@ namespace application::workflow
                 return result;
             }
             ++result.stepsRun;
+            result.steps.push_back({i + 1, action, report.value_or(platform::benchmark::Report{})});
         }
 
         result.ok = true;
         return result;
+    }
+
+    std::string BatchRunner::reportJson(const Result& result)
+    {
+        json steps = json::array();
+        for (const auto& step : result.steps)
+        {
+            const auto& measured = step.report;
+            json        entry    = {{"index", step.index}, {"action", step.action}};
+            if (measured.time)
+                entry["time_ms"] = measured.time->count();
+            if (measured.cpuTime)
+                entry["cpu_ms"] = measured.cpuTime->count();
+            if (measured.cpuCores)
+                entry["cpu_cores"] = *measured.cpuCores;
+            if (measured.ramBytes)
+                entry["ram_bytes"] = *measured.ramBytes;
+            if (measured.pageFaults)
+                entry["page_faults"] = *measured.pageFaults;
+            if (measured.voluntaryContextSwitches)
+                entry["voluntary_context_switches"] = *measured.voluntaryContextSwitches;
+            if (measured.involuntaryContextSwitches)
+                entry["involuntary_context_switches"] = *measured.involuntaryContextSwitches;
+            steps.push_back(std::move(entry));
+        }
+
+        json report = {{"format", kReportFormat}, {"ok", result.ok}, {"steps", std::move(steps)}};
+        if (!result.ok)
+            report["error"] = result.error;
+        return report.dump(2);
     }
 } // namespace application::workflow

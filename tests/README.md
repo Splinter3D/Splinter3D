@@ -96,7 +96,7 @@ tests/
 The end-to-end tests drive the application through its non-interactive mode, which needs no display:
 
 ```bash
-splinter3D --batch script.json
+splinter3D --batch script.json [--report report.json]
 ```
 
 ```json
@@ -110,9 +110,10 @@ splinter3D --batch script.json
 }
 ```
 
-- `open` imports an STL file (File > Open); `transform` sets a model's absolute placement like the toolbar fields (`target`: model index or `"all"`, the default; `move` in mm, `rotate` in degrees, omitted vectors are `[0, 0, 0]`); `export` writes every model, each at its transform, to one STL file (File > Export); `clear` removes every model (File > New).
+- `open` imports an STL file (File > Open); `transform` sets a model's absolute placement like the toolbar fields (`target`: model index or `"all"`, the default; `move` in mm, `rotate` in degrees, omitted vectors are `[0, 0, 0]`); `convert` builds the B-Rep of models (`target` as for `transform`); `export` writes every model, each at its transform, to one STL file (File > Export); `clear` removes every model (File > New).
 - Relative paths are resolved against the script's folder; paths are UTF-8.
 - Steps run in order and stop at the first failure. One line per step goes to stdout (an `open` line ends with the import time, e.g. `in 1.54 ms`), errors to stderr.
+- `--report` writes the measurements of every completed step as JSON (`time_ms`, `cpu_ms`, `cpu_cores`, `ram_bytes`, ...), also when a step fails. The performance CI runs the scenarios in [`benchmarks/`](../benchmarks/README.md) this way.
 - Exit codes: `0` success, `1` a step failed, `2` bad command line or unreadable/invalid script.
 
 Implemented by `application::workflow::BatchRunner` (`src/application/workflow/`) and `app/cli/batch_mode.cpp`, which `main()` calls before wxWidgets starts.

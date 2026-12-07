@@ -3,8 +3,9 @@
 # - every PR into dev (feature/fix branches, forks included), except the release PR
 #   from release/dev opened by prepare-release-pr.yml;
 # - every release PR into main (from dev or hotfix/*), except hotfix/release-main.
-# Mirrors ci-release.yml's build matrix but skips signing/notarization/artifact upload
-# (build_only) and doesn't push the Docker image it builds. Each OS first builds and runs
+# Mirrors ci-release.yml's build matrix but skips signing/notarization and artifact upload
+# (build_only; only the linux-x64 package is uploaded, for the performance CI) and
+# doesn't push the Docker image it builds. Each OS first builds and runs
 # the unit + integration test suites (--tests; Linux runs the GUI ones under Xvfb), then
 # does the release build that gets packaged, and finally runs the end-to-end tests
 # against the binary inside that package (.github/workflows/scripts/e2e-package.*).
@@ -52,6 +53,10 @@ jobs:
               ./scripts/build.sh --ci --releasemode --tests
               ./scripts/build.sh --ci --releasemode --release
               bash ./.github/workflows/scripts/Linux/package-linux.sh
+            # Uploaded for the performance CI (perf job below).
+            package_glob: output/splinter3D-*-linux-x64.tar.xz
+            sha_glob: output/splinter3D-*-linux-x64.tar.xz.sha256
+            artifact_name: perf-linux-x64
             verify_command: |
               package=$(ls output/splinter3D-*-linux-x64.tar.xz 2>/dev/null | head -1)
               if [ -z "$package" ]; then
@@ -148,6 +153,9 @@ jobs:
       install_command: ${{ matrix.install_command }}
       build_command: ${{ matrix.build_command }}
       verify_command: ${{ matrix.verify_command }}
+      package_glob: ${{ matrix.package_glob }}
+      sha_glob: ${{ matrix.sha_glob }}
+      artifact_name: ${{ matrix.artifact_name }}
       build_only: true
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
@@ -195,6 +203,21 @@ jobs:
           provenance: false
           cache-from: type=gha,scope=docker-${{ matrix.arch_suffix }}
           cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch_suffix }}
+
+  # Hands the linux-x64 package to the performance CI. The "perf" environment requires a
+  # maintainer's approval (PR code runs on our benchmark hardware); once approved, GitHub
+  # records a deployment, and its deployment_status event is what the CI server acts on.
+  # The CI server reports back through its own check run.
+  perf:
+    name: Performance (request)
+    needs: build
+    runs-on: ubuntu-22.04
+    environment: perf
+    steps:
+      - name: Request a benchmark run
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: echo "Benchmarks of $HEAD_SHA requested from the performance CI."
 
   result:
     name: Build and test

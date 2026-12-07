@@ -1,0 +1,55 @@
+# Builds the linux-x64 package of every commit pushed to dev, which the performance CI
+# keeps as the reference PRs are compared against. Like compile-on-pr.yml's perf job, the
+# "perf-reference" environment (no reviewers, deployments restricted to dev) records a
+# deployment once the build succeeded; the CI server acts on its deployment_status event,
+# downloads the perf-linux-x64 artifact, and runs the benchmarks on it.
+name: Performance reference
+
+on:
+  push:
+    branches:
+      - dev
+
+concurrency:
+  group: perf-reference
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      tag: ${{ github.sha }}
+      runs_on: ubuntu-22.04
+      shell: bash
+      submodules: true
+      install_command: ./.github/workflows/scripts/Linux/install.sh "$WORKSPACE"
+      build_command: |
+        ./scripts/build.sh --ci --releasemode --release
+        bash ./.github/workflows/scripts/Linux/package-linux.sh
+      verify_command: |
+        package=$(ls output/splinter3D-*-linux-x64.tar.xz 2>/dev/null | head -1)
+        if [ -z "$package" ]; then
+          echo "ERROR: No Linux package found"
+          exit 1
+        fi
+        ls -lh "$package" "$package".sha256
+      package_glob: output/splinter3D-*-linux-x64.tar.xz
+      sha_glob: output/splinter3D-*-linux-x64.tar.xz.sha256
+      artifact_name: perf-linux-x64
+      build_only: true
+    secrets:
+      token: ${{ secrets.GITHUB_TOKEN }}
+
+  perf:
+    name: Performance reference (request)
+    needs: build
+    runs-on: ubuntu-22.04
+    environment: perf-reference
+    steps:
+      - name: Request a reference run
+        env:
+          SHA: ${{ github.sha }}
+        run: echo "Reference benchmarks of $SHA requested from the performance CI."

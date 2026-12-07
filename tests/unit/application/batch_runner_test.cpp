@@ -6,6 +6,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <filesystem>
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <string>
 
@@ -142,4 +143,70 @@ TEST_CASE_METHOD(BatchFixture, "BatchRunner: runFile resolves paths against the 
     CHECK(scene.names() == std::vector<std::string>{"model.stl"});
 
     CHECK_THAT(runner.runFile(tmp.path() / "missing.json").error, StartsWith("cannot read script"));
+}
+
+TEST_CASE_METHOD(BatchFixture, "BatchRunner: convert builds the B-Rep of one model or all", "[application][batch]")
+{
+    const auto result = run(R"({"steps": [
+        {"open": "ascii/cube.stl"},
+        {"open": "ascii/cube.stl"},
+        {"convert": {"target": 1}}
+    ]})");
+
+    REQUIRE(result.ok);
+    CHECK(scene.brep(scene.models()[0].id) == nullptr);
+    CHECK(scene.brep(scene.models()[1].id) != nullptr);
+    CHECK_THAT(log.str(), ContainsSubstring("step 3/3: convert 1"));
+
+    REQUIRE(run(R"({"steps": [{"convert": {}}]})").ok);
+    CHECK(scene.brep(scene.models()[0].id) != nullptr);
+
+    CHECK_THAT(run(R"({"steps": [{"convert": {"target": 5}}]})").error, ContainsSubstring("no such target"));
+    CHECK_THAT(run(R"({"steps": [{"convert": true}]})").error, ContainsSubstring("expected an object"));
+}
+
+TEST_CASE_METHOD(BatchFixture, "BatchRunner: measures every completed step", "[application][batch]")
+{
+    const auto result = run(R"({"steps": [
+        {"open": "ascii/cube.stl"},
+        {"convert": {}},
+        {"open": "missing.stl"}
+    ]})");
+
+    CHECK_FALSE(result.ok);
+    REQUIRE(result.steps.size() == 2); // the failing step is not reported
+    CHECK(result.steps[0].index == 1);
+    CHECK(result.steps[0].action == "open");
+    CHECK(result.steps[1].index == 2);
+    CHECK(result.steps[1].action == "convert");
+    for (const auto& step : result.steps)
+    {
+        REQUIRE(step.report.time.has_value());
+        CHECK(step.report.time->count() >= 0.0);
+        CHECK(step.report.cpuTime.has_value());
+    }
+}
+
+TEST_CASE_METHOD(BatchFixture, "BatchRunner: the report is versioned JSON", "[application][batch]")
+{
+    const auto result = run(R"({"steps": [{"open": "ascii/cube.stl"}, {"clear": true}]})");
+    REQUIRE(result.ok);
+
+    const auto report = nlohmann::json::parse(BatchRunner::reportJson(result));
+
+    CHECK(report.at("format") == 1);
+    CHECK(report.at("ok") == true);
+    CHECK_FALSE(report.contains("error"));
+    REQUIRE(report.at("steps").size() == 2);
+    const auto& open = report.at("steps")[0];
+    CHECK(open.at("index") == 1);
+    CHECK(open.at("action") == "open");
+    CHECK(open.at("time_ms").get<double>() >= 0.0);
+    CHECK(open.contains("cpu_ms"));
+    CHECK(report.at("steps")[1].at("action") == "clear");
+
+    const auto failed = nlohmann::json::parse(BatchRunner::reportJson(run(R"({"steps": [{"open": "missing.stl"}]})")));
+    CHECK(failed.at("ok") == false);
+    CHECK_THAT(failed.at("error").get<std::string>(), StartsWith("step 1/1 (open): "));
+    CHECK(failed.at("steps").empty());
 }

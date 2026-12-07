@@ -99,3 +99,6 @@ __pycache__/
 
 # Generated architecture diagram (scripts/generate-architecture.py)
 docs/architecture/
+
+# Benchmark exports
+/benchmarks/*.out.stl
