@@ -100,6 +100,13 @@ if [[ -d "${PROJECT_ROOT}/assets" ]]; then
     rm -rf "${STAGING_DIR:?}/assets/stl/large"
 fi
 
+# Copy benchmark scenarios (run by the performance CI from the package)
+if [[ -d "${PROJECT_ROOT}/benchmarks" ]]; then
+    msg "Copying benchmarks..."
+    mkdir -p "$STAGING_DIR/benchmarks"
+    cp "${PROJECT_ROOT}"/benchmarks/*.json "$STAGING_DIR/benchmarks/"
+fi
+
 # Copy documentation
 for file in README.md LICENSE.md LICENSE; do
     [[ -f "${PROJECT_ROOT}/$file" ]] && cp "${PROJECT_ROOT}/$file" "$STAGING_DIR/$file"

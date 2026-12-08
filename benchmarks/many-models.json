@@ -1,0 +1,169 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "transform": {
+        "move": [
+          5,
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "export": "many-models.out.stl"
+    },
+    {
+      "clear": true
+    }
+  ]
+}

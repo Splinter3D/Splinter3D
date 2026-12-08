@@ -184,7 +184,9 @@ jobs:
           hdiutil detach "$MNT" -quiet
 
       - name: Upload artifacts
-        if: inputs.package_glob != '' && inputs.sha_glob != '' && inputs.artifact_name != '' && !inputs.build_only
+        # build_only skips signing and notarization, not the upload: a build_only caller that sets
+        # artifact_name (compile-on-pr's linux-x64 package, for the performance CI) still gets its artifact.
+        if: inputs.package_glob != '' && inputs.sha_glob != '' && inputs.artifact_name != ''
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.artifact_name }}

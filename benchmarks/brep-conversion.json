@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/binary/model.stl"
+    },
+    {
+      "open": "../assets/stl/binary/model.stl"
+    },
+    {
+      "open": "../assets/stl/binary/model.stl"
+    },
+    {
+      "open": "../assets/stl/binary/model.stl"
+    },
+    {
+      "convert": {}
+    }
+  ]
+}

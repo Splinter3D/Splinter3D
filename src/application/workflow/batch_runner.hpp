@@ -4,12 +4,14 @@
 #include "application/tasks/scene_editor.hpp"
 #include "application/tasks/task.hpp"
 #include "application/tasks/task_manager.hpp"
+#include "platform/benchmark/benchmark.hpp"
 
 #include <cstddef>
 #include <filesystem>
 #include <ostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace application::workflow
 {
@@ -35,20 +37,49 @@ namespace application::workflow
      * - "transform": sets a model's absolute placement, like the toolbar fields.
      *   "target" is a model index or "all" (default); "move" is in millimeters,
      *   "rotate" in degrees; omitted vectors are [0, 0, 0].
+     * - "convert": builds the B-Rep of a model, like an operation that needs
+     *   it would. Arguments: an object whose optional "target" is a model
+     *   index or "all" (default), e.g. { "convert": { "target": 0 } }.
      * - "export": writes the scene to an STL file (like File > Export).
      * - "clear": removes every model (like File > New).
      *
      * Relative paths are resolved against the script's directory.
+     *
+     * Every step is measured (platform::benchmark::measure()), and
+     * reportJson() turns the measurements into the machine-readable report
+     * `splinter3D --batch script.json --report out.json` writes, which the
+     * performance CI compares between builds.
      */
     class BatchRunner
     {
       public:
+        /** @brief What one completed step cost. */
+        struct StepReport
+        {
+            std::size_t                 index = 0; ///< 1-based position of the step in the script.
+            std::string                 action;    ///< "open", "transform", "convert", "export" or "clear".
+            platform::benchmark::Report report;
+        };
+
         struct Result
         {
-            bool        ok       = false;
-            std::size_t stepsRun = 0; ///< Steps that completed successfully.
-            std::string error;        ///< Why the run stopped, when !ok.
+            bool                    ok       = false;
+            std::size_t             stepsRun = 0; ///< Steps that completed successfully.
+            std::string             error;        ///< Why the run stopped, when !ok.
+            std::vector<StepReport> steps;        ///< One per completed step, in order.
         };
+
+        /// Version of the reportJson() format; bump it on any incompatible change.
+        static constexpr int kReportFormat = 1;
+
+        /**
+         * @brief The run as JSON: {"format", "ok", "error" (when !ok), "steps":
+         * [{"index", "action", "time_ms", "cpu_ms", "cpu_cores", "ram_bytes",
+         * "page_faults", "voluntary_context_switches",
+         * "involuntary_context_switches"}]}. A measurement that was not
+         * available on this platform is left out.
+         */
+        [[nodiscard]] static std::string reportJson(const Result& result);
 
         /**
          * @param scene Scene the steps operate on.

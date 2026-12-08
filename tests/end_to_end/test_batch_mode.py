@@ -1,6 +1,7 @@
 """End-to-end: drives the real splinter3D binary through `--batch` scripts and checks
 its exit code, its output, and the STL files it writes."""
 
+import json
 import os
 import shutil
 import unittest
@@ -149,6 +150,43 @@ class Failures(BatchTestCase):
 
         self.assertEqual(run.returncode, 2)
         self.assertIn("usage", run.stderr)
+
+
+class Report(BatchTestCase):
+    """`--report out.json`: the measurements the performance CI compares between builds."""
+
+    def run_with_report(self, steps: list[dict]):
+        script = self.tmp / "script.json"
+        script.write_text(json.dumps({"steps": steps}), encoding="utf-8")
+        report = self.tmp / "report.json"
+        run = run_app("--batch", str(script), "--report", str(report))
+        return run, report
+
+    def test_every_step_is_measured(self):
+        run, report = self.run_with_report([{"open": CUBE_ASCII}, {"convert": {}}, {"export": "out.stl"}])
+
+        self.assertBatchOk(run)
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(data["format"], 1)
+        self.assertTrue(data["ok"])
+        self.assertEqual([step["action"] for step in data["steps"]], ["open", "convert", "export"])
+        for step in data["steps"]:
+            self.assertGreaterEqual(step["time_ms"], 0.0)
+
+    def test_a_failed_run_still_writes_its_report(self):
+        run, report = self.run_with_report([{"open": CUBE_ASCII}, {"open": "missing.stl"}])
+
+        self.assertEqual(run.returncode, 1)
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertFalse(data["ok"])
+        self.assertTrue(data["error"].startswith("step 2/2 (open): "))
+        self.assertEqual(len(data["steps"]), 1)
+
+    def test_report_needs_a_path(self):
+        script = self.tmp / "script.json"
+        script.write_text(json.dumps({"steps": []}), encoding="utf-8")
+
+        self.assertEqual(run_app("--batch", str(script), "--report").returncode, 2)
 
 
 class Headless(BatchTestCase):
