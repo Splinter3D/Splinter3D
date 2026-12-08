@@ -215,8 +215,10 @@ jobs:
       sha_glob: ${{ matrix.sha_glob }}
       artifact_name: ${{ matrix.artifact_name }}
       environment: ${{ needs.prepare.outputs.environment_name }}
-    secrets:
-      token: ${{ secrets.GITHUB_TOKEN }}
+    # The Apple secrets live in the dev and production environments. A called workflow only
+    # sees the secrets its caller hands over, even in a job that joins the environment, so
+    # they must be inherited: naming only `token` left them empty.
+    secrets: inherit
 
   docker-build:
     needs: prepare
