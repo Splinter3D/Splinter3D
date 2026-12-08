@@ -11,7 +11,7 @@ namespace platform::networking
     {
         bool        ok     = false; // a 2xx response
         long        status = 0;     // HTTP status, 0 when no response came
-        std::string error;          // why it failed (transport error or "HTTP <status>"); empty when ok
+        std::string error;          // why it failed (transport error or "HTTP <status>"); empty when ok, or out of memory
     };
 
     /**

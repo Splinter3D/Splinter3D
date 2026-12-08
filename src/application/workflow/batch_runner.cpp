@@ -20,13 +20,13 @@ namespace application::workflow
 {
     namespace
     {
-        using json = nlohmann::json;
+        using nlohmann::json;
 
         // JSON text is UTF-8, but std::filesystem::path(std::string) assumes the
         // native narrow encoding (the ANSI code page on Windows).
         std::filesystem::path pathFromUtf8(const std::string& utf8)
         {
-            return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
+            return {std::u8string(utf8.begin(), utf8.end())};
         }
 
         // A step failed for a reason worth reporting as-is (bad arguments, I/O...).
@@ -109,7 +109,7 @@ namespace application::workflow
                 return service::SceneService::kAllModels;
             if (value.is_number_integer() && value.get<long long>() >= 0)
                 return static_cast<int>(value.get<long long>());
-            throw StepError("\"target\" must be a model index or \"all\"");
+            throw StepError(R"("target" must be a model index or "all")");
         }
     } // namespace
 
@@ -184,7 +184,8 @@ namespace application::workflow
             }
             catch (const std::exception& error)
             {
-                result.error = prefix + " (" + action + "): " + error.what();
+                result.error = prefix;
+                result.error.append(" (").append(action).append("): ").append(error.what());
                 return result;
             }
             ++result.stepsRun;

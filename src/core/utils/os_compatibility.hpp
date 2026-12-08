@@ -9,9 +9,9 @@
 
 // Platform detection
 #if !defined(_WIN32) && !defined(_WIN64)
-#define SPLINTER3D_POSIX 1
+#define SPLINTER3D_POSIX
 #else
-#define SPLINTER3D_WINDOWS 1
+#define SPLINTER3D_WINDOWS
 #endif
 
 #include <atomic>
@@ -95,11 +95,11 @@ namespace core::utils
     inline void disableCtrlCEcho()
     {
         static struct termios origTerm;
-        if (!isatty(STDIN_FILENO))
+        if (isatty(STDIN_FILENO) == 0)
             return;
         if (tcgetattr(STDIN_FILENO, &origTerm) == 0)
         {
-            atexit([]() { tcsetattr(STDIN_FILENO, TCSANOW, &origTerm); });
+            atexit([] { tcsetattr(STDIN_FILENO, TCSANOW, &origTerm); });
             struct termios newTerm = origTerm;
 #ifdef ECHOCTL
             newTerm.c_lflag &= ~static_cast<tcflag_t>(ECHOCTL);

@@ -44,6 +44,13 @@ namespace ui::panels
         void build();
         /** @brief Adds setting's controls to sizer; keys is the key bind grid being filled, if any. */
         void addSetting(const platform::settings::Setting& setting, wxSizer* sizer, wxFlexGridSizer*& keys);
+        // One kind of setting's controls; what shows a new value (or the recorder, for a key bind).
+        std::function<void(const std::string&)> addToggle(const platform::settings::Setting& setting, const std::string& value, wxSizer* sizer);
+        std::function<void(const std::string&)> addChoice(const platform::settings::Setting& setting, const std::string& value, wxSizer* sizer);
+        ui::widgets::KeyBindButton*             addKeyBind(const platform::settings::Setting& setting, const std::string& value, wxSizer* sizer,
+                                                           wxFlexGridSizer*& keys);
+        // The setting's note, if any, below its controls.
+        void addNote(const platform::settings::Setting& setting, wxSizer* sizer);
         void markConflicts();
 
         std::vector<std::string>                      built_keys_;

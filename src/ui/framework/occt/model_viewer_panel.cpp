@@ -93,7 +93,7 @@ namespace ui::framework::occt
         std::filesystem::path toPath(const wxString& value)
         {
             const std::string utf8 = value.utf8_string();
-            return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
+            return {std::u8string(utf8.begin(), utf8.end())};
         }
 
         using MeshPrecision = application::service::Shape::Precision;
@@ -119,11 +119,13 @@ namespace ui::framework::occt
     {
       public:
         Viewer(wxGLCanvas* canvas, application::service::SceneService& scene)
-            : scene_(scene)
+            : scene_(&scene)
         {
-            auto displayConnection = new Aspect_DisplayConnection();
-            auto graphicDriver     = new OpenGl_GraphicDriver(displayConnection);
-            viewer_                = new V3d_Viewer(graphicDriver);
+            // Handles at once: a raw pointer passed to OCCT becomes a temporary
+            // handle, which frees it when that call returns (or throws).
+            const occ::handle<Aspect_DisplayConnection> displayConnection = new Aspect_DisplayConnection();
+            const occ::handle<OpenGl_GraphicDriver>     graphicDriver     = new OpenGl_GraphicDriver(displayConnection);
+            viewer_                                                       = new V3d_Viewer(graphicDriver);
 
             // A headlight (theIsHeadlight = true) always shines from the
             // camera towards whatever it is looking at, so orbiting the
@@ -141,18 +143,20 @@ namespace ui::framework::occt
 
             view_ = viewer_->CreateView();
 #if defined(__APPLE__)
-            auto nativeWindow = new Cocoa_Window(
-                reinterpret_cast<NSView*>(canvas->GetHandle()));
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the native view behind wx's handle type
+            const occ::handle<Cocoa_Window> nativeWindow = new Cocoa_Window(reinterpret_cast<NSView*>(canvas->GetHandle()));
 #elif defined(_WIN32)
-            auto nativeWindow = new WNT_Window(
-                reinterpret_cast<Aspect_Handle>(canvas->GetHandle()));
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the native window behind wx's handle type
+            const occ::handle<WNT_Window> nativeWindow = new WNT_Window(reinterpret_cast<Aspect_Handle>(canvas->GetHandle()));
 #elif defined(wxUSE_GLCANVAS_EGL) && wxUSE_GLCANVAS_EGL
-            auto nativeWindow = new Xw_Window(
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): OCCT's opaque config type
+            const auto                   config       = reinterpret_cast<Aspect_FBConfig>(canvas->GetEGLConfig());
+            const occ::handle<Xw_Window> nativeWindow = new Xw_Window(
                 displayConnection,
                 static_cast<Aspect_Drawable>(canvas->GetXWindow()),
-                reinterpret_cast<Aspect_FBConfig>(canvas->GetEGLConfig()));
+                config);
 #else
-            auto nativeWindow = new Xw_Window(
+            const occ::handle<Xw_Window> nativeWindow = new Xw_Window(
                 displayConnection,
                 static_cast<Aspect_Drawable>(canvas->GetXWindow()),
                 static_cast<wxGLCanvasImpl*>(canvas)->GetGLXFBConfig() != nullptr
@@ -205,8 +209,8 @@ namespace ui::framework::occt
                       application::service::Shape   shape,
                       platform::benchmark::Duration loadDuration) override
         {
-            const std::size_t index = scene_.add(baseName, std::move(shape), id, loadDuration);
-            const auto&       model = scene_.models()[index];
+            const std::size_t index = scene_->add(baseName, std::move(shape), id, loadDuration);
+            const auto&       model = scene_->models()[index];
             presentations_.push_back({new MeshPresentation(model.shape.value())});
             fitOnShow_ = true;
             present(model.id, Show::Logged);
@@ -219,7 +223,7 @@ namespace ui::framework::occt
                 setGizmoTarget(-1, ModelViewerPanel::GizmoTool::None);
             context_->RemoveAll(false);
             presentations_.clear();
-            scene_.clear();
+            scene_->clear();
             pickIndices_.clear();
             view_->Redraw();
             modelsChanged();
@@ -229,12 +233,12 @@ namespace ui::framework::occt
         // at index, shown or not; the camera stays where it is.
         void insertModel(const application::service::SceneService::Model& model, std::size_t index, bool visible)
         {
-            index = scene_.insert(model, index);
+            index = scene_->insert(model, index);
             // A handle at once: passing a raw pointer makes a temporary handle that frees it.
-            const occ::handle<MeshPresentation> presentation = new MeshPresentation(scene_.models()[index].shape.value());
+            const occ::handle<MeshPresentation> presentation = new MeshPresentation(scene_->models()[index].shape.value());
             context_->SetLocation(presentation, TopLoc_Location(application::service::toTrsf(model.transform)));
             presentations_.insert(presentations_.begin() + static_cast<std::ptrdiff_t>(index), {presentation, visible});
-            if (gizmoTargetIndex_ >= static_cast<int>(index))
+            if (std::cmp_greater_equal(gizmoTargetIndex_, index))
                 ++gizmoTargetIndex_;
             present(model.id, Show::Quietly);
             view_->Redraw();
@@ -243,7 +247,7 @@ namespace ui::framework::occt
 
         void removeModel(application::service::ModelId id) override
         {
-            if (const auto index = scene_.indexOf(id))
+            if (const auto index = scene_->indexOf(id))
                 removeAt(static_cast<int>(*index));
             pickIndices_.erase(id);
             modelsChanged();
@@ -251,17 +255,17 @@ namespace ui::framework::occt
 
         void setBRep(application::service::ModelId id, application::service::Shape brep) override
         {
-            scene_.setBRep(id, std::move(brep)); // the mesh stays what is shown
+            scene_->setBRep(id, std::move(brep)); // the mesh stays what is shown
         }
 
         void setShape(application::service::ModelId id, application::service::Shape shape) override
         {
-            const auto index = scene_.indexOf(id);
-            if (!index || !scene_.setShape(id, std::move(shape)))
+            const auto index = scene_->indexOf(id);
+            if (!index || !scene_->setShape(id, std::move(shape)))
                 return;
             // Same geometry: the placement (the presentation's location) stays.
             // A large mesh keeps its current look until the new one is ready.
-            presentations_[*index].shape->SetShape(scene_.models()[*index].shape.value());
+            presentations_[*index].shape->SetShape(scene_->models()[*index].shape.value());
             present(id, Show::Redisplay);
             view_->Redraw();
         }
@@ -283,7 +287,7 @@ namespace ui::framework::occt
 
         void setTransform(application::service::ModelId id, const application::service::Transform& transform) override
         {
-            if (const auto index = scene_.indexOf(id))
+            if (const auto index = scene_->indexOf(id))
                 setTransformAt(static_cast<int>(*index), transform);
         }
 
@@ -304,7 +308,12 @@ namespace ui::framework::occt
         // is hit by its bounding box meanwhile.
         [[nodiscard]] int pick(const wxPoint& point) const
         {
-            double x = 0.0, y = 0.0, z = 0.0, dx = 0.0, dy = 0.0, dz = 0.0;
+            double x  = 0.0;
+            double y  = 0.0;
+            double z  = 0.0;
+            double dx = 0.0;
+            double dy = 0.0;
+            double dz = 0.0;
             view_->ConvertWithProj(point.x, point.y, x, y, z, dx, dy, dz);
             // Pointing away from the eye: the smallest parameter is the nearest hit.
             const gp_Lin ray(gp_Pnt(x, y, z), gp_Dir(dx, dy, dz));
@@ -315,7 +324,7 @@ namespace ui::framework::occt
             {
                 if (!presentations_[i].visible)
                     continue;
-                const auto&           model = scene_.models()[i];
+                const auto&           model = scene_->models()[i];
                 std::optional<double> hit;
                 if (const auto index = pickIndices_.find(model.id); index != pickIndices_.end() && index->second)
                 {
@@ -328,10 +337,8 @@ namespace ui::framework::occt
                     presentations_[i].shape->BoundingBox(box); // world space
                     if (!box.IsVoid() && !box.IsOut(ray))
                     {
-                        double xMin = 0.0, yMin = 0.0, zMin = 0.0, xMax = 0.0, yMax = 0.0, zMax = 0.0;
-                        box.Get(xMin, yMin, zMin, xMax, yMax, zMax);
-                        const gp_XYZ centre((xMin + xMax) / 2.0, (yMin + yMax) / 2.0, (zMin + zMax) / 2.0);
-                        hit = (centre - ray.Location().XYZ()).Dot(ray.Direction().XYZ());
+                        const gp_XYZ centre = (box.CornerMin().XYZ() + box.CornerMax().XYZ()) / 2.0;
+                        hit                 = (centre - ray.Location().XYZ()).Dot(ray.Direction().XYZ());
                     }
                 }
                 if (hit && *hit < best)
@@ -346,7 +353,7 @@ namespace ui::framework::occt
         // Whether every model's pick index is built.
         [[nodiscard]] bool pickIndicesReady() const
         {
-            return std::all_of(scene_.models().begin(), scene_.models().end(),
+            return std::all_of(scene_->models().begin(), scene_->models().end(),
                                [this](const auto& model) { return pickIndices_.contains(model.id); });
         }
 
@@ -428,10 +435,8 @@ namespace ui::framework::occt
         // Visibility of every model, in load order (scene indices).
         [[nodiscard]] std::vector<bool> modelVisibility() const
         {
-            std::vector<bool> visibility;
-            visibility.reserve(presentations_.size());
-            for (const auto& entry : presentations_)
-                visibility.push_back(entry.visible);
+            std::vector<bool> visibility(presentations_.size());
+            std::ranges::transform(presentations_, visibility.begin(), [](const auto& entry) { return entry.visible; });
             return visibility;
         }
 
@@ -464,7 +469,7 @@ namespace ui::framework::occt
             const auto index = static_cast<std::size_t>(modelIndex);
             context_->Remove(presentations_[index].shape, false);
             presentations_.erase(presentations_.begin() + modelIndex);
-            scene_.remove(modelIndex);
+            scene_->remove(modelIndex);
             if (gizmoTargetIndex_ > modelIndex)
                 --gizmoTargetIndex_;
             view_->Redraw();
@@ -502,7 +507,7 @@ namespace ui::framework::occt
         // presentations.
         void setTransformAt(int targetIndex, const application::service::Transform& transform)
         {
-            if (!scene_.setTransform(targetIndex, transform))
+            if (!scene_->setTransform(targetIndex, transform))
                 return;
 
             const TopLoc_Location location(application::service::toTrsf(transform));
@@ -602,7 +607,7 @@ namespace ui::framework::occt
 
             // A group's drag changes its offset; a model's, its placement.
             dragStart_ = gizmoTargetIndex_ == ModelViewerPanel::kSelectionTarget ? groupOffset_
-                                                                                 : scene_.transform(gizmoTargetIndex_);
+                                                                                 : scene_->transform(gizmoTargetIndex_);
 
             manipulator_->StartTransform(point.x, point.y, view_);
             gizmoDragging_ = true;
@@ -647,12 +652,12 @@ namespace ui::framework::occt
 
         void setCamera(const ModelViewerPanel::CameraState& state)
         {
-            fitOnShow_         = false; // the user (or a restore) placed the camera
-            const auto& camera = view_->Camera();
-            camera->SetEyeAndCenter(gp_Pnt(state.eye[0], state.eye[1], state.eye[2]),
-                                    gp_Pnt(state.center[0], state.center[1], state.center[2]));
-            camera->SetUp(gp_Dir(state.up[0], state.up[1], state.up[2]));
-            camera->SetScale(state.scale);
+            fitOnShow_             = false; // the user (or a restore) placed the camera
+            const auto& viewCamera = view_->Camera();
+            viewCamera->SetEyeAndCenter(gp_Pnt(state.eye[0], state.eye[1], state.eye[2]),
+                                        gp_Pnt(state.center[0], state.center[1], state.center[2]));
+            viewCamera->SetUp(gp_Dir(state.up[0], state.up[1], state.up[2]));
+            viewCamera->SetScale(state.scale);
             scale_ = state.zoom;
             view_->Redraw();
         }
@@ -690,7 +695,7 @@ namespace ui::framework::occt
             if (!isValidIndex(modelIndex))
                 return;
             context_->SetLocation(presentations_[static_cast<std::size_t>(modelIndex)].shape,
-                                  TopLoc_Location(application::service::toTrsf(scene_.transform(modelIndex))));
+                                  TopLoc_Location(application::service::toTrsf(scene_->transform(modelIndex))));
             repositionGizmoIfVisible();
             view_->Redraw();
         }
@@ -718,14 +723,12 @@ namespace ui::framework::occt
                 presentations_[static_cast<std::size_t>(index)].shape->BoundingBox(box);
                 if (box.IsVoid())
                     continue;
-                const gp_Trsf shown = application::service::toTrsf(scene_.transform(index));
+                const gp_Trsf shown = application::service::toTrsf(scene_->transform(index));
                 all.Add(box.Transformed(application::service::toTrsf(transform) * shown.Inverted()));
             }
             if (all.IsVoid())
                 return gp::Origin();
-            double xMin = 0.0, yMin = 0.0, zMin = 0.0, xMax = 0.0, yMax = 0.0, zMax = 0.0;
-            all.Get(xMin, yMin, zMin, xMax, yMax, zMax);
-            return gp_Pnt((xMin + xMax) / 2.0, (yMin + yMax) / 2.0, (zMin + zMax) / 2.0);
+            return {(all.CornerMin().XYZ() + all.CornerMax().XYZ()) / 2.0};
         }
 
         // Ends the current gizmo drag, if any.
@@ -748,6 +751,13 @@ namespace ui::framework::occt
             return std::ranges::none_of(presentations_, [](const Presentation& entry) { return entry.shape->isPending(); });
         }
 
+        // Owns the OCCT viewer of one canvas: neither copied nor moved.
+        Viewer(const Viewer&)            = delete;
+        Viewer& operator=(const Viewer&) = delete;
+        Viewer(Viewer&&)                 = delete;
+        Viewer& operator=(Viewer&&)      = delete;
+        ~Viewer() override               = default;
+
       private:
         // How present() shows a model: a new one (logs its display time and
         // frames the view, unless the camera was placed since), one put back
@@ -769,10 +779,10 @@ namespace ui::framework::occt
         // display work is done: started alongside it, it was left one worker.
         void present(application::service::ModelId id, Show show)
         {
-            const auto index = scene_.indexOf(id);
+            const auto index = scene_->indexOf(id);
             if (!index)
                 return;
-            const auto& model      = scene_.models()[*index];
+            const auto& model      = scene_->models()[*index];
             const auto& entry      = presentations_[*index];
             const auto  generation = ++displayGeneration_;
             entry.shape->setPending(generation);
@@ -781,7 +791,7 @@ namespace ui::framework::occt
             if (!runOnUi_ || !isMesh || model.shape.triangleCount() <= kBackgroundDisplayTriangles)
             {
                 std::optional<platform::benchmark::Report> report;
-                platform::benchmark::measure(&report, platform::benchmark::ALL, [&] {
+                platform::benchmark::measure(&report, platform::benchmark::Metrics::ALL, [&] {
                     entry.shape->setPrepared(generation, isMesh ? prepareMesh(model.shape) : nullptr);
                     attach(*index, show);
                 });
@@ -804,13 +814,13 @@ namespace ui::framework::occt
                     {
                     }
                     const platform::benchmark::Duration background = std::chrono::steady_clock::now() - started;
-                    runOnUi([this, id, generation, show, background, prepared = std::move(prepared)] mutable {
-                        const auto index = scene_.indexOf(id);
-                        if (!index || !presentations_[*index].shape->setPrepared(generation, std::move(prepared)))
+                    runOnUi([this, id, generation, show, background, prepared = std::move(prepared)] {
+                        const auto now = scene_->indexOf(id); // it may have moved meanwhile
+                        if (!now || !presentations_[*now].shape->setPrepared(generation, prepared))
                             return; // removed, or a newer shape is being prepared
                         std::optional<platform::benchmark::Report> report;
-                        platform::benchmark::measure(&report, platform::benchmark::ALL, [&] { attach(*index, show); });
-                        logDisplayed(show, scene_.models()[*index], report, background);
+                        platform::benchmark::measure(&report, platform::benchmark::Metrics::ALL, [&] { attach(*now, show); });
+                        logDisplayed(show, scene_->models()[*now], report, background);
                         buildPickIndex(id);
                     });
                 });
@@ -860,7 +870,7 @@ namespace ui::framework::occt
         // (a new mesh) wins over an older one still running.
         void buildPickIndex(application::service::ModelId id)
         {
-            const auto* model = scene_.find(id);
+            const auto* model = scene_->find(id);
             if (model == nullptr || !runOnUi_)
                 return;
             pickIndices_.erase(id);
@@ -869,7 +879,7 @@ namespace ui::framework::occt
                 application::service::kPickIndexOperation, [this, id, generation, shape = model->shape, runOnUi = runOnUi_] {
                     auto index = application::service::buildPickIndex(shape);
                     runOnUi([this, id, generation, index = std::move(index)] {
-                        if (pickGenerations_[id] == generation && scene_.find(id) != nullptr)
+                        if (pickGenerations_[id] == generation && scene_->find(id) != nullptr)
                             pickIndices_[id] = index;
                     });
                 });
@@ -894,7 +904,7 @@ namespace ui::framework::occt
                 positionGizmoAt({groupPivot_.X() + groupOffset_.moveX, groupPivot_.Y() + groupOffset_.moveY,
                                  groupPivot_.Z() + groupOffset_.moveZ});
             else if (isValidIndex(gizmoTargetIndex_))
-                positionGizmoAt(scene_.transform(gizmoTargetIndex_));
+                positionGizmoAt(scene_->transform(gizmoTargetIndex_));
         }
 
         [[nodiscard]] bool hasGizmoTarget() const noexcept
@@ -917,7 +927,7 @@ namespace ui::framework::occt
                 onModelsChanged_();
         }
 
-        application::service::SceneService& scene_;
+        application::service::SceneService* scene_;
 
         occ::handle<V3d_Viewer>             viewer_;
         occ::handle<V3d_View>               view_;
@@ -973,7 +983,7 @@ namespace ui::framework::occt
         sizer->Add(canvas_, 1, wxEXPAND);
         SetSizer(sizer);
 
-        canvas_->Bind(wxEVT_PAINT, &ModelViewerPanel::onPaint, this);
+        canvas_->Bind(wxEVT_PAINT, [this](const wxPaintEvent& /*event*/) { onPaint(); });
         canvas_->Bind(wxEVT_SIZE, &ModelViewerPanel::onSize, this);
         canvas_->Bind(wxEVT_LEFT_DOWN, &ModelViewerPanel::onMouseDown, this);
         canvas_->Bind(wxEVT_LEFT_UP, &ModelViewerPanel::onMouseUp, this);
@@ -1263,10 +1273,9 @@ namespace ui::framework::occt
 
     std::vector<wxString> ModelViewerPanel::GetModelNames() const
     {
-        std::vector<wxString> names;
-        names.reserve(scene_.size());
-        for (const auto& name : scene_.names())
-            names.push_back(wxString::FromUTF8(name));
+        const std::vector<std::string> utf8 = scene_.names();
+        std::vector<wxString>          names(utf8.size());
+        std::ranges::transform(utf8, names.begin(), [](const std::string& name) { return wxString::FromUTF8(name); });
         return names;
     }
 
@@ -1396,8 +1405,8 @@ namespace ui::framework::occt
         for (int copy = 0; copy < copies; ++copy)
             for (const auto id : sources)
             {
-                const auto source      = scene_.find(id);
-                const auto sourceIndex = scene_.indexOf(id);
+                const auto* const source      = scene_.find(id);
+                const auto        sourceIndex = scene_.indexOf(id);
                 if (source == nullptr || !sourceIndex)
                     continue;
                 const bool visible = viewer_->modelVisibility()[*sourceIndex];
@@ -1535,18 +1544,11 @@ namespace ui::framework::occt
         viewer_->focusModel(modelIndex);
     }
 
-    void ModelViewerPanel::setTransform(int    targetIndex,
-                                        double moveXmm,
-                                        double moveYmm,
-                                        double moveZmm,
-                                        double rotateXdeg,
-                                        double rotateYdeg,
-                                        double rotateZdeg)
+    void ModelViewerPanel::setTransform(int targetIndex, const TransformValues& transform)
     {
         if (!initialized_ || viewer_ == nullptr)
             return;
 
-        const application::service::Transform transform{moveXmm, moveYmm, moveZmm, rotateXdeg, rotateYdeg, rotateZdeg};
         if (targetIndex == kSelectionTarget)
         {
             if (!isGroup() || group_.offset == transform)
@@ -1624,10 +1626,9 @@ namespace ui::framework::occt
         selection_.retainOnly(scene_.ids());
     }
 
-    void ModelViewerPanel::onPaint(wxPaintEvent& event)
+    void ModelViewerPanel::onPaint()
     {
         const wxPaintDC paintDc(canvas_);
-        (void) event;
 
         try
         {

@@ -5,6 +5,7 @@
 #include "ui/framework/wx/locale/locale.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 #include <wx/gauge.h>
 #include <wx/settings.h>
@@ -124,7 +125,7 @@ namespace ui::panels
             case TaskState::Running:
                 card.gauge->Show();
                 if (snapshot.progress)
-                    card.gauge->SetValue(static_cast<int>(*snapshot.progress * kGaugeRange + 0.5));
+                    card.gauge->SetValue(static_cast<int>(std::lround(*snapshot.progress * kGaugeRange)));
                 card.button->SetLabel(tr("tasks.cancel"));
                 card.button->Show();
                 card.status->SetLabel(snapshot.progress ? wxString::Format("%d%%", card.gauge->GetValue())
@@ -175,7 +176,7 @@ namespace ui::panels
             tasks_->cancel(id);
     }
 
-    void TasksPanel::onPulse(wxTimerEvent&)
+    void TasksPanel::onPulse(wxTimerEvent& /*event*/)
     {
         if (!refreshRunningCards())
             pulse_.Stop();

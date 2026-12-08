@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -10,7 +11,7 @@
 namespace platform::settings
 {
     /** @brief How a setting is edited (see ui::panels::SettingsPanel). */
-    enum class Kind
+    enum class Kind : std::uint8_t
     {
         Toggle,  // "1" or "0"
         Choice,  // one of Setting::choices' values

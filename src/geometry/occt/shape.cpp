@@ -61,13 +61,13 @@ namespace geometry::occt
             return fromMesh(readBinarySTL(path, progress, parallelFor, precision == Precision::Double));
 
         Message_ProgressScope                 scope(progress, "Import STL", 1);
-        const occ::handle<Poly_Triangulation> mesh = RWStl::ReadFile(filename.c_str(), scope.Next());
+        const occ::handle<Poly_Triangulation> read = RWStl::ReadFile(filename.c_str(), scope.Next());
         if (scope.UserBreak())
             throw std::runtime_error("STL import cancelled: " + filename);
-        if (mesh.IsNull())
+        if (read.IsNull())
             throw std::runtime_error("Failed to import STL shape: " + filename);
 
-        return fromMesh(inPrecision(mesh, precision, parallelFor));
+        return fromMesh(inPrecision(read, precision, parallelFor));
     }
 
     std::optional<Shape::Precision> Shape::precision() const

@@ -63,14 +63,14 @@ namespace application::service
         /**
          * @brief Appends an already-built shape to the scene.
          *
-         * @param baseName Display name; made unique with a " (2)", " (3)", ...
+         * @param name Display name; made unique with a " (2)", " (3)", ...
          * suffix if another model already uses it.
          * @param shape The model's geometry.
          * @param id An id from reserveId(), or 0 to take a new one.
          * @param loadDuration How long importing it took, if it was imported.
          * @return Index of the new model.
          */
-        std::size_t add(const std::string&            baseName,
+        std::size_t add(const std::string&            name,
                         geometry::occt::Shape         shape,
                         ModelId                       id           = 0,
                         platform::benchmark::Duration loadDuration = {});
@@ -106,7 +106,7 @@ namespace application::service
         [[nodiscard]] const std::vector<ModelId>& reservedIds() const noexcept;
 
         /** @brief Caches the B-Rep of a model (see Model::brep); false if there is no such model. */
-        bool setBRep(ModelId id, geometry::occt::Shape brep);
+        bool setBRep(ModelId id, geometry::occt::Shape bRep);
 
         /**
          * @brief Replaces a model's shape with the same geometry stored
@@ -164,10 +164,10 @@ namespace application::service
          * @return false (and changes nothing) if the scene is empty or the
          * index is out of range.
          */
-        bool setTransform(int targetIndex, const geometry::occt::Transform& transform);
+        bool setTransform(int targetIndex, const geometry::occt::Transform& placement);
 
         /** @brief Replaces the placement of the model with this id; false if there is none. */
-        bool setTransformById(ModelId id, const geometry::occt::Transform& transform);
+        bool setTransformById(ModelId id, const geometry::occt::Transform& placement);
 
         /**
          * @brief Writes the scene to an STL file.

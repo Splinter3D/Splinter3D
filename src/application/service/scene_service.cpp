@@ -21,7 +21,7 @@ namespace application::service
     {
         std::optional<platform::benchmark::Report> report;
 
-        auto              shape     = platform::benchmark::measure(&report, platform::benchmark::ALL,
+        auto              shape     = platform::benchmark::measure(&report, platform::benchmark::Metrics::ALL,
                                                                    [&] { return geometry::occt::Shape::fromSTL(path); });
         const std::size_t index     = add(geometry::occt::toUtf8(path.filename()), std::move(shape));
         const auto        measured  = report.value_or(platform::benchmark::Report{});
@@ -31,7 +31,7 @@ namespace application::service
         return index;
     }
 
-    std::size_t SceneService::add(const std::string&            baseName,
+    std::size_t SceneService::add(const std::string&            name,
                                   geometry::occt::Shape         shape,
                                   ModelId                       id,
                                   platform::benchmark::Duration loadDuration)
@@ -39,7 +39,7 @@ namespace application::service
         Model model;
         model.id           = id != 0 ? id : nextId_++;
         nextId_            = std::max(nextId_, model.id + 1);
-        model.name         = uniqueName(baseName);
+        model.name         = uniqueName(name);
         model.shape        = std::move(shape);
         model.loadDuration = loadDuration;
         std::erase(reserved_, model.id);
@@ -72,14 +72,14 @@ namespace application::service
         return found != reservedNames_.end() ? found->second : std::string();
     }
 
-    bool SceneService::setBRep(ModelId id, geometry::occt::Shape brep)
+    bool SceneService::setBRep(ModelId id, geometry::occt::Shape bRep)
     {
         const auto index = indexOf(id);
         if (!index)
             return false;
         if (auto& old = models_[*index].brep)
             releaseInBackground(std::move(*old));
-        models_[*index].brep = std::move(brep);
+        models_[*index].brep = std::move(bRep);
         return true;
     }
 
@@ -114,8 +114,8 @@ namespace application::service
         const auto index = indexOf(id);
         if (!index)
             return false;
-        if (auto& brep = models_[*index].brep)
-            releaseInBackground(std::move(*brep));
+        if (auto& cached = models_[*index].brep)
+            releaseInBackground(std::move(*cached));
         models_.erase(models_.begin() + static_cast<std::ptrdiff_t>(*index));
         return true;
     }
@@ -128,27 +128,25 @@ namespace application::service
 
     std::optional<std::size_t> SceneService::indexOf(ModelId id) const noexcept
     {
-        for (std::size_t i = 0; i < models_.size(); ++i)
-            if (models_[i].id == id)
-                return i;
-        return std::nullopt;
+        const auto found = std::ranges::find(models_, id, &Model::id);
+        if (found == models_.end())
+            return std::nullopt;
+        return static_cast<std::size_t>(found - models_.begin());
     }
 
     std::vector<ModelId> SceneService::ids() const
     {
-        std::vector<ModelId> result;
-        result.reserve(models_.size());
-        for (const auto& model : models_)
-            result.push_back(model.id);
+        std::vector<ModelId> result(models_.size());
+        std::ranges::transform(models_, result.begin(), &Model::id);
         return result;
     }
 
-    bool SceneService::setTransformById(ModelId id, const geometry::occt::Transform& transform)
+    bool SceneService::setTransformById(ModelId id, const geometry::occt::Transform& placement)
     {
         const auto index = indexOf(id);
         if (!index)
             return false;
-        models_[*index].transform = transform;
+        models_[*index].transform = placement;
         return true;
     }
 
@@ -164,8 +162,8 @@ namespace application::service
     {
         if (!isValidIndex(index))
             return false;
-        if (auto& brep = models_[static_cast<std::size_t>(index)].brep)
-            releaseInBackground(std::move(*brep));
+        if (auto& cached = models_[static_cast<std::size_t>(index)].brep)
+            releaseInBackground(std::move(*cached));
         models_.erase(models_.begin() + index);
         return true;
     }
@@ -187,11 +185,9 @@ namespace application::service
 
     std::vector<std::string> SceneService::names() const
     {
-        std::vector<std::string> names;
-        names.reserve(models_.size());
-        for (const auto& model : models_)
-            names.push_back(model.name);
-        return names;
+        std::vector<std::string> result(models_.size());
+        std::ranges::transform(models_, result.begin(), &Model::name);
+        return result;
     }
 
     geometry::occt::Transform SceneService::transform(int targetIndex) const
@@ -201,17 +197,17 @@ namespace application::service
         return models_[static_cast<std::size_t>(targetIndex)].transform;
     }
 
-    bool SceneService::setTransform(int targetIndex, const geometry::occt::Transform& transform)
+    bool SceneService::setTransform(int targetIndex, const geometry::occt::Transform& placement)
     {
         if (targetIndex == kAllModels && !models_.empty())
         {
             for (auto& model : models_)
-                model.transform = transform;
+                model.transform = placement;
             return true;
         }
         if (!isValidIndex(targetIndex))
             return false;
-        models_[static_cast<std::size_t>(targetIndex)].transform = transform;
+        models_[static_cast<std::size_t>(targetIndex)].transform = placement;
         return true;
     }
 
@@ -263,10 +259,10 @@ namespace application::service
             return std::nullopt;
 
         // Every model, each placed where the viewer shows it.
-        std::vector<geometry::occt::PlacedShape> placed;
-        placed.reserve(models.size());
-        for (const auto& model : models)
-            placed.push_back({&model.shape, model.transform});
+        std::vector<geometry::occt::PlacedShape> placed(models.size());
+        std::ranges::transform(models, placed.begin(), [](const SceneService::Model& model) {
+            return geometry::occt::PlacedShape{&model.shape, model.transform};
+        });
 
         // Unique, so two exports to the same path never write the same file.
         static std::atomic<std::uint64_t> counter{0};
@@ -298,10 +294,10 @@ namespace application::service
             return;
         try
         {
-            auto holder = std::make_shared<geometry::occt::Shape>(std::move(shape));
+            const auto holder = std::make_shared<geometry::occt::Shape>(std::move(shape));
             // post(), not submit(): freeing memory takes no CPU budget, and
             // must not make tasks wait for workers.
-            platform::threading::Dispatcher::getInstance().post([holder]() mutable { holder.reset(); });
+            platform::threading::Dispatcher::getInstance().post([holder] { *holder = geometry::occt::Shape(); });
         }
         catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
         {

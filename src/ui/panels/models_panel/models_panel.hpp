@@ -56,7 +56,6 @@ namespace ui::panels
 
       private:
         void ResizeColumns();
-        void OnItemActivated(wxListEvent& event);
         void OnListLeftDown(wxMouseEvent& event);
         void OnListDoubleClick(wxMouseEvent& event);
         // The name clicked on row (-1: below the rows), as the modifiers say.

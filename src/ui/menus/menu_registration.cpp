@@ -19,13 +19,9 @@ namespace ui::menus
         // factory capable of constructing a fresh wxMenu instance whenever
         // a window requests it.
         registry.Register(ui::framework::wx::ids::menus::kFile,
-                          []() {
-                              return new MenuFile();
-                          });
+                          [] { return new MenuFile(); });
         registry.Register(ui::framework::wx::ids::menus::kEdit,
-                          []() {
-                              return new MenuEdit();
-                          });
+                          [] { return new MenuEdit(); });
     }
 
 } // namespace ui::menus

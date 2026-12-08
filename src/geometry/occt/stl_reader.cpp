@@ -23,6 +23,7 @@
 #include <atomic>
 #include <csignal>
 #include <fcntl.h>
+#include <functional>
 #include <mutex>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -62,7 +63,7 @@ namespace geometry::occt
                 _mapping = CreateFileMappingW(_file, nullptr, PAGE_READONLY, 0, 0, nullptr);
                 if (_mapping == nullptr)
                     fail(path);
-                _data = static_cast<const unsigned char*>(MapViewOfFile(_mapping, FILE_MAP_READ, 0, 0, 0));
+                _data = static_cast<unsigned char*>(MapViewOfFile(_mapping, FILE_MAP_READ, 0, 0, 0));
                 if (_data == nullptr)
                     fail(path);
                 _stamp = stamp();
@@ -75,10 +76,10 @@ namespace geometry::occt
                 _size = static_cast<std::size_t>(info.st_size);
                 if (_size == 0)
                     return;
-                const void* data = ::mmap(nullptr, _size, PROT_READ, MAP_PRIVATE, _fd, 0);
+                void* const data = ::mmap(nullptr, _size, PROT_READ, MAP_PRIVATE, _fd, 0);
                 if (data == MAP_FAILED)
                     fail(path);
-                _data  = static_cast<const unsigned char*>(data);
+                _data  = static_cast<unsigned char*>(data);
                 _stamp = stamp();
 #endif
             }
@@ -94,6 +95,12 @@ namespace geometry::occt
             MappedFile& operator=(MappedFile&&)      = delete;
 
             [[nodiscard]] const unsigned char* data() const noexcept
+            {
+                return _data;
+            }
+
+            // The mapping itself, for BusGuard (which may replace its pages).
+            [[nodiscard]] unsigned char* mapping() const noexcept
             {
                 return _data;
             }
@@ -154,7 +161,7 @@ namespace geometry::occt
                 _file    = INVALID_HANDLE_VALUE;
 #else
                 if (_data != nullptr)
-                    ::munmap(const_cast<unsigned char*>(_data), _size);
+                    ::munmap(_data, _size);
                 if (_fd >= 0)
                     ::close(_fd);
                 _fd = -1;
@@ -168,9 +175,9 @@ namespace geometry::occt
 #else
             int _fd = -1;
 #endif
-            const unsigned char* _data = nullptr;
-            std::size_t          _size = 0;
-            Stamp                _stamp{};
+            unsigned char* _data = nullptr; // read only (PROT_READ); not const for munmap()
+            std::size_t    _size = 0;
+            Stamp          _stamp{};
         };
 
 #if !defined(_WIN32)
@@ -182,21 +189,22 @@ namespace geometry::occt
         class BusGuard
         {
           public:
-            BusGuard(const unsigned char* data, std::size_t size)
+            // data: a mapping's start (page-aligned, as mmap() returns it).
+            BusGuard(unsigned char* data, std::size_t size)
             {
                 const std::scoped_lock lock(mutex());
                 for (std::size_t i = 0; i < kSlots; ++i)
                 {
-                    std::uintptr_t expected = 0;
-                    if (slots()[i].begin.compare_exchange_strong(expected, reinterpret_cast<std::uintptr_t>(data)))
+                    unsigned char* expected = nullptr;
+                    if (slots()[i].begin.compare_exchange_strong(expected, data))
                     {
                         _slot              = i;
-                        slots()[i].end     = reinterpret_cast<std::uintptr_t>(data) + size;
+                        slots()[i].end     = data + size;
                         slots()[i].faulted = false;
                         break;
                     }
                 }
-                if (users()++ == 0)
+                if (s_users.fetch_add(1) == 0) // the first guard installs the handler
                 {
                     pageSize() = static_cast<std::uintptr_t>(::sysconf(_SC_PAGESIZE));
                     struct sigaction action{};
@@ -212,10 +220,10 @@ namespace geometry::occt
                 const std::scoped_lock lock(mutex());
                 if (_slot < kSlots)
                 {
-                    slots()[_slot].end   = 0;
-                    slots()[_slot].begin = 0;
+                    slots()[_slot].end   = nullptr;
+                    slots()[_slot].begin = nullptr;
                 }
-                if (--users() == 0)
+                if (s_users.fetch_sub(1) == 1) // the last one restores the previous one
                     ::sigaction(SIGBUS, &previous(), nullptr);
             }
 
@@ -234,8 +242,8 @@ namespace geometry::occt
 
             struct Slot
             {
-                std::atomic<std::uintptr_t> begin{0};
-                std::atomic<std::uintptr_t> end{0};
+                std::atomic<unsigned char*> begin{nullptr};
+                std::atomic<unsigned char*> end{nullptr};
                 std::atomic<bool>           faulted{false};
             };
 
@@ -251,11 +259,7 @@ namespace geometry::occt
                 return instance;
             }
 
-            static std::size_t& users() noexcept
-            {
-                static std::size_t instance = 0;
-                return instance;
-            }
+            static inline std::atomic<std::size_t> s_users{0}; // guards alive (changed under mutex())
 
             static std::uintptr_t& pageSize() noexcept
             {
@@ -271,25 +275,29 @@ namespace geometry::occt
 
             static void onBus(int signal, siginfo_t* info, void* context)
             {
-                const auto address = reinterpret_cast<std::uintptr_t>(info->si_addr);
+                const auto* const address = static_cast<const unsigned char*>(info->si_addr);
+                const std::less<> before;
                 for (auto& slot : slots())
                 {
-                    const std::uintptr_t begin = slot.begin;
-                    if (begin != 0 && address >= begin && address < slot.end)
-                    {
-                        // Back the vanished page with zeros and let the read go on.
-                        const std::uintptr_t page = address & ~(pageSize() - 1);
-                        ::mmap(reinterpret_cast<void*>(page), pageSize(), PROT_READ, MAP_FIXED | MAP_PRIVATE | MAP_ANON, -1, 0);
-                        slot.faulted = true;
-                        return;
-                    }
+                    unsigned char* const begin = slot.begin;
+                    if (begin == nullptr || before(address, begin) || !before(address, slot.end.load()))
+                        continue;
+                    // Back the vanished page with zeros and let the read go on. The
+                    // mapping starts on a page, so the faulting one is a whole number
+                    // of pages past its start.
+                    const auto offset = static_cast<std::uintptr_t>(address - begin);
+                    void*      page   = begin + offset / pageSize() * pageSize();
+                    if (::mmap(page, pageSize(), PROT_READ, MAP_FIXED | MAP_PRIVATE | MAP_ANON, -1, 0) == MAP_FAILED)
+                        break; // cannot: as if it were not ours
+                    slot.faulted = true;
+                    return;
                 }
-                const struct sigaction& before = previous();
-                if ((static_cast<unsigned>(before.sa_flags) & static_cast<unsigned>(SA_SIGINFO)) != 0U && before.sa_sigaction != nullptr)
-                    before.sa_sigaction(signal, info, context);
-                else if (before.sa_handler != SIG_DFL && before.sa_handler != SIG_IGN && before.sa_handler != nullptr)
-                    before.sa_handler(signal);
-                else if (before.sa_handler != SIG_IGN)
+                const struct sigaction& old = previous();
+                if ((static_cast<unsigned>(old.sa_flags) & static_cast<unsigned>(SA_SIGINFO)) != 0U && old.sa_sigaction != nullptr)
+                    old.sa_sigaction(signal, info, context);
+                else if (old.sa_handler != SIG_DFL && old.sa_handler != SIG_IGN && old.sa_handler != nullptr)
+                    old.sa_handler(signal);
+                else if (old.sa_handler != SIG_IGN)
                 {
                     ::signal(SIGBUS, SIG_DFL);
                     ::raise(SIGBUS);
@@ -324,12 +332,12 @@ namespace geometry::occt
         const auto      size = std::filesystem::file_size(path, ec);
         if (ec || size < kHeaderSize + kFacetSize)
             return false;
-        std::ifstream file(path, std::ios::binary);
-        char          count[4];
-        if (!file.seekg(80).read(count, 4))
+        std::ifstream       file(path, std::ios::binary);
+        std::array<char, 4> count{};
+        if (!file.seekg(80).read(count.data(), count.size()))
             return false;
         std::uint32_t triangles = 0;
-        std::memcpy(&triangles, count, 4);
+        std::memcpy(&triangles, count.data(), count.size());
         return size == kHeaderSize + kFacetSize * static_cast<std::uintmax_t>(triangles);
     }
 
@@ -499,9 +507,7 @@ namespace geometry::occt
                 std::memcpy(key.data(), records_ + corner / 3 * kFacetSize + kNormalSize + corner % 3 * kVertexSize, kVertexSize);
                 // -0.0 is the same point as 0.0: one vertex, so the mesh (and the
                 // B-Rep built from it) has no seam there. RWStl keeps them apart.
-                for (auto& bits : key)
-                    if (bits == 0x80000000U)
-                        bits = 0;
+                std::ranges::replace(key, 0x80000000U, 0U);
                 return key;
             }
 
@@ -534,7 +540,7 @@ namespace geometry::occt
     {
         const MappedFile file(path);
 #if !defined(_WIN32)
-        const BusGuard guard(file.data(), file.size());
+        const BusGuard guard(file.mapping(), file.size());
 #endif
         if (file.size() < kHeaderSize)
             throw std::runtime_error("Not a binary STL file: " + toUtf8(path));

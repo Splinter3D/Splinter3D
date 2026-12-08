@@ -8,6 +8,7 @@
 #include "platform/settings/settings_registry.hpp"
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -153,13 +154,7 @@ namespace ui::framework::occt
         // GetModelNames(). Does nothing if no model is loaded or the index
         // is out of range. Applies at once, unless a task is still changing
         // that model: then it is queued behind it (FIFO).
-        void setTransform(int    targetIndex,
-                          double moveXmm,
-                          double moveYmm,
-                          double moveZmm,
-                          double rotateXdeg,
-                          double rotateYdeg,
-                          double rotateZdeg);
+        void setTransform(int targetIndex, const TransformValues& transform);
 
         // Returns the move/rotate values currently applied to a target
         // (same indexing as setTransform). All-zero if targetIndex is -1
@@ -178,7 +173,7 @@ namespace ui::framework::occt
         bool               Redo();
 
         // What changing an import setting asks about the models already loaded.
-        enum class LoadedModelsQuestion
+        enum class LoadedModelsQuestion : std::uint8_t
         {
             Precision, // store their meshes in the new precision too?
             BRep,      // compute their B-Reps too?
@@ -186,7 +181,7 @@ namespace ui::framework::occt
 
         // Which interactive 3D gizmo (if any) should be shown in the
         // viewport, mirroring the toolbar's active tool.
-        enum class GizmoTool
+        enum class GizmoTool : std::uint8_t
         {
             None,
             Move,
@@ -288,7 +283,7 @@ namespace ui::framework::occt
         // Ends a gizmo drag: a previewed position becomes a queued move.
         void releaseGizmo();
 
-        void onPaint(wxPaintEvent& event);
+        void onPaint();
         void onSize(wxSizeEvent& event);
         void onMouseDown(wxMouseEvent& event);
         void onMouseUp(wxMouseEvent& event);

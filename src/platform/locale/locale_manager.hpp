@@ -37,7 +37,7 @@ namespace platform::locale
         void setLanguage(
             const std::string& language);
 
-        std::string getLanguage() const;
+        const std::string& getLanguage() const;
 
         /**
          * @brief Declares the language setting in settings and switches to the
@@ -62,7 +62,6 @@ namespace platform::locale
 
         static std::string detectSystemLanguage();
 
-      private:
         std::string m_currentLanguage = "en";
 
         std::string m_localePath = "./assets/locale";

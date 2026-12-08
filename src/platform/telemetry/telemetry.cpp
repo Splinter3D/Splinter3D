@@ -3,13 +3,18 @@
 #include "platform/logger/logger.hpp"
 #include "platform/networking/http_client.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <fstream>
+#include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <random>
+#include <span>
 #include <sstream>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -23,13 +28,12 @@ namespace platform::telemetry
             std::mt19937_64                              engine((static_cast<std::uint64_t>(seed()) << 32U) ^ seed());
             std::uniform_int_distribution<std::uint32_t> byte(0, 255);
             std::array<std::uint8_t, 16>                 bytes{};
-            for (auto& value : bytes)
-                value = static_cast<std::uint8_t>(byte(engine));
+            std::ranges::generate(bytes, [&] { return static_cast<std::uint8_t>(byte(engine)); });
             bytes[6] = static_cast<std::uint8_t>((bytes[6] & 0x0FU) | 0x40U); // version 4
             bytes[8] = static_cast<std::uint8_t>((bytes[8] & 0x3FU) | 0x80U); // RFC 4122 variant
 
-            static constexpr char kHex[] = "0123456789abcdef";
-            std::string           id;
+            static constexpr std::string_view kHex = "0123456789abcdef";
+            std::string                       id;
             for (std::size_t i = 0; i < bytes.size(); ++i)
             {
                 if (i == 4 || i == 6 || i == 8 || i == 10)
@@ -102,12 +106,101 @@ namespace platform::telemetry
                 return std::nullopt;
             return std::make_pair(app->dump(), SpooledSample{line, *sample});
         }
+
+        // Spooled samples grouped by app version/channel (the JSON of "app"),
+        // groups and samples in the order they were recorded.
+        struct Batches
+        {
+            std::vector<std::string>                          order;
+            std::map<std::string, std::vector<SpooledSample>> groups;
+        };
+
+        Batches groupByApp(const std::vector<std::string>& lines)
+        {
+            Batches batches;
+            for (const auto& line : lines)
+            {
+                auto parsed = parseLine(line);
+                if (!parsed)
+                    continue; // damaged (e.g. cut short by a crash): dropped
+                auto [app, sample] = std::move(*parsed);
+                if (!batches.groups.contains(app))
+                    batches.order.push_back(app);
+                batches.groups[app].push_back(std::move(sample));
+            }
+            return batches;
+        }
+
+        SendResult postBatch(const std::string& url, const std::string& body, const std::atomic<bool>& stop)
+        {
+            const auto result = networking::postJson(url, body, std::chrono::seconds(10), &stop);
+            if (result.ok)
+                return SendResult::Sent;
+            // 4xx: the batch itself is wrong, retrying cannot help - except a timeout or a rate limit.
+            const bool refused = result.status >= 400 && result.status < 500 && result.status != 408 && result.status != 429;
+            return refused ? SendResult::Rejected : SendResult::Retry;
+        }
+
+        // What a send needs besides the samples.
+        struct Delivery
+        {
+            const Sender*            send     = nullptr;
+            const std::string*       endpoint = nullptr;
+            const nlohmann::json*    machine  = nullptr;
+            const std::atomic<bool>* abort    = nullptr;
+            std::function<bool()>    current; // false once the user opted out (or in again) meanwhile
+        };
+
+        // One request with samples of one app; Retry if it was not delivered.
+        SendResult sendBatch(const Delivery& delivery, const std::string& app, std::span<const SpooledSample> samples)
+        {
+            if (!delivery.current() || *delivery.abort)
+                return SendResult::Retry;
+            nlohmann::json body{{"schema", Telemetry::kSchema},
+                                {"app", nlohmann::json::parse(app)},
+                                {"machine", *delivery.machine},
+                                {"samples", nlohmann::json::array()}};
+            for (const auto& sample : samples)
+                body["samples"].push_back(sample.sample);
+            try
+            {
+                return (*delivery.send)(*delivery.endpoint, body.dump(), *delivery.abort);
+            }
+            catch (...)
+            {
+                // Treated as not delivered (Retry): the batch stays for the next attempt.
+                platform::logger::reportIgnored("[telemetry] sending");
+                return SendResult::Retry;
+            }
+        }
+
+        // Sends the batches in order, until one is not delivered: the lines of
+        // that one and of every later one (to keep the order) are returned.
+        std::vector<std::string> sendInOrder(const Delivery& delivery, const Batches& batches)
+        {
+            std::vector<std::string> unsent;
+            for (const auto& app : batches.order)
+            {
+                const auto& samples = batches.groups.at(app);
+                for (std::size_t first = 0; first < samples.size(); first += Telemetry::kMaxSamplesPerRequest)
+                {
+                    const std::span<const SpooledSample> batch(samples.data() + first,
+                                                               std::min(samples.size() - first, Telemetry::kMaxSamplesPerRequest));
+                    if (unsent.empty() && sendBatch(delivery, app, batch) != SendResult::Retry)
+                        continue; // sent, or refused for good: dropped either way
+                    if (unsent.empty() && !delivery.current())
+                        return unsent; // opted out meanwhile: the rest is dropped
+                    std::ranges::transform(batch, std::back_inserter(unsent), &SpooledSample::line);
+                }
+            }
+            return unsent;
+        }
     } // namespace
 
     Telemetry& Telemetry::getInstance()
     {
         // Leaked on purpose: a send still in flight at exit must never see it destroyed.
-        static Telemetry* const instance = new Telemetry();
+        static auto* const instance = new Telemetry();
         return *instance;
     }
 
@@ -224,7 +317,7 @@ namespace platform::telemetry
     }
 
     // Under _mutex.
-    void Telemetry::appendLine(const std::string& line)
+    void Telemetry::appendLine(const std::string& line) const
     {
         const auto spool = _config.directory / kSpoolFile;
         {
@@ -246,6 +339,14 @@ namespace platform::telemetry
             kept += lines[--first].size() + 1;
         writeLines(spool, std::vector<std::string>(lines.begin() + static_cast<std::ptrdiff_t>(first), lines.end()),
                    std::ios::trunc);
+    }
+
+    nlohmann::json Telemetry::machineJson()
+    {
+        const std::scoped_lock lock(_profileMutex);
+        if (!_profile)
+            _profile = collectMachineProfile();
+        return toJson(*_profile);
     }
 
     bool Telemetry::flush()
@@ -286,75 +387,11 @@ namespace platform::telemetry
             removeQuietly(spool);
         }
 
-        // Group by app version/channel, keeping the order samples were recorded in.
-        std::vector<std::string>                          order;
-        std::map<std::string, std::vector<SpooledSample>> groups;
-        for (const auto& line : readLines(sending))
-        {
-            auto parsed = parseLine(line);
-            if (!parsed)
-                continue; // damaged (e.g. cut short by a crash): dropped
-            auto [app, sample] = std::move(*parsed);
-            if (!groups.contains(app))
-                order.push_back(app);
-            groups[app].push_back(std::move(sample));
-        }
-
-        nlohmann::json machine;
-        {
-            const std::scoped_lock lock(_profileMutex);
-            if (!_profile)
-                _profile = collectMachineProfile();
-            machine = toJson(*_profile);
-        }
-
-        const Sender send = config.sender ? config.sender
-                                          : Sender([](const std::string& url, const std::string& body,
-                                                      const std::atomic<bool>& stop) {
-                                                const auto result = networking::postJson(url, body, std::chrono::seconds(10), &stop);
-                                                if (result.ok)
-                                                    return SendResult::Sent;
-                                                // 4xx: the batch itself is wrong, retrying cannot help - except a timeout or a rate limit.
-                                                const bool refused = result.status >= 400 && result.status < 500 &&
-                                                                     result.status != 408 && result.status != 429;
-                                                return refused ? SendResult::Rejected : SendResult::Retry;
-                                            });
-
-        std::vector<std::string> unsent;
-        for (const auto& app : order)
-        {
-            const auto& samples = groups[app];
-            for (std::size_t first = 0; first < samples.size(); first += kMaxSamplesPerRequest)
-            {
-                const std::size_t last = std::min(samples.size(), first + kMaxSamplesPerRequest);
-                if (unsent.empty())
-                {
-                    nlohmann::json body{{"schema", kSchema},
-                                        {"app", nlohmann::json::parse(app)},
-                                        {"machine", machine},
-                                        {"samples", nlohmann::json::array()}};
-                    for (std::size_t i = first; i < last; ++i)
-                        body["samples"].push_back(samples[i].sample);
-                    SendResult result = SendResult::Retry;
-                    try
-                    {
-                        if (current() && !*abort)
-                            result = send(config.endpoint, body.dump(), *abort);
-                    }
-                    catch (...)
-                    {
-                        // Treated as not delivered (Retry): the batch stays for the next attempt.
-                        platform::logger::reportIgnored("[telemetry] sending");
-                    }
-                    if (result != SendResult::Retry)
-                        continue; // sent, or refused for good: dropped either way
-                    if (!current())
-                        break; // opted out meanwhile: the rest is dropped below
-                }
-                for (std::size_t i = first; i < last; ++i)
-                    unsent.push_back(samples[i].line);
-            }
-        }
+        const Batches            batches = groupByApp(readLines(sending));
+        const nlohmann::json     machine = machineJson();
+        const Sender             send    = config.sender ? config.sender : Sender(&postBatch);
+        const Delivery           delivery{&send, &config.endpoint, &machine, abort.get(), current};
+        std::vector<std::string> unsent = sendInOrder(delivery, batches);
 
         // Unsent lines go back in front of what was recorded meanwhile - unless the user
         // opted out (and maybe in again) meanwhile: then that data was to be deleted.
@@ -362,9 +399,9 @@ namespace platform::telemetry
         removeQuietly(sending);
         if (!current() || unsent.empty())
             return done(true);
-        std::vector<std::string> lines = std::move(unsent);
-        for (auto& line : readLines(spool))
-            lines.push_back(std::move(line));
+        std::vector<std::string> lines   = std::move(unsent);
+        std::vector<std::string> spooled = readLines(spool);
+        std::ranges::move(spooled, std::back_inserter(lines));
         writeLines(spool, lines, std::ios::trunc);
         return done(false);
     }

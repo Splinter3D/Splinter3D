@@ -38,10 +38,10 @@ namespace ui::widgets
     class KeyBindButton : public wxButton
     {
       public:
-        KeyBindButton(wxWindow* parent, const std::string& value, std::function<void(const std::string&)> onChange);
+        KeyBindButton(wxWindow* parent, std::string value, std::function<void(const std::string&)> onChange);
 
-        void                      SetValue(const std::string& value);
-        [[nodiscard]] std::string GetValue() const;
+        void                             SetValue(const std::string& value);
+        [[nodiscard]] const std::string& GetValue() const;
 
         /** @brief Whether it is waiting for a combination (clicked, nothing pressed yet). */
         [[nodiscard]] bool IsCapturing() const noexcept;

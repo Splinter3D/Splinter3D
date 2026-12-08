@@ -303,7 +303,7 @@ namespace geometry::occt
         if (shape.isNull())
             return nullptr;
 
-        auto          index = std::shared_ptr<MeshPickIndex>(new MeshPickIndex());
+        auto          index = std::make_shared<MeshPickIndex>();
         std::uint32_t total = 0;
         for (TopExp_Explorer it(shape.value(), TopAbs_FACE); it.More(); it.Next())
         {
@@ -352,7 +352,9 @@ namespace geometry::occt
     double MeshPickIndex::hitTriangle(std::uint32_t triangle, const gp_XYZ& origin, const gp_XYZ& direction, bool& hit) const
     {
         // Möller-Trumbore, on the whole line.
-        gp_XYZ a, b, c;
+        gp_XYZ a;
+        gp_XYZ b;
+        gp_XYZ c;
         corners(triangle, a, b, c);
         const gp_XYZ edge1 = b - a;
         const gp_XYZ edge2 = c - a;
@@ -386,69 +388,68 @@ namespace geometry::occt
                 static_cast<double>(root.max[0]), static_cast<double>(root.max[1]), static_cast<double>(root.max[2])};
     }
 
+    std::optional<double> MeshPickIndex::enter(const Node& node, const gp_XYZ& origin, const gp_XYZ& direction)
+    {
+        double tMin = -std::numeric_limits<double>::infinity();
+        double tMax = std::numeric_limits<double>::infinity();
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            const double o  = origin.Coord(static_cast<int>(axis) + 1);
+            const double d  = direction.Coord(static_cast<int>(axis) + 1);
+            const auto   lo = static_cast<double>(node.min.at(axis));
+            const auto   hi = static_cast<double>(node.max.at(axis));
+            if (d == 0.0)
+            {
+                if (o < lo || o > hi)
+                    return std::nullopt;
+                continue;
+            }
+            const double t0 = (lo - o) / d;
+            const double t1 = (hi - o) / d;
+            tMin            = std::max(tMin, std::min(t0, t1));
+            tMax            = std::min(tMax, std::max(t0, t1));
+            if (tMin > tMax)
+                return std::nullopt;
+        }
+        return tMin;
+    }
+
+    void MeshPickIndex::hitLeaf(const Node& leaf, const gp_XYZ& origin, const gp_XYZ& direction, std::optional<double>& best) const
+    {
+        for (std::uint32_t i = leaf.start; i < leaf.start + leaf.count; ++i)
+        {
+            bool         hit = false;
+            const double t   = hitTriangle(triangles_[i], origin, direction, hit);
+            if (hit && (!best || t < *best))
+                best = t;
+        }
+    }
+
     std::optional<double> MeshPickIndex::intersect(const gp_Lin& ray) const
     {
         if (nodes_.empty())
             return std::nullopt;
-        const gp_XYZ origin    = ray.Location().XYZ();
-        const gp_XYZ direction = ray.Direction().XYZ();
-        double       best      = std::numeric_limits<double>::infinity();
-        bool         found     = false;
-
-        // Where the line enters a node's box (-infinity..+infinity), or nothing.
-        const auto enter = [&](const Node& node) -> std::optional<double> {
-            double tMin = -std::numeric_limits<double>::infinity();
-            double tMax = std::numeric_limits<double>::infinity();
-            for (int axis = 0; axis < 3; ++axis)
-            {
-                const double o  = origin.Coord(axis + 1);
-                const double d  = direction.Coord(axis + 1);
-                const auto   lo = static_cast<double>(node.min[axis]);
-                const auto   hi = static_cast<double>(node.max[axis]);
-                if (d == 0.0)
-                {
-                    if (o < lo || o > hi)
-                        return std::nullopt;
-                    continue;
-                }
-                double t0 = (lo - o) / d;
-                double t1 = (hi - o) / d;
-                if (t0 > t1)
-                    std::swap(t0, t1);
-                tMin = std::max(tMin, t0);
-                tMax = std::min(tMax, t1);
-                if (tMin > tMax)
-                    return std::nullopt;
-            }
-            return tMin;
-        };
+        const gp_XYZ          origin    = ray.Location().XYZ();
+        const gp_XYZ          direction = ray.Direction().XYZ();
+        std::optional<double> best;
 
         std::vector<std::uint32_t> stack{0};
         while (!stack.empty())
         {
-            const Node& node = nodes_[stack.back()];
-            const auto  self = stack.back();
+            const std::uint32_t self = stack.back();
+            const Node&         node = nodes_[self];
             stack.pop_back();
-            const auto entry = enter(node);
-            if (!entry || *entry > best)
+            const auto entry = enter(node, origin, direction);
+            if (!entry || (best && *entry > *best))
                 continue;
             if (node.count > 0)
             {
-                for (std::uint32_t i = node.start; i < node.start + node.count; ++i)
-                {
-                    bool         hit = false;
-                    const double t   = hitTriangle(triangles_[i], origin, direction, hit);
-                    if (hit && t < best)
-                    {
-                        best  = t;
-                        found = true;
-                    }
-                }
+                hitLeaf(node, origin, direction, best);
                 continue;
             }
             stack.push_back(node.right);
             stack.push_back(self + 1);
         }
-        return found ? std::optional<double>(best) : std::nullopt;
+        return best;
     }
 } // namespace geometry::occt

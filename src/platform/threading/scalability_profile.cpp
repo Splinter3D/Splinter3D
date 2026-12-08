@@ -100,7 +100,7 @@ namespace platform::threading
 
     nlohmann::json ScalabilityProfile::toJson() const
     {
-        nlohmann::json byWorkers = nlohmann::json::object();
+        nlohmann::json workerStats = nlohmann::json::object();
         for (const auto& [workers, stats] : _byWorkers)
         {
             nlohmann::json entry = {{"runs", stats.runs}};
@@ -112,10 +112,10 @@ namespace platform::threading
                 entry["cores"] = *stats.cores;
             if (stats.ramBytes)
                 entry["ramBytes"] = *stats.ramBytes;
-            byWorkers[std::to_string(workers)] = std::move(entry);
+            workerStats[std::to_string(workers)] = std::move(entry);
         }
 
-        nlohmann::json node = {{"runs", runs()}, {"byWorkers", std::move(byWorkers)}};
+        nlohmann::json node = {{"runs", runs()}, {"byWorkers", std::move(workerStats)}};
         if (const auto s = serialFraction())
             node["serialFraction"] = *s;
         return node;

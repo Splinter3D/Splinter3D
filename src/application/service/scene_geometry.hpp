@@ -13,14 +13,10 @@
 
 namespace application::service
 {
-    /// A model's shape (see geometry::occt::Shape).
-    using Shape = geometry::occt::Shape;
-
-    /// A model's placement (see geometry::occt::Transform).
-    using Transform = geometry::occt::Transform;
-
-    /// Fast ray picking on a model's triangles (see geometry::occt::MeshPickIndex).
-    using MeshPickIndex = geometry::occt::MeshPickIndex;
+    // A model's shape, its placement, and fast ray picking on its triangles.
+    using geometry::occt::MeshPickIndex;
+    using geometry::occt::Shape;
+    using geometry::occt::Transform;
 
     using geometry::occt::fromTrsf;
     using geometry::occt::placeInGroup;

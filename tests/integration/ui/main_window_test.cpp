@@ -161,7 +161,7 @@ TEST_CASE_METHOD(MainWindowFixture, "MainWindow: switching target refreshes the 
 {
     REQUIRE(viewer->loadFile(kCube));
     REQUIRE(settle());
-    viewer->setTransform(0, 7, 8, 9, 10, 20, 30);
+    viewer->setTransform(0, {7, 8, 9, 10, 20, 30});
 
     auto* combo = findDescendant<wxComboBox>(toolbar);
     combo->SetSelection(1);
@@ -441,7 +441,7 @@ TEST_CASE_METHOD(SelectionWindowFixture, "MainWindow: a click on empty space clo
 
 TEST_CASE_METHOD(SelectionWindowFixture, "MainWindow: Move opens on the selected model", "[integration][ui][main_window][selection]")
 {
-    viewer->setTransform(1, 7, 0, 0, 0, 0, 0);
+    viewer->setTransform(1, {7, 0, 0, 0, 0, 0});
     REQUIRE(settle());
     viewer->SelectOnly(1);
     openMove();
@@ -659,7 +659,7 @@ TEST_CASE_METHOD(SelectionWindowFixture, "MainWindow: the Duplicate button copie
 
 TEST_CASE_METHOD(SelectionWindowFixture, "MainWindow: after clicking a model, the delete key deletes it even from a field", "[integration][ui][main_window][selection]")
 {
-    viewer->setTransform(1, 3, 0, 0, 0, 0, 0);
+    viewer->setTransform(1, {3, 0, 0, 0, 0, 0});
     REQUIRE(settle());
     REQUIRE(tests::support::pumpUntil([this] { return viewer->PickDataReady(); }));
     viewer->FitAll();
@@ -800,7 +800,7 @@ TEST_CASE("MainWindow: reloading for a new language keeps the models", "[integra
     REQUIRE(settle(viewer));
     REQUIRE(viewer->loadFile(kCube));
     REQUIRE(settle(viewer));
-    viewer->setTransform(0, 5.0, 0.0, 0.0, 0.0, 0.0, 90.0);
+    viewer->setTransform(0, {5.0, 0.0, 0.0, 0.0, 0.0, 90.0});
     REQUIRE(settle(viewer));
     viewer->SetModelVisibility(1, false);
     viewer->SelectOnly(0);

@@ -3,12 +3,46 @@
 #include "platform/settings/settings_registry.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace platform::locale
 {
+    namespace
+    {
+        // Every string of a translation file, by its dotted path ("menu.file.open").
+        std::unordered_map<std::string, std::string> flattenStrings(const nlohmann::json& root)
+        {
+            std::unordered_map<std::string, std::string>               strings;
+            std::vector<std::pair<const nlohmann::json*, std::string>> pending{{&root, ""}};
+            while (!pending.empty())
+            {
+                auto [node, prefix] = std::move(pending.back());
+                pending.pop_back();
+                if (node->is_string())
+                {
+                    strings[prefix] = node->get<std::string>();
+                    continue;
+                }
+                if (!node->is_object())
+                    continue;
+                for (const auto& [key, value] : node->items())
+                {
+                    std::string path = prefix;
+                    if (!path.empty())
+                        path += '.';
+                    path += key;
+                    pending.emplace_back(&value, std::move(path));
+                }
+            }
+            return strings;
+        }
+    } // namespace
 
     LocaleManager& LocaleManager::get()
     {
@@ -33,7 +67,7 @@ namespace platform::locale
         m_currentLanguage = valid;
     }
 
-    std::string LocaleManager::getLanguage() const
+    const std::string& LocaleManager::getLanguage() const
     {
         return m_currentLanguage;
     }
@@ -78,44 +112,7 @@ namespace platform::locale
         {
             nlohmann::json json;
             file >> json;
-
-            std::unordered_map<std::string, std::string>
-                translations;
-
-            std::function<void(
-                const nlohmann::json&,
-                std::string)>
-                flatten;
-
-            flatten =
-                [&](const nlohmann::json& node,
-                    const std::string&    prefix) {
-                    if (node.is_object())
-                    {
-                        for (auto& [key, value] : node.items())
-                        {
-                            const std::string next =
-                                prefix.empty()
-                                    ? key
-                                    : prefix + "." + key;
-
-                            flatten(value, next);
-                        }
-
-                        return;
-                    }
-
-                    if (node.is_string())
-                    {
-                        translations[prefix] =
-                            node.get<std::string>();
-                    }
-                };
-
-            flatten(json, "");
-
-            m_translations =
-                std::move(translations);
+            m_translations = flattenStrings(json);
         }
         catch (...)
         {
@@ -126,12 +123,7 @@ namespace platform::locale
     std::string LocaleManager::validateLanguage(
         const std::string& language)
     {
-        static constexpr const char* SUPPORTED[] =
-            {
-                "fr",
-                "en",
-                "es",
-                "de"};
+        static constexpr std::array<std::string_view, 4> kSupported = {"fr", "en", "es", "de"};
 
         std::string code = language;
 
@@ -143,15 +135,9 @@ namespace platform::locale
             });
 
         if (code.size() > 2)
-            code = code.substr(0, 2);
+            code.resize(2);
 
-        for (const char* supported : SUPPORTED)
-        {
-            if (code == supported)
-                return code;
-        }
-
-        return "en";
+        return std::ranges::find(kSupported, code) != kSupported.end() ? code : "en";
     }
 
     std::string LocaleManager::detectSystemLanguage()
@@ -165,7 +151,7 @@ namespace platform::locale
                 &lang,
                 &size,
                 "LANG") == 0 &&
-            lang)
+            lang != nullptr)
         {
             std::string result(lang);
 
@@ -179,7 +165,7 @@ namespace platform::locale
         const char* lang =
             std::getenv("LANG");
 
-        if (lang)
+        if (lang != nullptr)
             return validateLanguage(lang);
 
 #endif

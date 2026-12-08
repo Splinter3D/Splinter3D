@@ -70,17 +70,21 @@ namespace geometry::occt
         // inner node (count == 0) its children are the next node and `right`.
         struct Node
         {
-            float         min[3]{};
-            float         max[3]{};
-            std::uint32_t start = 0;
-            std::uint32_t count = 0;
-            std::uint32_t right = 0;
+            std::array<float, 3> min{};
+            std::array<float, 3> max{};
+            std::uint32_t        start = 0;
+            std::uint32_t        count = 0;
+            std::uint32_t        right = 0;
         };
 
         class Builder;
 
         void   corners(std::uint32_t triangle, gp_XYZ& a, gp_XYZ& b, gp_XYZ& c) const;
         double hitTriangle(std::uint32_t triangle, const gp_XYZ& origin, const gp_XYZ& direction, bool& hit) const;
+        // Where the line enters a node's box (-infinity..+infinity), or nothing.
+        static std::optional<double> enter(const Node& node, const gp_XYZ& origin, const gp_XYZ& direction);
+        // The nearest hit among a leaf's triangles, into best if nearer.
+        void hitLeaf(const Node& leaf, const gp_XYZ& origin, const gp_XYZ& direction, std::optional<double>& best) const;
 
         std::vector<Face>          faces_;
         std::vector<std::uint32_t> triangles_; // ids, in leaf order

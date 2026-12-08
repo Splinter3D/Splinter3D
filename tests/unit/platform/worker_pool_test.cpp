@@ -198,5 +198,7 @@ TEST_CASE("WorkerPool: a slow thread does not hold the rest of the range", "[pla
         waitedOut = byOthers < 63;
     });
     CHECK_FALSE(waitedOut);
-    CHECK(byOthers == 63);
+    // 63 if the caller took an index (it stalled on it), 64 if the workers
+    // took them all first: either way, none waited for the stalled thread.
+    CHECK(byOthers >= 63);
 }

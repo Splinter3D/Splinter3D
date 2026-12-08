@@ -160,26 +160,6 @@ namespace ui::windows
         if (side_dock_ != nullptr && layout_ != nullptr)
             layout_->AddRight(side_dock_);
 
-        if (side_dock_ != nullptr && model_viewer_ != nullptr)
-        {
-            ui::panels::ModelsPanel::Actions actions;
-            actions.names          = [this] { return model_viewer_->GetModelNames(); };
-            actions.visibility     = [this] { return model_viewer_->GetModelVisibility(); };
-            actions.selected       = [this] { return model_viewer_->GetSelectedIndices(); };
-            actions.setVisibility  = [this](int index, bool visible) { model_viewer_->SetModelVisibility(index, visible); };
-            actions.remove         = [this](int index) { DeleteModels({index}); };
-            actions.focus          = [this](int index) { model_viewer_->FocusModel(index); };
-            actions.select         = [this](const std::vector<int>& indices) { model_viewer_->Select(indices); };
-            actions.toggleSelected = [this](int index) { model_viewer_->ToggleSelected(index); };
-            actions.hide           = [this](const std::vector<int>& indices) { HideModels(indices); };
-            actions.removeMany     = [this](std::vector<int> indices) { DeleteModels(std::move(indices)); };
-            actions.showOnly       = [this](const std::vector<int>& indices) { ShowOnlyModels(indices); };
-            actions.duplicate      = [this](const std::vector<int>& indices) { DuplicateModels(indices); };
-            actions.showAll        = [this] { ShowAllModels(); };
-            models_panel_          = new ui::panels::ModelsPanel(side_dock_, std::move(actions));
-            side_dock_->AddPage(models_panel_, ui::icons::MakeIcon(ui::icons::modelsSvg), tr("models.title"));
-        }
-
         // Opens by itself while tasks run (unless turned off in the settings),
         // unless already opened by hand.
         platform::settings::SettingsRegistry::getInstance().add(
@@ -188,153 +168,71 @@ namespace ui::windows
             {kConfirmDeleteSetting, "settings.section.general", "settings.models.confirm_delete", "", platform::settings::Kind::Toggle, "1", {}});
         if (side_dock_ != nullptr && model_viewer_ != nullptr)
         {
-            auto* tasksPanel = PanelRegistry::getInstance().Create(ui::framework::wx::ids::panels::kTasks, side_dock_);
-            tasks_panel_     = dynamic_cast<ui::panels::TasksPanel*>(tasksPanel);
-            if (tasks_panel_ != nullptr)
-            {
-                side_dock_->AddPage(tasks_panel_, ui::icons::MakeIcon(ui::icons::tasksSvg), tr("tasks.title"));
-                tasks_panel_->SetOnBusyChanged([this](bool busy) {
-                    if (busy && platform::settings::SettingsRegistry::getInstance().isOn(kTasksAutoOpenSetting))
-                        side_dock_->RequestOpen(tasks_panel_);
-                    else
-                        side_dock_->ReleaseOpen(tasks_panel_);
-                });
-                tasks_panel_->attach(model_viewer_->tasks());
-            }
+            InitModelsPage();
+            InitTasksPage();
         }
-
         if (side_dock_ != nullptr)
-        {
-            settings_panel_ = dynamic_cast<ui::panels::SettingsPanel*>(
-                PanelRegistry::getInstance().Create(ui::framework::wx::ids::panels::kSettings, side_dock_));
-            if (settings_panel_ != nullptr)
-                side_dock_->AddPage(settings_panel_, ui::icons::MakeIcon(ui::icons::settingsSvg), tr("settings.title"));
-        }
+            InitSettingsPage();
 
         Layout();
+    }
+
+    void MainWindow::InitModelsPage()
+    {
+        ui::panels::ModelsPanel::Actions actions;
+        actions.names          = [this] { return model_viewer_->GetModelNames(); };
+        actions.visibility     = [this] { return model_viewer_->GetModelVisibility(); };
+        actions.selected       = [this] { return model_viewer_->GetSelectedIndices(); };
+        actions.setVisibility  = [this](int index, bool visible) { model_viewer_->SetModelVisibility(index, visible); };
+        actions.remove         = [this](int index) { DeleteModels({index}); };
+        actions.focus          = [this](int index) { model_viewer_->FocusModel(index); };
+        actions.select         = [this](const std::vector<int>& indices) { model_viewer_->Select(indices); };
+        actions.toggleSelected = [this](int index) { model_viewer_->ToggleSelected(index); };
+        actions.hide           = [this](const std::vector<int>& indices) { HideModels(indices); };
+        actions.removeMany     = [this](std::vector<int> indices) { DeleteModels(std::move(indices)); };
+        actions.showOnly       = [this](const std::vector<int>& indices) { ShowOnlyModels(indices); };
+        actions.duplicate      = [this](const std::vector<int>& indices) { DuplicateModels(indices); };
+        actions.showAll        = [this] { ShowAllModels(); };
+        models_panel_          = new ui::panels::ModelsPanel(side_dock_, std::move(actions));
+        side_dock_->AddPage(models_panel_, ui::icons::MakeIcon(ui::icons::modelsSvg), tr("models.title"));
+    }
+
+    void MainWindow::InitTasksPage()
+    {
+        auto* tasksPanel = ui::panels::PanelRegistry::getInstance().Create(ui::framework::wx::ids::panels::kTasks, side_dock_);
+        tasks_panel_     = dynamic_cast<ui::panels::TasksPanel*>(tasksPanel);
+        if (tasks_panel_ == nullptr)
+            return;
+        side_dock_->AddPage(tasks_panel_, ui::icons::MakeIcon(ui::icons::tasksSvg), tr("tasks.title"));
+        tasks_panel_->SetOnBusyChanged([this](bool busy) {
+            if (busy && platform::settings::SettingsRegistry::getInstance().isOn(kTasksAutoOpenSetting))
+                side_dock_->RequestOpen(tasks_panel_);
+            else
+                side_dock_->ReleaseOpen(tasks_panel_);
+        });
+        tasks_panel_->attach(model_viewer_->tasks());
+    }
+
+    void MainWindow::InitSettingsPage()
+    {
+        settings_panel_ = dynamic_cast<ui::panels::SettingsPanel*>(
+            ui::panels::PanelRegistry::getInstance().Create(ui::framework::wx::ids::panels::kSettings, side_dock_));
+        if (settings_panel_ != nullptr)
+            side_dock_->AddPage(settings_panel_, ui::icons::MakeIcon(ui::icons::settingsSvg), tr("settings.title"));
     }
 
     void MainWindow::BindEvents()
     {
         if (model_viewer_ != nullptr && transform_toolbar_ != nullptr)
-        {
-            model_viewer_->SetOnModelStateChanged([this](bool hasModel) {
-                wxArrayString names;
-                for (const auto& name : model_viewer_->GetModelNames())
-                    names.Add(name);
-                transform_toolbar_->SetTargets(names);
-                SyncTargetToSelection();
-                transform_toolbar_->SetEnabled(hasModel);
-                if (hasModel && reopen_tool_ != ui::toolbars::TransformToolbar::ActiveTool::None)
-                    transform_toolbar_->OpenTool(std::exchange(reopen_tool_, ui::toolbars::TransformToolbar::ActiveTool::None));
-                SyncTransformFields();
-                UpdateGizmoState();
-                if (models_panel_ != nullptr)
-                    models_panel_->RefreshModelRows();
-            });
-
-            // The dropdown and the viewport selection are one and the same.
-            transform_toolbar_->SetOnTargetChanged([this](int index) {
-                if (index >= 0)
-                {
-                    model_viewer_->SelectOnly(index);
-                    SyncTargetToSelection();
-                }
-                else if (index == application::service::SceneService::kAllModels)
-                    model_viewer_->ClearSelection();
-                SyncTransformFields();
-                UpdateGizmoState();
-            });
-            model_viewer_->SetOnSelectionChanged([this] {
-                if (models_panel_ != nullptr)
-                    models_panel_->ShowSelection();
-                SyncTargetToSelection();
-                SyncTransformFields();
-                UpdateGizmoState();
-            });
-            model_viewer_->SetOnBackgroundClicked([this] { transform_toolbar_->CloseActiveTool(); });
-
-            transform_toolbar_->SetOnActiveToolChanged(
-                [this](ui::toolbars::TransformToolbar::ActiveTool) { UpdateGizmoState(); });
-
-            model_viewer_->SetOnGizmoChanged([this] { SyncTransformFields(); });
-        }
+            BindViewerToToolbar();
 
         ui::framework::wx::events::EventManager::Callbacks callbacks;
-        callbacks.onNew = [this] {
-            if (model_viewer_ != nullptr)
-                model_viewer_->newFile();
-        };
-        callbacks.onOpen = [this] {
-            if (model_viewer_ != nullptr)
-                model_viewer_->openFile();
-        };
-        callbacks.onSave = [this] {
-            if (model_viewer_ != nullptr)
-                model_viewer_->saveFile();
-        };
-        callbacks.onExit = [this] { Close(); };
-        callbacks.onUndo = [this] {
-            if (model_viewer_ != nullptr)
-                model_viewer_->Undo();
-        };
-        callbacks.onRedo = [this] {
-            if (model_viewer_ != nullptr)
-                model_viewer_->Redo();
-        };
-        callbacks.canUndo           = [this] { return model_viewer_ != nullptr && model_viewer_->CanUndo(); };
-        callbacks.canRedo           = [this] { return model_viewer_ != nullptr && model_viewer_->CanRedo(); };
-        callbacks.onModelsPanel     = [this] { ToggleDockPage(models_panel_); };
-        callbacks.onTasksPanel      = [this] { ToggleDockPage(tasks_panel_); };
-        callbacks.onSettingsPanel   = [this] { ToggleDockPage(settings_panel_); };
-        callbacks.onDeleteSelection = [this] {
-            if (model_viewer_ == nullptr || model_viewer_->GetSelectedIndices().empty())
-                return false;
-            DeleteModels(model_viewer_->GetSelectedIndices());
-            return true;
-        };
-        callbacks.onHideSelection = [this] {
-            if (model_viewer_ == nullptr || model_viewer_->GetSelectedIndices().empty())
-                return false;
-            HideModels(model_viewer_->GetSelectedIndices());
-            return true;
-        };
-        callbacks.onDuplicateSelection = [this] {
-            if (model_viewer_ == nullptr || model_viewer_->GetSelectedIndices().empty())
-                return false;
-            DuplicateModels(model_viewer_->GetSelectedIndices());
-            return true;
-        };
-        callbacks.onSelectAll = [this] {
-            // In a text field, it selects the text (a read-only combo box has none).
-            if (ui::framework::wx::events::isTypingField(wxWindow::FindFocus()))
-                return false;
-            if (model_viewer_ == nullptr)
-                return false;
-            // Hidden models too only when the models page's "include hidden" is on.
-            const bool       includeHidden = platform::settings::SettingsRegistry::getInstance().isOn(ui::panels::kIncludeHiddenSetting);
-            const auto       visibility    = model_viewer_->GetModelVisibility();
-            std::vector<int> all;
-            for (std::size_t index = 0; index < visibility.size(); ++index)
-                if (includeHidden || visibility[index])
-                    all.push_back(static_cast<int>(index));
-            if (all.empty())
-                return false;
-            model_viewer_->Select(all);
-            return true;
-        };
-        callbacks.onDeselect = [this] {
-            const bool toolOpen = transform_toolbar_ != nullptr &&
-                                  transform_toolbar_->GetActiveTool() != ui::toolbars::TransformToolbar::ActiveTool::None;
-            const bool selected = model_viewer_ != nullptr && !model_viewer_->GetSelectedIndices().empty();
-            if (toolOpen)
-                transform_toolbar_->CloseActiveTool();
-            if (selected)
-                model_viewer_->ClearSelection();
-            return toolOpen || selected;
-        };
+        AddFileCallbacks(callbacks);
+        AddEditCallbacks(callbacks);
+        callbacks.onModelsPanel      = [this] { ToggleDockPage(models_panel_); };
+        callbacks.onTasksPanel       = [this] { ToggleDockPage(tasks_panel_); };
+        callbacks.onSettingsPanel    = [this] { ToggleDockPage(settings_panel_); };
         callbacks.onTransformChanged = [this] { ApplyTransform(); };
-
         if (transform_toolbar_ != nullptr)
         {
             callbacks.transformControls = {
@@ -354,7 +252,128 @@ namespace ui::windows
         Bind(wxEVT_CLOSE_WINDOW, &MainWindow::OnClose, this);
 
         language_subscription_ = platform::settings::SettingsRegistry::getInstance().subscribe(
-            platform::locale::kLanguageSetting, [this](const std::string&) { CallAfter([this] { OfferReload(); }); });
+            platform::locale::kLanguageSetting, [this](const std::string& /*language*/) { CallAfter([this] { OfferReload(); }); });
+    }
+
+    void MainWindow::BindViewerToToolbar()
+    {
+        model_viewer_->SetOnModelStateChanged([this](bool hasModel) { OnModelsChanged(hasModel); });
+
+        // The dropdown and the viewport selection are one and the same.
+        transform_toolbar_->SetOnTargetChanged([this](int index) {
+            if (index >= 0)
+            {
+                model_viewer_->SelectOnly(index);
+                SyncTargetToSelection();
+            }
+            else if (index == application::service::SceneService::kAllModels)
+                model_viewer_->ClearSelection();
+            SyncTransformFields();
+            UpdateGizmoState();
+        });
+        model_viewer_->SetOnSelectionChanged([this] {
+            if (models_panel_ != nullptr)
+                models_panel_->ShowSelection();
+            SyncTargetToSelection();
+            SyncTransformFields();
+            UpdateGizmoState();
+        });
+        model_viewer_->SetOnBackgroundClicked([this] { transform_toolbar_->CloseActiveTool(); });
+
+        transform_toolbar_->SetOnActiveToolChanged(
+            [this](ui::toolbars::TransformToolbar::ActiveTool /*tool*/) { UpdateGizmoState(); });
+
+        model_viewer_->SetOnGizmoChanged([this] { SyncTransformFields(); });
+    }
+
+    void MainWindow::OnModelsChanged(bool hasModel)
+    {
+        wxArrayString names;
+        for (const auto& name : model_viewer_->GetModelNames())
+            names.Add(name);
+        transform_toolbar_->SetTargets(names);
+        SyncTargetToSelection();
+        transform_toolbar_->SetEnabled(hasModel);
+        if (hasModel && reopen_tool_ != ui::toolbars::TransformToolbar::ActiveTool::None)
+            transform_toolbar_->OpenTool(std::exchange(reopen_tool_, ui::toolbars::TransformToolbar::ActiveTool::None));
+        SyncTransformFields();
+        UpdateGizmoState();
+        if (models_panel_ != nullptr)
+            models_panel_->RefreshModelRows();
+    }
+
+    void MainWindow::AddFileCallbacks(ui::framework::wx::events::EventManager::Callbacks& callbacks)
+    {
+        callbacks.onNew = [this] {
+            if (model_viewer_ != nullptr)
+                model_viewer_->newFile();
+        };
+        callbacks.onOpen = [this] {
+            if (model_viewer_ != nullptr)
+                model_viewer_->openFile();
+        };
+        callbacks.onSave = [this] {
+            if (model_viewer_ != nullptr)
+                model_viewer_->saveFile();
+        };
+        callbacks.onExit = [this] { Close(); };
+    }
+
+    void MainWindow::AddEditCallbacks(ui::framework::wx::events::EventManager::Callbacks& callbacks)
+    {
+        callbacks.onUndo = [this] {
+            if (model_viewer_ != nullptr)
+                model_viewer_->Undo();
+        };
+        callbacks.onRedo = [this] {
+            if (model_viewer_ != nullptr)
+                model_viewer_->Redo();
+        };
+        callbacks.canUndo              = [this] { return model_viewer_ != nullptr && model_viewer_->CanUndo(); };
+        callbacks.canRedo              = [this] { return model_viewer_ != nullptr && model_viewer_->CanRedo(); };
+        callbacks.onDeleteSelection    = [this] { return OnSelection([this](std::vector<int> indices) { DeleteModels(std::move(indices)); }); };
+        callbacks.onHideSelection      = [this] { return OnSelection([this](const std::vector<int>& indices) { HideModels(indices); }); };
+        callbacks.onDuplicateSelection = [this] { return OnSelection([this](const std::vector<int>& indices) { DuplicateModels(indices); }); };
+        callbacks.onSelectAll          = [this] { return SelectAllShown(); };
+        callbacks.onDeselect           = [this] { return Deselect(); };
+    }
+
+    bool MainWindow::OnSelection(const std::function<void(std::vector<int>)>& action)
+    {
+        if (model_viewer_ == nullptr || model_viewer_->GetSelectedIndices().empty())
+            return false;
+        action(model_viewer_->GetSelectedIndices());
+        return true;
+    }
+
+    bool MainWindow::SelectAllShown()
+    {
+        // In a text field, it selects the text (a read-only combo box has none).
+        if (ui::framework::wx::events::isTypingField(wxWindow::FindFocus()) || model_viewer_ == nullptr)
+            return false;
+        // Hidden models too only when the models page's "include hidden" is on.
+        const bool       includeHidden = platform::settings::SettingsRegistry::getInstance().isOn(ui::panels::kIncludeHiddenSetting);
+        const auto       visibility    = model_viewer_->GetModelVisibility();
+        std::vector<int> all;
+        for (std::size_t index = 0; index < visibility.size(); ++index)
+            if (includeHidden || visibility[index])
+                all.push_back(static_cast<int>(index));
+        if (all.empty())
+            return false;
+        model_viewer_->Select(all);
+        return true;
+    }
+
+    bool MainWindow::Deselect()
+    {
+        const bool toolOpen = transform_toolbar_ != nullptr &&
+                              transform_toolbar_->GetActiveTool() != ui::toolbars::TransformToolbar::ActiveTool::None;
+        const bool selected = model_viewer_ != nullptr && !model_viewer_->GetSelectedIndices().empty();
+        if (toolOpen)
+            transform_toolbar_->CloseActiveTool();
+        if (selected)
+            model_viewer_->ClearSelection();
+        return toolOpen || selected;
     }
 
     void MainWindow::OfferReload()
@@ -492,10 +511,9 @@ namespace ui::windows
 
         // By id: the dialog runs events, and a removal landing meanwhile
         // shifts the indices.
-        std::vector<application::service::ModelId> ids;
         const auto                                 allIds = model_viewer_->GetModelIds();
-        for (const int index : indices)
-            ids.push_back(allIds[static_cast<std::size_t>(index)]);
+        std::vector<application::service::ModelId> ids(indices.size());
+        std::ranges::transform(indices, ids.begin(), [&](int index) { return allIds[static_cast<std::size_t>(index)]; });
 
         if (platform::settings::SettingsRegistry::getInstance().isOn(kConfirmDeleteSetting))
         {
@@ -609,14 +627,10 @@ namespace ui::windows
         if (model_viewer_ == nullptr || transform_toolbar_ == nullptr)
             return;
 
-        model_viewer_->setTransform(
-            transform_toolbar_->GetTargetIndex(),
-            transform_toolbar_->GetMoveX()->GetValue(),
-            transform_toolbar_->GetMoveY()->GetValue(),
-            transform_toolbar_->GetMoveZ()->GetValue(),
-            transform_toolbar_->GetRotateX()->GetValue(),
-            transform_toolbar_->GetRotateY()->GetValue(),
-            transform_toolbar_->GetRotateZ()->GetValue());
+        model_viewer_->setTransform(transform_toolbar_->GetTargetIndex(),
+                                    {transform_toolbar_->GetMoveX()->GetValue(), transform_toolbar_->GetMoveY()->GetValue(),
+                                     transform_toolbar_->GetMoveZ()->GetValue(), transform_toolbar_->GetRotateX()->GetValue(),
+                                     transform_toolbar_->GetRotateY()->GetValue(), transform_toolbar_->GetRotateZ()->GetValue()});
     }
 
     void MainWindow::SyncTransformFields()

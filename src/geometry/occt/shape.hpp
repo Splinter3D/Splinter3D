@@ -9,6 +9,7 @@
 #include <Message_ProgressRange.hxx>
 #include <Poly_Triangulation.hxx>
 #include <TopoDS_Shape.hxx>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <utility>
@@ -25,7 +26,7 @@ namespace geometry::occt
     {
       public:
         /** @brief How a mesh stores its nodes: float (half the memory; STL files hold floats) or double. */
-        enum class Precision
+        enum class Precision : std::uint8_t
         {
             Single,
             Double,

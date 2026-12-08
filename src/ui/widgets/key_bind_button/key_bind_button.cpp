@@ -87,9 +87,9 @@ namespace ui::widgets
 #endif
     }
 
-    KeyBindButton::KeyBindButton(wxWindow* parent, const std::string& value, std::function<void(const std::string&)> onChange)
+    KeyBindButton::KeyBindButton(wxWindow* parent, std::string value, std::function<void(const std::string&)> onChange)
         : wxButton(parent, wxID_ANY)
-        , value_(value)
+        , value_(std::move(value))
         , on_change_(std::move(onChange))
     {
         showValue();
@@ -109,7 +109,7 @@ namespace ui::widgets
             showValue();
     }
 
-    std::string KeyBindButton::GetValue() const
+    const std::string& KeyBindButton::GetValue() const
     {
         return value_;
     }
