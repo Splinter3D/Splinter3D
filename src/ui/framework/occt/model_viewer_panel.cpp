@@ -2,6 +2,7 @@
 
 #include "application/service/scene_geometry.hpp"
 #include "application/tasks/model_tasks.hpp"
+#include "mesh_presentation.hpp"
 #include "platform/benchmark/benchmark.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/threading/dispatcher.hpp"
@@ -36,6 +37,7 @@
 #include <V3d_View.hxx>
 #include <V3d_Viewer.hxx>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -50,6 +52,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <string>
 #include <utility>
@@ -76,6 +79,11 @@ namespace ui::framework::occt
         // A press and release closer than this (pixels, on each axis) is a
         // click; further, the press was an orbit.
         constexpr int kClickSlop = 4;
+
+        // Up to this many triangles, a model's display data is prepared on
+        // the UI thread, at once (a few ms); above, on a worker, and the
+        // model appears when it is ready (see Viewer::present()).
+        constexpr int kBackgroundDisplayTriangles = 262'144; // 2^18
 
         // How far a selected model's colour goes toward white.
         constexpr double kHighlightLightening = 0.35;
@@ -197,37 +205,11 @@ namespace ui::framework::occt
                       application::service::Shape   shape,
                       platform::benchmark::Duration loadDuration) override
         {
-            // Import time was logged by the import task; this adds the time
-            // spent building the shaded presentation and fitting the view.
             const std::size_t index = scene_.add(baseName, std::move(shape), id, loadDuration);
-
-            std::optional<platform::benchmark::Report> report;
-            platform::benchmark::measure(&report, platform::benchmark::ALL, [&] {
-                auto presentation = new AIS_Shape(scene_.models()[index].shape.value());
-                // A mesh face has no surface to mesh again: draw its triangulation as is.
-                presentation->Attributes()->SetAutoTriangulation(false);
-                presentations_.push_back({presentation});
-
-                // Straight to shaded, with no selection mode: displaying in the
-                // default (wireframe) mode first builds a hidden presentation of
-                // every edge, and OCCT's picking structures for a large mesh take
-                // seconds and gigabytes on this thread. Clicks use a
-                // MeshPickIndex built in the background instead (see pick()).
-                context_->Display(presentation, AIS_Shaded, kNoSelection, false);
-                context_->UpdateCurrentViewer();
-                // A background import can land mid-orbit or mid-drag: don't
-                // yank the camera away from the user then.
-                if (!isInteracting_ || !isInteracting_())
-                    view_->FitAll(0.1, true);
-            });
-
-            const auto& model    = scene_.models()[index];
-            const auto  measured = report.value_or(platform::benchmark::Report{});
-            const auto  display  = measured.time.value_or(platform::benchmark::Duration::zero());
-            platform::logger::clog("[viewer] displayed '", model.name, "' (", measured, "; import ",
-                                   platform::benchmark::formatMilliseconds(model.loadDuration), ", total ",
-                                   platform::benchmark::formatMilliseconds(model.loadDuration + display), ")");
-            buildPickIndex(model.id);
+            const auto&       model = scene_.models()[index];
+            presentations_.push_back({new MeshPresentation(model.shape.value())});
+            fitOnShow_ = true;
+            present(model.id, Show::Logged);
             modelsChanged();
         }
 
@@ -249,16 +231,13 @@ namespace ui::framework::occt
         {
             index = scene_.insert(model, index);
             // A handle at once: passing a raw pointer makes a temporary handle that frees it.
-            const occ::handle<AIS_Shape> presentation = new AIS_Shape(scene_.models()[index].shape.value());
-            presentation->Attributes()->SetAutoTriangulation(false);
+            const occ::handle<MeshPresentation> presentation = new MeshPresentation(scene_.models()[index].shape.value());
             context_->SetLocation(presentation, TopLoc_Location(application::service::toTrsf(model.transform)));
             presentations_.insert(presentations_.begin() + static_cast<std::ptrdiff_t>(index), {presentation, visible});
             if (gizmoTargetIndex_ >= static_cast<int>(index))
                 ++gizmoTargetIndex_;
-            if (visible)
-                context_->Display(presentation, AIS_Shaded, kNoSelection, false);
+            present(model.id, Show::Quietly);
             view_->Redraw();
-            buildPickIndex(model.id);
             modelsChanged();
         }
 
@@ -281,11 +260,10 @@ namespace ui::framework::occt
             if (!index || !scene_.setShape(id, std::move(shape)))
                 return;
             // Same geometry: the placement (the presentation's location) stays.
-            const auto& presentation = presentations_[*index].shape;
-            presentation->SetShape(scene_.models()[*index].shape.value());
-            context_->Redisplay(presentation, false);
+            // A large mesh keeps its current look until the new one is ready.
+            presentations_[*index].shape->SetShape(scene_.models()[*index].shape.value());
+            present(id, Show::Redisplay);
             view_->Redraw();
-            buildPickIndex(id); // new triangles
         }
 
         void setSmoothShading(bool enabled)
@@ -412,6 +390,7 @@ namespace ui::framework::occt
 
         void fitAll()
         {
+            fitOnShow_ = false; // the user (or a restore) placed the camera
             view_->FitAll(0.1, true);
         }
 
@@ -422,21 +401,25 @@ namespace ui::framework::occt
 
         void rotate(const wxPoint& point)
         {
+            fitOnShow_ = false; // the user (or a restore) placed the camera
             view_->Rotation(point.x, point.y);
         }
 
         void startRotation(const wxPoint& point)
         {
+            fitOnShow_ = false; // the user (or a restore) placed the camera
             view_->StartRotation(point.x, point.y);
         }
 
         void pan(int dx, int dy)
         {
+            fitOnShow_ = false; // the user (or a restore) placed the camera
             view_->Pan(dx, dy, 1.0, false);
         }
 
         void zoom(double notches)
         {
+            fitOnShow_ = false; // the user (or a restore) placed the camera
             scale_ *= std::pow(1.15, notches);
             scale_ = std::clamp(scale_, 0.05, 20.0);
             view_->SetScale(scale_);
@@ -495,6 +478,7 @@ namespace ui::framework::occt
             if (!isValidIndex(modelIndex))
                 return;
 
+            fitOnShow_        = false;
             const auto target = static_cast<std::size_t>(modelIndex);
             for (const auto& entry : presentations_)
                 if (entry.visible)
@@ -663,6 +647,7 @@ namespace ui::framework::occt
 
         void setCamera(const ModelViewerPanel::CameraState& state)
         {
+            fitOnShow_         = false; // the user (or a restore) placed the camera
             const auto& camera = view_->Camera();
             camera->SetEyeAndCenter(gp_Pnt(state.eye[0], state.eye[1], state.eye[2]),
                                     gp_Pnt(state.center[0], state.center[1], state.center[2]));
@@ -757,7 +742,119 @@ namespace ui::framework::occt
             return gizmoDragging_;
         }
 
+        // Whether every model's display data is in (see present()).
+        [[nodiscard]] bool displaysReady() const
+        {
+            return std::ranges::none_of(presentations_, [](const Presentation& entry) { return entry.shape->isPending(); });
+        }
+
       private:
+        // How present() shows a model: a new one (logs its display time and
+        // frames the view, unless the camera was placed since), one put back
+        // (undo), or a new shape for one already shown.
+        enum class Show : std::uint8_t
+        {
+            Logged,
+            Quietly,
+            Redisplay,
+        };
+
+        // Gives a model's presentation its display data, then shows it (if
+        // visible). Small meshes, and B-Reps (drawn by AIS_Shape), at once.
+        // Large meshes are prepared on a worker (normals and GPU buffers:
+        // what froze the UI for half a second on Lucy) and only handed to
+        // the viewer, here on the UI thread, once ready; a new model shows
+        // nothing until then, a changed one keeps its previous look.
+        // The click index is built next (see buildPickIndex()), once the
+        // display work is done: started alongside it, it was left one worker.
+        void present(application::service::ModelId id, Show show)
+        {
+            const auto index = scene_.indexOf(id);
+            if (!index)
+                return;
+            const auto& model      = scene_.models()[*index];
+            const auto& entry      = presentations_[*index];
+            const auto  generation = ++displayGeneration_;
+            entry.shape->setPending(generation);
+
+            const bool isMesh = !model.shape.mesh().IsNull();
+            if (!runOnUi_ || !isMesh || model.shape.triangleCount() <= kBackgroundDisplayTriangles)
+            {
+                std::optional<platform::benchmark::Report> report;
+                platform::benchmark::measure(&report, platform::benchmark::ALL, [&] {
+                    entry.shape->setPrepared(generation, isMesh ? prepareMesh(model.shape) : nullptr);
+                    attach(*index, show);
+                });
+                logDisplayed(show, model, report, std::nullopt);
+                buildPickIndex(id);
+                return;
+            }
+
+            if (show != Show::Redisplay && entry.visible)
+                context_->Display(entry.shape, AIS_Shaded, kNoSelection, false); // draws nothing yet
+            const auto started = std::chrono::steady_clock::now();
+            platform::threading::Dispatcher::getInstance().submit(
+                "viewer.display", [this, id, generation, show, started, shape = model.shape, runOnUi = runOnUi_] {
+                    std::shared_ptr<const PreparedMesh> prepared;
+                    try
+                    {
+                        prepared = prepareMesh(shape);
+                    }
+                    catch (const std::bad_alloc&) // NOLINT(bugprone-empty-catch): drawn by AIS_Shape instead
+                    {
+                    }
+                    const platform::benchmark::Duration background = std::chrono::steady_clock::now() - started;
+                    runOnUi([this, id, generation, show, background, prepared = std::move(prepared)] mutable {
+                        const auto index = scene_.indexOf(id);
+                        if (!index || !presentations_[*index].shape->setPrepared(generation, std::move(prepared)))
+                            return; // removed, or a newer shape is being prepared
+                        std::optional<platform::benchmark::Report> report;
+                        platform::benchmark::measure(&report, platform::benchmark::ALL, [&] { attach(*index, show); });
+                        logDisplayed(show, scene_.models()[*index], report, background);
+                        buildPickIndex(id);
+                    });
+                });
+        }
+
+        // Hands a presentation whose data is in to the viewer.
+        void attach(std::size_t index, Show show)
+        {
+            const auto& entry = presentations_[index];
+            // Shown (or hidden) before: recompute it now, or when shown again.
+            if (context_->DisplayStatus(entry.shape) != PrsMgr_DisplayStatus_None)
+                context_->Redisplay(entry.shape, false);
+            else if (entry.visible)
+                // Straight to shaded, with no selection mode: displaying in the
+                // default (wireframe) mode first builds a hidden presentation of
+                // every edge, and OCCT's picking structures for a large mesh take
+                // seconds and gigabytes on this thread. Clicks use a
+                // MeshPickIndex built in the background instead (see pick()).
+                context_->Display(entry.shape, AIS_Shaded, kNoSelection, false);
+            context_->UpdateCurrentViewer();
+            // A background import can land mid-orbit or mid-drag: don't
+            // yank the camera away from the user then.
+            if (show == Show::Logged && fitOnShow_ && (!isInteracting_ || !isInteracting_()))
+                view_->FitAll(0.1, true);
+        }
+
+        // Import time was logged by the import task; this adds the time the
+        // UI thread spent showing the model (and the background preparation's).
+        static void logDisplayed(Show                                              show,
+                                 const application::service::SceneService::Model&  model,
+                                 const std::optional<platform::benchmark::Report>& report,
+                                 std::optional<platform::benchmark::Duration>      background)
+        {
+            if (show != Show::Logged)
+                return;
+            const auto measured = report.value_or(platform::benchmark::Report{});
+            const auto display  = measured.time.value_or(platform::benchmark::Duration::zero()) +
+                                  background.value_or(platform::benchmark::Duration::zero());
+            platform::logger::clog("[viewer] displayed '", model.name, "' (", measured,
+                                   background ? "; prepared in background " + platform::benchmark::formatMilliseconds(*background) : std::string(),
+                                   "; import ", platform::benchmark::formatMilliseconds(model.loadDuration), ", total ",
+                                   platform::benchmark::formatMilliseconds(model.loadDuration + display), ")");
+        }
+
         // Builds the model's MeshPickIndex on a worker thread; until it is
         // in, pick() uses its bounding box. A newer build for the same model
         // (a new mesh) wins over an older one still running.
@@ -769,8 +866,8 @@ namespace ui::framework::occt
             pickIndices_.erase(id);
             const auto generation = ++pickGenerations_[id];
             platform::threading::Dispatcher::getInstance().submit(
-                "viewer.pick_index", [this, id, generation, shape = model->shape, runOnUi = runOnUi_] {
-                    auto index = application::service::MeshPickIndex::build(shape);
+                application::service::kPickIndexOperation, [this, id, generation, shape = model->shape, runOnUi = runOnUi_] {
+                    auto index = application::service::buildPickIndex(shape);
                     runOnUi([this, id, generation, index = std::move(index)] {
                         if (pickGenerations_[id] == generation && scene_.find(id) != nullptr)
                             pickIndices_[id] = index;
@@ -829,14 +926,19 @@ namespace ui::framework::occt
         // What the viewport shows for one scene model.
         struct Presentation
         {
-            occ::handle<AIS_Shape> shape;
-            bool                   visible = true;
+            occ::handle<MeshPresentation> shape;
+            bool                          visible = true;
         };
 
         // One entry per scene model, at the same index.
         std::vector<Presentation> presentations_;
         double                    scale_         = 1.0;
         bool                      smoothShading_ = true;
+        // Tells present()'s background results apart (see MeshPresentation::setPending()).
+        std::uint64_t displayGeneration_ = 0;
+        // Whether a model shown later frames the view: set by each new
+        // model, cleared once the camera is placed (by the user or a restore).
+        bool fitOnShow_ = false;
 
         occ::handle<AIS_Manipulator>               manipulator_;
         occ::handle<AIS_Shape>                     manipulatorProxy_;
@@ -1722,6 +1824,11 @@ namespace ui::framework::occt
     bool ModelViewerPanel::PickDataReady() const
     {
         return initialized_ && viewer_->pickIndicesReady();
+    }
+
+    bool ModelViewerPanel::DisplayReady() const
+    {
+        return initialized_ && viewer_->displaysReady();
     }
 
     bool ModelViewerPanel::HasHoverHighlight() const

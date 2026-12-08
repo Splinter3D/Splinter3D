@@ -2,10 +2,15 @@
 
 #include "application/tasks/model_tasks.hpp"
 #include "geometry/occt/path.hpp"
+#include "platform/threading/dispatcher.hpp"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <fstream>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <sstream>
@@ -61,6 +66,38 @@ namespace application::workflow
         std::string targetName(int index)
         {
             return index == service::SceneService::kAllModels ? std::string("all") : std::to_string(index);
+        }
+
+        // How many rays a "pick" step casts: "rays", default 100.
+        std::size_t rayCount(const json& args)
+        {
+            if (!args.contains("rays"))
+                return 100;
+            const json& value = args.at("rays");
+            if (!value.is_number_integer() || value.get<long long>() < 1 || value.get<long long>() > 1'000'000)
+                throw StepError("\"rays\" must be an integer from 1 to 1000000");
+            return static_cast<std::size_t>(value.get<long long>());
+        }
+
+        // Casts `rays` lines straight down (-Z) through a grid over the
+        // index's box, as clicks on the model seen from above; the hits.
+        std::size_t castRays(const service::MeshPickIndex& index, std::size_t rays)
+        {
+            const auto  box  = index.bounds();
+            const auto  side = static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(rays))));
+            std::size_t hits = 0;
+            for (std::size_t ray = 0; ray < rays; ++ray)
+            {
+                // Cell centres, so no ray grazes the box's edge.
+                const std::size_t           column = ray % side;
+                const std::size_t           row    = ray / side;
+                const double                u      = (static_cast<double>(column) + 0.5) / static_cast<double>(side);
+                const double                v      = (static_cast<double>(row) + 0.5) / static_cast<double>(side);
+                const std::array<double, 3> origin{box[0] + u * (box[3] - box[0]), box[1] + v * (box[4] - box[1]), box[5] + 1.0};
+                if (index.intersect(origin, {0.0, 0.0, -1.0}))
+                    ++hits;
+            }
+            return hits;
         }
 
         int target(const json& args)
@@ -142,55 +179,8 @@ namespace application::workflow
             std::optional<platform::benchmark::Report> report;
             try
             {
-                platform::benchmark::measure(&report, platform::benchmark::Metrics::NOFPS, [&] {
-                    if (action == "open")
-                    {
-                        const auto path = resolve(args, baseDir);
-                        _run(tasks::importTask(_scene, _editor, path));
-                        const std::size_t index = _scene.size() - 1;
-                        _log << "[batch] " << prefix << ": open " << geometry::occt::toUtf8(path) << " -> model " << index << " '"
-                             << _scene.models()[index].name << "' in "
-                             << platform::benchmark::formatMilliseconds(_scene.models()[index].loadDuration) << "\n";
-                    }
-                    else if (action == "transform")
-                    {
-                        if (!args.is_object())
-                            throw StepError("expected an object");
-                        const auto                      move   = vector3(args, "move");
-                        const auto                      rotate = vector3(args, "rotate");
-                        const int                       index  = target(args);
-                        const geometry::occt::Transform transform{move[0], move[1], move[2], rotate[0], rotate[1], rotate[2]};
-                        for (const auto id : targets(_scene, index))
-                            _run(tasks::moveTask(_scene, _editor, id, transform));
-                        _log << "[batch] " << prefix << ": transform " << targetName(index) << "\n";
-                    }
-                    else if (action == "convert")
-                    {
-                        if (!args.is_object())
-                            throw StepError("expected an object");
-                        const int index = target(args);
-                        for (const auto id : targets(_scene, index))
-                            _run(tasks::convertTask(_scene, _editor, id));
-                        _log << "[batch] " << prefix << ": convert " << targetName(index) << "\n";
-                    }
-                    else if (action == "export")
-                    {
-                        const auto path = resolve(args, baseDir);
-                        if (_scene.empty())
-                            throw StepError("could not export to " + geometry::occt::toUtf8(path) + " (no model loaded)");
-                        _run(tasks::exportTask(_scene, path));
-                        _log << "[batch] " << prefix << ": export " << geometry::occt::toUtf8(path) << "\n";
-                    }
-                    else if (action == "clear")
-                    {
-                        _run(tasks::clearTask(_scene, _editor));
-                        _log << "[batch] " << prefix << ": clear\n";
-                    }
-                    else
-                    {
-                        throw StepError("unknown action \"" + action + "\"");
-                    }
-                });
+                platform::benchmark::measure(&report, platform::benchmark::Metrics::NOFPS,
+                                             [&] { _step(action, args, prefix, baseDir); });
             }
             catch (const std::exception& error)
             {
@@ -203,6 +193,95 @@ namespace application::workflow
 
         result.ok = true;
         return result;
+    }
+
+    void BatchRunner::_step(const std::string& action, const json& args, const std::string& prefix,
+                            const std::filesystem::path& baseDir)
+    {
+        if (action == "open")
+            _open(args, prefix, baseDir);
+        else if (action == "transform")
+            _transform(args, prefix);
+        else if (action == "convert")
+            _convert(args, prefix);
+        else if (action == "pick")
+            _pick(args, prefix);
+        else if (action == "export")
+            _export(args, prefix, baseDir);
+        else if (action == "clear")
+        {
+            _run(tasks::clearTask(_scene, _editor));
+            _log << "[batch] " << prefix << ": clear\n";
+        }
+        else
+            throw StepError("unknown action \"" + action + "\"");
+    }
+
+    void BatchRunner::_open(const json& args, const std::string& prefix, const std::filesystem::path& baseDir)
+    {
+        const auto path = resolve(args, baseDir);
+        _run(tasks::importTask(_scene, _editor, path));
+        const std::size_t index = _scene.size() - 1;
+        _log << "[batch] " << prefix << ": open " << geometry::occt::toUtf8(path) << " -> model " << index << " '"
+             << _scene.models()[index].name << "' in "
+             << platform::benchmark::formatMilliseconds(_scene.models()[index].loadDuration) << "\n";
+    }
+
+    void BatchRunner::_transform(const json& args, const std::string& prefix)
+    {
+        if (!args.is_object())
+            throw StepError("expected an object");
+        const auto                      move   = vector3(args, "move");
+        const auto                      rotate = vector3(args, "rotate");
+        const int                       index  = target(args);
+        const geometry::occt::Transform transform{move[0], move[1], move[2], rotate[0], rotate[1], rotate[2]};
+        for (const auto id : targets(_scene, index))
+            _run(tasks::moveTask(_scene, _editor, id, transform));
+        _log << "[batch] " << prefix << ": transform " << targetName(index) << "\n";
+    }
+
+    void BatchRunner::_convert(const json& args, const std::string& prefix)
+    {
+        if (!args.is_object())
+            throw StepError("expected an object");
+        const int index = target(args);
+        for (const auto id : targets(_scene, index))
+            _run(tasks::convertTask(_scene, _editor, id));
+        _log << "[batch] " << prefix << ": convert " << targetName(index) << "\n";
+    }
+
+    void BatchRunner::_pick(const json& args, const std::string& prefix)
+    {
+        // What a first click on a model waits for (its click index, built in
+        // the background once per mesh), then the clicks themselves.
+        if (!args.is_object())
+            throw StepError("expected an object");
+        const int         index = target(args);
+        const std::size_t rays  = rayCount(args);
+        for (const auto id : targets(_scene, index))
+        {
+            const auto*                                         model     = _scene.find(id);
+            const auto                                          start     = std::chrono::steady_clock::now();
+            const std::shared_ptr<const service::MeshPickIndex> pickIndex = platform::threading::Dispatcher::getInstance().run(
+                service::kPickIndexOperation, [&] { return service::buildPickIndex(model->shape); });
+            const auto built = std::chrono::steady_clock::now();
+            if (!pickIndex)
+                throw StepError("model '" + model->name + "' has no triangles to pick");
+            const std::size_t hits = castRays(*pickIndex, rays);
+            const auto        done = std::chrono::steady_clock::now();
+            _log << "[batch] " << prefix << ": pick '" << model->name << "': index built in "
+                 << platform::benchmark::formatMilliseconds(built - start) << ", " << rays << " ray(s) in "
+                 << platform::benchmark::formatMilliseconds(done - built) << " (" << hits << " hit the model)\n";
+        }
+    }
+
+    void BatchRunner::_export(const json& args, const std::string& prefix, const std::filesystem::path& baseDir)
+    {
+        const auto path = resolve(args, baseDir);
+        if (_scene.empty())
+            throw StepError("could not export to " + geometry::occt::toUtf8(path) + " (no model loaded)");
+        _run(tasks::exportTask(_scene, path));
+        _log << "[batch] " << prefix << ": export " << geometry::occt::toUtf8(path) << "\n";
     }
 
     std::string BatchRunner::reportJson(const Result& result)

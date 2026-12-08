@@ -228,6 +228,9 @@ namespace ui::framework::occt
         // Test-only: whether every model's click data (built in the
         // background after each load or mesh change) is in.
         [[nodiscard]] bool PickDataReady() const;
+        // Test-only: whether every model's display data (prepared in the
+        // background for large meshes) is in and handed to the viewer.
+        [[nodiscard]] bool DisplayReady() const;
         // Test-only: whether OCCT is hover-highlighting something.
         [[nodiscard]] bool HasHoverHighlight() const;
         // Test-only: whether smooth shading is applied to model presentations.

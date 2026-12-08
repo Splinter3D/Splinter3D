@@ -10,9 +10,11 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if defined(_WIN32)
@@ -314,17 +316,6 @@ namespace geometry::occt
             return mix((static_cast<std::uint64_t>(key[0]) << 32U | key[1]) ^ mix(key[2]));
         }
 
-        // Splits [0, count) into `parts` contiguous ranges; part p is [begin(p), begin(p + 1)).
-        struct Split
-        {
-            std::size_t count = 0;
-            std::size_t parts = 1;
-
-            [[nodiscard]] std::size_t begin(std::size_t part) const noexcept
-            {
-                return count / parts * part + std::min(part, count % parts);
-            }
-        };
     } // namespace
 
     bool isBinarySTL(const std::filesystem::path& path)
@@ -342,18 +333,205 @@ namespace geometry::occt
         return size == kHeaderSize + kFacetSize * static_cast<std::uintmax_t>(triangles);
     }
 
+    namespace
+    {
+        // Merges the corners of a mapped binary STL's facets into nodes, as
+        // RWStl does, in phases spread with parallelFor (see readBinarySTL()).
+        class CornerMerger
+        {
+          public:
+            CornerMerger(const unsigned char* records, std::size_t triangles, const ParallelFor& parallelFor)
+                : records_(records)
+                , parallelFor_(&parallelFor)
+                , triangles_(triangles)
+                , corners_(triangles * 3)
+                , buckets_(std::clamp<std::size_t>(corners_ / 2048, 1, std::size_t{1} << 14U))
+                , chunks_{corners_, std::min<std::size_t>(256, std::max<std::size_t>(1, corners_ / 4096))}
+            { }
+
+            // 1. Scatters corners into hash buckets: equal vertices share a
+            //    bucket. Each chunk counts, then writes, its corners at
+            //    precomputed offsets.
+            void scatter()
+            {
+                std::vector<std::uint32_t> counts(chunks_.parts * buckets_, 0);
+                forChunks([&](std::size_t chunk, std::size_t c) { ++counts[chunk * buckets_ + hashOf(keyOf(c)) % buckets_]; });
+
+                // Where each (chunk, bucket) starts writing: buckets in order,
+                // and within a bucket, chunks in order. counts is chunk-major,
+                // so the column sums and offsets are computed one bucket per call.
+                bucketStart_.assign(buckets_ + 1, 0);
+                std::vector<std::size_t> offsets(chunks_.parts * buckets_);
+                run(0, buckets_, [&](std::size_t bucket) {
+                    std::size_t total = 0;
+                    for (std::size_t chunk = 0; chunk < chunks_.parts; ++chunk)
+                        total += counts[chunk * buckets_ + bucket];
+                    bucketStart_[bucket + 1] = total;
+                });
+                std::partial_sum(bucketStart_.begin(), bucketStart_.end(), bucketStart_.begin());
+                run(0, buckets_, [&](std::size_t bucket) {
+                    std::size_t position = bucketStart_[bucket];
+                    for (std::size_t chunk = 0; chunk < chunks_.parts; ++chunk)
+                    {
+                        offsets[chunk * buckets_ + bucket] = position;
+                        position += counts[chunk * buckets_ + bucket];
+                    }
+                });
+                counts = {};
+                // Not zero-filled: one thread zeroing 4 bytes per corner (Lucy:
+                // 336 MB per array) was a large share of the import's
+                // sequential time. Every entry is written here, by the workers.
+                order_.resize(corners_);
+                forChunks([&](std::size_t chunk, std::size_t c) {
+                    order_[offsets[chunk * buckets_ + hashOf(keyOf(c)) % buckets_]++] = static_cast<std::uint32_t>(c);
+                });
+            }
+
+            // 2. In each bucket, sorts by (vertex, corner): every corner points
+            //    at the first corner (in file order) with the same vertex. Each
+            //    bucket's keys (a few thousand) are copied next to their corner
+            //    first, so the sort runs in cache: comparing straight from the
+            //    mapped file cost two random reads per comparison, and was most
+            //    of the import's time.
+            void findFirsts()
+            {
+                first_.resize(corners_); // every corner is in one bucket
+                run(0, buckets_, [&](std::size_t bucket) {
+                    thread_local std::vector<std::pair<Key, std::uint32_t>> local;
+                    local.clear();
+                    for (std::size_t i = bucketStart_[bucket]; i < bucketStart_[bucket + 1]; ++i)
+                        local.emplace_back(keyOf(order_[i]), order_[i]);
+                    std::ranges::sort(local);
+                    for (auto group = local.begin(); group != local.end();)
+                    {
+                        auto stop = group;
+                        while (stop != local.end() && stop->first == group->first)
+                            first_[(stop++)->second] = group->second;
+                        group = stop;
+                    }
+                });
+            }
+
+            // 3. Numbers the nodes in order of first appearance (RWStl's
+            //    order), then gives every corner its node (reusing order_).
+            void numberNodes()
+            {
+                std::vector<std::uint32_t> firstsBefore(chunks_.parts + 1, 0);
+                run(0, chunks_.parts, [&](std::size_t chunk) {
+                    std::uint32_t count = 0;
+                    for (std::size_t c = chunks_.begin(chunk); c < chunks_.begin(chunk + 1); ++c)
+                        count += first_[c] == c ? 1U : 0U;
+                    firstsBefore[chunk + 1] = count;
+                });
+                std::partial_sum(firstsBefore.begin(), firstsBefore.end(), firstsBefore.begin());
+                nodes_ = firstsBefore.back();
+                run(0, chunks_.parts, [&](std::size_t chunk) {
+                    std::uint32_t node = firstsBefore[chunk];
+                    for (std::size_t c = chunks_.begin(chunk); c < chunks_.begin(chunk + 1); ++c)
+                        if (first_[c] == c)
+                            order_[c] = ++node; // 1-based, as Poly_Triangulation
+                });
+                forChunks([&](std::size_t, std::size_t c) {
+                    if (first_[c] != c)
+                        order_[c] = order_[first_[c]];
+                });
+            }
+
+            // 4. Keeps the triangles whose three nodes differ, in file order,
+            //    in a triangulation storing its nodes as float or double. Null
+            //    if no triangle is left.
+            [[nodiscard]] occ::handle<Poly_Triangulation> build(bool doublePrecision) const
+            {
+                const Split                triangleChunks{triangles_, chunks_.parts};
+                std::vector<std::uint32_t> keptBefore(triangleChunks.parts + 1, 0);
+                run(0, triangleChunks.parts, [&](std::size_t chunk) {
+                    std::uint32_t count = 0;
+                    for (std::size_t t = triangleChunks.begin(chunk); t < triangleChunks.begin(chunk + 1); ++t)
+                        count += kept(t) ? 1U : 0U;
+                    keptBefore[chunk + 1] = count;
+                });
+                std::partial_sum(keptBefore.begin(), keptBefore.end(), keptBefore.begin());
+                if (keptBefore.back() == 0)
+                    return {};
+
+                occ::handle<Poly_Triangulation> mesh = new Poly_Triangulation();
+                mesh->SetDoublePrecision(doublePrecision); // STL stores floats: single loses nothing
+                mesh->ResizeNodes(static_cast<int>(nodes_), false);
+                mesh->ResizeTriangles(static_cast<int>(keptBefore.back()), false);
+                forChunks([&](std::size_t, std::size_t c) {
+                    if (first_[c] != c)
+                        return;
+                    const Key            key = keyOf(c);
+                    std::array<float, 3> xyz{};
+                    std::memcpy(xyz.data(), key.data(), sizeof(xyz));
+                    mesh->SetNode(static_cast<int>(order_[c]),
+                                  gp_Pnt(static_cast<double>(xyz[0]), static_cast<double>(xyz[1]), static_cast<double>(xyz[2])));
+                });
+                run(0, triangleChunks.parts, [&](std::size_t chunk) {
+                    int index = static_cast<int>(keptBefore[chunk]);
+                    for (std::size_t t = triangleChunks.begin(chunk); t < triangleChunks.begin(chunk + 1); ++t)
+                        if (kept(t))
+                            mesh->SetTriangle(++index, Poly_Triangle(static_cast<int>(order_[3 * t]), static_cast<int>(order_[3 * t + 1]),
+                                                                     static_cast<int>(order_[3 * t + 2])));
+                });
+                return mesh;
+            }
+
+          private:
+            void run(std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) const
+            {
+                runParallel(*parallelFor_, first, last, body);
+            }
+
+            // body(chunk, corner) for every corner, one chunk per parallelFor call.
+            template <typename Body>
+            void forChunks(const Body& body) const
+            {
+                run(0, chunks_.parts, [&](std::size_t chunk) {
+                    for (std::size_t c = chunks_.begin(chunk); c < chunks_.begin(chunk + 1); ++c)
+                        body(chunk, c);
+                });
+            }
+
+            [[nodiscard]] Key keyOf(std::size_t corner) const
+            {
+                Key key;
+                std::memcpy(key.data(), records_ + corner / 3 * kFacetSize + kNormalSize + corner % 3 * kVertexSize, kVertexSize);
+                // -0.0 is the same point as 0.0: one vertex, so the mesh (and the
+                // B-Rep built from it) has no seam there. RWStl keeps them apart.
+                for (auto& bits : key)
+                    if (bits == 0x80000000U)
+                        bits = 0;
+                return key;
+            }
+
+            // Whether triangle t's three nodes differ (once numberNodes() ran).
+            [[nodiscard]] bool kept(std::size_t t) const
+            {
+                const std::uint32_t a = order_[3 * t];
+                const std::uint32_t b = order_[3 * t + 1];
+                const std::uint32_t c = order_[3 * t + 2];
+                return a != b && b != c && a != c;
+            }
+
+            const unsigned char*               records_;
+            const ParallelFor*                 parallelFor_;
+            std::size_t                        triangles_;
+            std::size_t                        corners_;
+            std::size_t                        buckets_;
+            Split                              chunks_;
+            std::vector<std::size_t>           bucketStart_;
+            UninitializedVector<std::uint32_t> order_; // corners by bucket, then each corner's node
+            UninitializedVector<std::uint32_t> first_; // each corner's first corner with the same vertex
+            std::size_t                        nodes_ = 0;
+        };
+    } // namespace
+
     occ::handle<Poly_Triangulation> readBinarySTL(const std::filesystem::path& path,
                                                   const Message_ProgressRange& progress,
-                                                  const ParallelFor&           parallelFor)
+                                                  const ParallelFor&           parallelFor,
+                                                  bool                         doublePrecision)
     {
-        const auto run = [&](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
-            if (parallelFor)
-                parallelFor(first, last, body);
-            else
-                for (std::size_t i = first; i < last; ++i)
-                    body(i);
-        };
-
         const MappedFile file(path);
 #if !defined(_WIN32)
         const BusGuard guard(file.data(), file.size());
@@ -366,163 +544,28 @@ namespace geometry::occt
             throw std::runtime_error("Truncated or malformed binary STL file: " + toUtf8(path));
         if (declared == 0)
             throw std::runtime_error("No triangle in STL file: " + toUtf8(path));
-
-        const std::size_t triangles = declared;
-        const std::size_t corners   = triangles * 3;
         // Poly_Triangulation counts nodes and triangles with int.
-        if (corners > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        if (static_cast<std::size_t>(declared) * 3 > static_cast<std::size_t>(std::numeric_limits<int>::max()))
             throw std::runtime_error("STL file too large: " + toUtf8(path));
 
         Message_ProgressScope scope(progress, "Read binary STL", 4);
-        const auto            checkCancel = [&] {
+        const auto            step = [&] {
             if (scope.UserBreak())
                 throw std::runtime_error("STL import cancelled: " + toUtf8(path));
+            scope.Next();
         };
-        const unsigned char* records = file.data() + kHeaderSize;
-        const auto           keyOf   = [records](std::size_t corner) {
-            Key key;
-            std::memcpy(key.data(),
-                        records + corner / 3 * kFacetSize + kNormalSize + corner % 3 * kVertexSize,
-                        kVertexSize);
-            // -0.0 is the same point as 0.0: one vertex, so the mesh (and the
-            // B-Rep built from it) has no seam there. RWStl keeps them apart.
-            for (auto& bits : key)
-                if (bits == 0x80000000u)
-                    bits = 0;
-            return key;
-        };
-
-        // 1. Scatter corners into hash buckets: equal vertices share a bucket.
-        //    Each chunk counts, then writes, its corners at precomputed offsets.
-        const std::size_t          buckets = std::clamp<std::size_t>(corners / 2048, 1, std::size_t{1} << 14U);
-        const Split                chunks{corners, std::min<std::size_t>(256, std::max<std::size_t>(1, corners / 4096))};
-        std::vector<std::uint32_t> counts(chunks.parts * buckets, 0);
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            std::uint32_t* row = counts.data() + chunk * buckets;
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-                ++row[hashOf(keyOf(c)) % buckets];
-        });
-        std::vector<std::size_t> bucketStart(buckets + 1, 0);
-        std::vector<std::size_t> offsets(chunks.parts * buckets);
-        {
-            std::size_t position = 0;
-            for (std::size_t bucket = 0; bucket < buckets; ++bucket)
-            {
-                bucketStart[bucket] = position;
-                for (std::size_t chunk = 0; chunk < chunks.parts; ++chunk)
-                {
-                    offsets[chunk * buckets + bucket] = position;
-                    position += counts[chunk * buckets + bucket];
-                }
-            }
-            bucketStart[buckets] = position;
-        }
-        counts = {};
-        std::vector<std::uint32_t> order(corners);
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            std::size_t* next = offsets.data() + chunk * buckets;
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-                order[next[hashOf(keyOf(c)) % buckets]++] = static_cast<std::uint32_t>(c);
-        });
-        offsets = {};
-        checkCancel();
-        scope.Next();
-
-        // 2. In each bucket, sort by (vertex, corner): every corner points at
-        //    the first corner (in file order) with the same vertex.
-        std::vector<std::uint32_t> first(corners);
-        run(0, buckets, [&](std::size_t bucket) {
-            auto* begin = order.data() + bucketStart[bucket];
-            auto* end   = order.data() + bucketStart[bucket + 1];
-            std::sort(begin, end, [&](std::uint32_t a, std::uint32_t b) {
-                const Key ka = keyOf(a);
-                const Key kb = keyOf(b);
-                return ka != kb ? ka < kb : a < b;
-            });
-            for (auto* group = begin; group != end;)
-            {
-                const Key key  = keyOf(*group);
-                auto*     stop = group;
-                while (stop != end && keyOf(*stop) == key)
-                    first[*stop++] = *group;
-                group = stop;
-            }
-        });
-        checkCancel();
-        scope.Next();
-
-        // 3. Number the nodes in order of first appearance (RWStl's order),
-        //    then give every corner its node (reusing `order`).
-        std::vector<std::uint32_t> firstsBefore(chunks.parts + 1, 0);
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            std::uint32_t count = 0;
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-                if (first[c] == c)
-                    ++count;
-            firstsBefore[chunk + 1] = count;
-        });
-        std::partial_sum(firstsBefore.begin(), firstsBefore.end(), firstsBefore.begin());
-        const std::size_t           nodes  = firstsBefore.back();
-        std::vector<std::uint32_t>& nodeOf = order;
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            std::uint32_t node = firstsBefore[chunk];
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-                if (first[c] == c)
-                    nodeOf[c] = ++node; // 1-based, as Poly_Triangulation
-        });
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-                if (first[c] != c)
-                    nodeOf[c] = nodeOf[first[c]];
-        });
-        checkCancel();
-        scope.Next();
-
-        // 4. Keep the triangles whose three nodes differ, in file order, and
-        //    fill a single-precision triangulation.
-        const Split                triangleChunks{triangles, chunks.parts};
-        std::vector<std::uint32_t> keptBefore(triangleChunks.parts + 1, 0);
-        const auto                 kept = [&](std::size_t t) {
-            const std::uint32_t a = nodeOf[3 * t];
-            const std::uint32_t b = nodeOf[3 * t + 1];
-            const std::uint32_t c = nodeOf[3 * t + 2];
-            return a != b && b != c && a != c;
-        };
-        run(0, triangleChunks.parts, [&](std::size_t chunk) {
-            std::uint32_t count = 0;
-            for (std::size_t t = triangleChunks.begin(chunk); t < triangleChunks.begin(chunk + 1); ++t)
-                if (kept(t))
-                    ++count;
-            keptBefore[chunk + 1] = count;
-        });
-        std::partial_sum(keptBefore.begin(), keptBefore.end(), keptBefore.begin());
-        if (keptBefore.back() == 0)
+        CornerMerger merger(file.data() + kHeaderSize, declared, parallelFor);
+        merger.scatter();
+        step();
+        merger.findFirsts();
+        step();
+        merger.numberNodes();
+        step();
+        occ::handle<Poly_Triangulation> mesh = merger.build(doublePrecision);
+        if (mesh.IsNull())
             throw std::runtime_error("No triangle in STL file: " + toUtf8(path));
-
-        occ::handle<Poly_Triangulation> mesh = new Poly_Triangulation();
-        mesh->SetDoublePrecision(false); // STL stores floats: nothing is lost
-        mesh->ResizeNodes(static_cast<int>(nodes), false);
-        mesh->ResizeTriangles(static_cast<int>(keptBefore.back()), false);
-        run(0, chunks.parts, [&](std::size_t chunk) {
-            for (std::size_t c = chunks.begin(chunk); c < chunks.begin(chunk + 1); ++c)
-            {
-                if (first[c] != c)
-                    continue;
-                const Key key = keyOf(c);
-                float     xyz[3];
-                std::memcpy(xyz, key.data(), sizeof(xyz));
-                mesh->SetNode(static_cast<int>(nodeOf[c]), gp_Pnt(static_cast<double>(xyz[0]), static_cast<double>(xyz[1]), static_cast<double>(xyz[2])));
-            }
-        });
-        run(0, triangleChunks.parts, [&](std::size_t chunk) {
-            int index = static_cast<int>(keptBefore[chunk]);
-            for (std::size_t t = triangleChunks.begin(chunk); t < triangleChunks.begin(chunk + 1); ++t)
-                if (kept(t))
-                    mesh->SetTriangle(++index,
-                                      Poly_Triangle(static_cast<int>(nodeOf[3 * t]), static_cast<int>(nodeOf[3 * t + 1]),
-                                                    static_cast<int>(nodeOf[3 * t + 2])));
-        });
-        checkCancel();
+        if (scope.UserBreak())
+            throw std::runtime_error("STL import cancelled: " + toUtf8(path));
 #if !defined(_WIN32)
         const bool faulted = guard.faulted();
 #else

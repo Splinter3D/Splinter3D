@@ -272,13 +272,24 @@ namespace application::service
         static std::atomic<std::uint64_t> counter{0};
         std::filesystem::path             temporary = path;
         temporary += "." + std::to_string(std::random_device{}()) + "-" + std::to_string(counter++) + ".tmp";
-        if (!geometry::occt::writeSTL(placed, temporary, progress))
+        // Spread over the workers of the export task this runs in (one thread elsewhere).
+        const auto parallelFor = [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+            platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+        };
+        if (!geometry::occt::writeSTL(placed, temporary, progress, parallelFor))
         {
             std::error_code ec;
             std::filesystem::remove(temporary, ec);
             return std::nullopt;
         }
         return temporary;
+    }
+
+    std::shared_ptr<const MeshPickIndex> buildPickIndex(const Shape& shape)
+    {
+        return MeshPickIndex::build(shape, [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+            platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+        });
     }
 
     void releaseInBackground(geometry::occt::Shape shape)

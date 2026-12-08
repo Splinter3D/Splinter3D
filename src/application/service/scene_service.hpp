@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -192,6 +193,17 @@ namespace application::service
      * @param shape The shape to free; a null shape is ignored.
      */
     void releaseInBackground(geometry::occt::Shape shape);
+
+    /// The Dispatcher operation click indices are built under, by the viewer and batch mode alike (one learned profile).
+    inline constexpr const char* kPickIndexOperation = "viewer.pick_index";
+
+    /**
+     * @brief The click index of a model's shape (MeshPickIndex::build()),
+     * spread over the workers of the Dispatcher run it is called in (one
+     * thread outside a run): run it under kPickIndexOperation. nullptr if
+     * the shape has no triangles.
+     */
+    [[nodiscard]] std::shared_ptr<const MeshPickIndex> buildPickIndex(const Shape& shape);
 
     /**
      * @brief The slow half of exportSTL(): meshes and writes a uniquely named

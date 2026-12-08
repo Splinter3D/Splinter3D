@@ -7,12 +7,15 @@
 #include "support/wx_helpers.hpp"
 #include "ui/framework/occt/model_viewer_panel.hpp"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <gp_Pnt.hxx>
 #include <iostream>
 #include <sstream>
@@ -271,6 +274,59 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: logs import and display times
     const std::string log = captured.str();
     CHECK_THAT(log, ContainsSubstring("[scene] imported 'cube.stl' from ") && ContainsSubstring(" ms"));
     CHECK_THAT(log, ContainsSubstring("[viewer] displayed 'cube.stl' (time ") && ContainsSubstring(", total "));
+}
+
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a large mesh is prepared for display in the background", "[integration][ui][viewer]")
+{
+    // A 388 x 388 grid, two triangles per square (301 088): over the size
+    // the UI thread prepares at once.
+    const tests::support::TempDir dir;
+    const auto                    file = dir.path() / "grid.stl";
+    constexpr std::uint32_t       size = 388;
+    {
+        std::ofstream        out(file, std::ios::binary);
+        std::array<char, 80> header{};
+        out.write(header.data(), header.size());
+        const std::uint32_t triangles = 2 * size * size;
+        out.write(reinterpret_cast<const char*>(&triangles), sizeof(triangles)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+        const auto facet = [&out](std::array<float, 9> corners) {
+            const std::array<float, 3> normal{0.0F, 0.0F, 1.0F};
+            const std::uint16_t        attribute = 0;
+            out.write(reinterpret_cast<const char*>(normal.data()), sizeof(normal));   // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+            out.write(reinterpret_cast<const char*>(corners.data()), sizeof(corners)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+            out.write(reinterpret_cast<const char*>(&attribute), sizeof(attribute));   // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+        };
+        for (std::uint32_t row = 0; row < size; ++row)
+            for (std::uint32_t column = 0; column < size; ++column)
+            {
+                const auto x = static_cast<float>(column);
+                const auto y = static_cast<float>(row);
+                facet({x, y, 0.0F, x + 1.0F, y, 0.0F, x + 1.0F, y + 1.0F, 0.0F});
+                facet({x, y, 0.0F, x + 1.0F, y + 1.0F, 0.0F, x, y + 1.0F, 0.0F});
+            }
+    }
+
+    std::ostringstream captured;
+    std::streambuf*    previous = std::clog.rdbuf(captured.rdbuf());
+    platform::logger::logger::setDebug(true);
+    REQUIRE(panel->loadFile(file));
+    const bool shown = tests::support::pumpUntil([this] { return panel->tasks().idle() && panel->DisplayReady(); },
+                                                 std::chrono::seconds(60));
+    platform::logger::logger::setDebug(false);
+    std::clog.rdbuf(previous);
+
+    REQUIRE(shown);
+    CHECK(panel->hasModel());
+    CHECK_THAT(captured.str(), ContainsSubstring("[viewer] displayed 'grid.stl' (time ") &&
+                                   ContainsSubstring("; prepared in background "));
+
+    // Hidden and shown again: still drawn (the prepared data was used once).
+    panel->SetModelVisibility(0, false);
+    panel->SetModelVisibility(0, true);
+    CHECK(panel->GetModelVisibility() == std::vector<bool>{true});
+    panel->FitAll();
+    REQUIRE(tests::support::pumpUntil([this] { return panel->PickDataReady(); }, std::chrono::seconds(60)));
+    CHECK(panel->PickModelAt(wxPoint(panel->GetClientSize().x / 2, panel->GetClientSize().y / 2)) == 0);
 }
 
 TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: show and hide models", "[integration][ui][viewer]")

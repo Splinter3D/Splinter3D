@@ -251,7 +251,10 @@ namespace application::tasks
         };
         task.work = [shape, result, precision](TaskContext&) {
             if (shape->precision() && shape->precision() != precision)
-                *result = geometry::occt::Shape::withPrecision(*shape, precision);
+                *result = geometry::occt::Shape::withPrecision(
+                    *shape, precision, [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+                        platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+                    });
         };
         task.apply = [&editor, id, result] {
             if (*result)

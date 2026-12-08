@@ -174,3 +174,29 @@ TEST_CASE("WorkerPool: post runs the task on a pool thread without context", "[p
     REQUIRE(thread != std::this_thread::get_id());
     REQUIRE_FALSE(hadContext);
 }
+
+TEST_CASE("WorkerPool: a slow thread does not hold the rest of the range", "[platform][threading]")
+{
+    // The caller stalls on the first index it takes; with one fixed slice per
+    // worker, the 15 other indices of its slice would wait for it.
+    WorkerPool        pool(3);
+    const auto        caller        = std::this_thread::get_id();
+    std::atomic<int>  byOthers      = 0;
+    std::atomic<bool> callerStalled = false;
+    std::atomic<bool> waitedOut     = false;
+    pool.parallelFor(0, 64, 4, [&](std::size_t) {
+        if (std::this_thread::get_id() != caller)
+        {
+            ++byOthers;
+            return;
+        }
+        if (callerStalled.exchange(true))
+            return;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (byOthers < 63 && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::yield();
+        waitedOut = byOthers < 63;
+    });
+    CHECK_FALSE(waitedOut);
+    CHECK(byOthers == 63);
+}

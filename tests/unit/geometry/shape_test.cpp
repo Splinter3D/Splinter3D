@@ -1,15 +1,19 @@
 #include "geometry/occt/shape.hpp"
+#include "platform/threading/dispatcher.hpp"
 #include "support/progress_probe.hpp"
 
 #include <BRepBndLib.hxx>
 #include <Bnd_Box.hxx>
+#include <Poly_Triangulation.hxx>
 #include <StlAPI_Reader.hxx>
 #include <TopAbs_ShapeEnum.hxx>
 #include <TopExp_Explorer.hxx>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <stdexcept>
 #include <string>
 
@@ -154,4 +158,48 @@ TEST_CASE("Shape::fromSTL: stops when cancelled", "[geometry][shape]")
     probe->cancel                                    = true;
     REQUIRE_THROWS_AS(geometry::occt::Shape::fromSTL(kAssets / "stl" / "binary" / "model.stl", probe->Start()),
                       std::runtime_error);
+}
+
+TEST_CASE("Shape::withPrecision: the same copy when spread over workers", "[geometry][shape]")
+{
+    using geometry::occt::Shape;
+    // Several copy chunks' worth of nodes and triangles.
+    constexpr int                   size = 300;
+    occ::handle<Poly_Triangulation> grid = new Poly_Triangulation();
+    grid->SetDoublePrecision(false);
+    grid->ResizeNodes((size + 1) * (size + 1), false);
+    grid->ResizeTriangles(2 * size * size, false);
+    const auto node = [](int x, int y) { return y * (size + 1) + x + 1; };
+    for (int y = 0; y <= size; ++y)
+        for (int x = 0; x <= size; ++x)
+            grid->SetNode(node(x, y), gp_Pnt(x * 0.1, y * 0.3, (x + y) * 0.7));
+    int triangle = 0;
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x)
+        {
+            grid->SetTriangle(++triangle, Poly_Triangle(node(x, y), node(x + 1, y), node(x + 1, y + 1)));
+            grid->SetTriangle(++triangle, Poly_Triangle(node(x, y), node(x + 1, y + 1), node(x, y + 1)));
+        }
+    const Shape single = Shape::fromMesh(grid);
+
+    Shape dbl;
+    platform::threading::Dispatcher::getInstance().run("test.precision", [&] {
+        dbl = Shape::withPrecision(single, Shape::Precision::Double,
+                                   [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+                                       platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+                                   });
+    });
+    REQUIRE(dbl.precision() == Shape::Precision::Double);
+    REQUIRE(dbl.mesh()->NbNodes() == grid->NbNodes());
+    REQUIRE(dbl.mesh()->NbTriangles() == grid->NbTriangles());
+    for (int i = 1; i <= grid->NbNodes(); ++i)
+        REQUIRE(dbl.mesh()->Node(i).IsEqual(grid->Node(i), 0.0));
+    for (int i = 1; i <= grid->NbTriangles(); ++i)
+    {
+        int a[3];
+        int b[3];
+        dbl.mesh()->Triangle(i).Get(a[0], a[1], a[2]);
+        grid->Triangle(i).Get(b[0], b[1], b[2]);
+        REQUIRE((a[0] == b[0] && a[1] == b[1] && a[2] == b[2]));
+    }
 }

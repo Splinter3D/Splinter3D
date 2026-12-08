@@ -1,16 +1,21 @@
 #include "geometry/occt/mesh_pick_index.hpp"
 #include "geometry/occt/shape.hpp"
+#include "platform/threading/dispatcher.hpp"
 
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <Poly_Triangulation.hxx>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
+#include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <gp_Dir.hxx>
 #include <gp_Lin.hxx>
 #include <gp_Pnt.hxx>
+#include <memory>
 #include <optional>
 
 using Catch::Matchers::WithinAbs;
@@ -96,8 +101,18 @@ TEST_CASE("MeshPickIndex: B-Rep faces are picked through their triangulation", "
 
 TEST_CASE("MeshPickIndex: agrees with the surface on a large mesh", "[geometry][pick]")
 {
-    constexpr int n     = 120; // 28 800 triangles: deep enough to exercise the tree
-    const auto    index = MeshPickIndex::build(terrain(n));
+    constexpr int                        n = 400; // 320 000 triangles: many chunks, subtrees and radix digits
+    std::shared_ptr<const MeshPickIndex> index;
+    const bool                           parallel = GENERATE(false, true);
+    CAPTURE(parallel);
+    if (parallel)
+        platform::threading::Dispatcher::getInstance().run("test.pick_index", [&] {
+            index = MeshPickIndex::build(terrain(n), [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+                platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+            });
+        });
+    else
+        index = MeshPickIndex::build(terrain(n));
     REQUIRE(index != nullptr);
 
     for (int j = 0; j < n; j += 7)

@@ -13,13 +13,16 @@ namespace platform::threading
     /**
      * @brief A fixed set of worker threads sharing one FIFO task queue.
      *
-     * parallelFor() is the only way in. It splits the range into slices that
-     * the calling thread and the queued tasks claim one at a time; the caller
-     * claims slices until none is left, then only waits for slices other
-     * threads are already running. So a parallelFor() nested in another one
-     * cannot deadlock on a full pool, and a caller never runs another call's
-     * work. Each slice runs under the submitter's ExecutionContext with its
-     * share of maxWorkers as the budget, so nested work stays within it.
+     * parallelFor() is the only way in. It splits the range into slices
+     * (several per worker when the range allows, so faster threads take
+     * more) that the calling thread and up to maxWorkers - 1 queued tasks
+     * claim one at a time; the caller claims slices until none is left, then
+     * only waits for slices other threads are already running. So a
+     * parallelFor() nested in another one cannot deadlock on a full pool, and
+     * a caller never runs another call's work. Each slice runs under the
+     * submitter's ExecutionContext with its share of maxWorkers as the
+     * budget (its claimer's share when there are more slices than
+     * claimers), so nested work stays within it.
      */
     class WorkerPool final
     {
@@ -56,6 +59,9 @@ namespace platform::threading
 
       private:
         using Task = std::function<void()>;
+
+        // Slices per claimer when the range has enough indices.
+        static constexpr std::size_t kBlocksPerClaimer = 16;
 
         void _workerLoop();
 
