@@ -435,8 +435,11 @@ namespace ui::framework::occt
         // Visibility of every model, in load order (scene indices).
         [[nodiscard]] std::vector<bool> modelVisibility() const
         {
-            std::vector<bool> visibility(presentations_.size());
-            std::ranges::transform(presentations_, visibility.begin(), [](const auto& entry) { return entry.visible; });
+            // Appended: vector<bool>::iterator is not an output iterator for
+            // std::ranges before libstdc++ 13 (GCC 11 on Ubuntu 22.04).
+            std::vector<bool> visibility;
+            visibility.reserve(presentations_.size());
+            std::ranges::transform(presentations_, std::back_inserter(visibility), [](const auto& entry) { return entry.visible; });
             return visibility;
         }
 
