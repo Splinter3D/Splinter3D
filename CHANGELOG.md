@@ -1,7 +1,10 @@
+## v0.3.0-rc.6 (2026-12-08)
+
 ## v0.3.0-rc.5 (2026-12-05)
 
 ### Feat
 
+- batch benchmark report and perf CI workflows
 - architecture check scripts
 - check code quality on pre-commit and pr on dev/main
 - check code quality on pre-commit and pr on dev/main
