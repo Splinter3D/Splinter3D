@@ -2,8 +2,9 @@
 # (ci-release.yml and compile-on-pr.yml) via install/build/verify command strings run
 # through the matching shell. Not triggered directly - only invoked with `uses:`.
 # The Apple signing and notarization secrets are environment secrets of `dev` and
-# `production`: the job only sees them when the caller passes `environment` (ci-release.yml).
-# PR builds (compile-on-pr.yml) pass none, so they never get the certificate.
+# `production`: the job only sees them when the caller passes `environment` and
+# `secrets: inherit` (ci-release.yml). PR builds (compile-on-pr.yml) pass neither, only
+# `token`, so they never get the certificate.
 name: Build package (reusable)
 
 on:
@@ -62,15 +63,17 @@ on:
         default: ''
     secrets:
       token:
-        required: true
+        description: "Token for the GitHub API; defaults to the run's GITHUB_TOKEN (callers using secrets: inherit)"
+        required: false
 
 jobs:
   build:
     runs-on: ${{ inputs.runs_on }}
-    # A caller cannot pass environment secrets: the job reads them by joining the environment.
+    # A caller cannot pass environment secrets: the job reads them by joining the environment,
+    # and only when the caller uses `secrets: inherit`.
     environment: ${{ inputs.environment }}
     env:
-      GITHUB_TOKEN: ${{ secrets.token }}
+      GITHUB_TOKEN: ${{ secrets.token || github.token }}
       WORKSPACE: ${{ github.workspace }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_DEV_ID_CERT_B64: ${{ secrets.APPLE_DEV_ID_CERT_B64 }}
