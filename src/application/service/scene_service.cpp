@@ -3,6 +3,7 @@
 #include "geometry/occt/path.hpp"
 #include "geometry/occt/stl_writer.hpp"
 #include "platform/logger/logger.hpp"
+#include "platform/telemetry/sample.hpp"
 #include "platform/threading/dispatcher.hpp"
 
 #include <algorithm>
@@ -283,6 +284,8 @@ namespace application::service
 
     std::shared_ptr<const MeshPickIndex> buildPickIndex(const Shape& shape)
     {
+        // The input size telemetry compares costs by (in the run's sample, if the user opted in).
+        platform::telemetry::annotate("triangles", static_cast<double>(shape.triangleCount()));
         return MeshPickIndex::build(shape, [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
             platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
         });

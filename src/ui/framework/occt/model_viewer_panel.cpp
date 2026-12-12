@@ -5,6 +5,8 @@
 #include "mesh_presentation.hpp"
 #include "platform/benchmark/benchmark.hpp"
 #include "platform/logger/logger.hpp"
+#include "platform/telemetry/sample.hpp"
+#include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 #include "ui/dialogs/dialogs.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
@@ -798,7 +800,7 @@ namespace ui::framework::occt
                     entry.shape->setPrepared(generation, isMesh ? prepareMesh(model.shape) : nullptr);
                     attach(*index, show);
                 });
-                logDisplayed(show, model, report, std::nullopt);
+                reportDisplayed(show, model, report, std::nullopt);
                 buildPickIndex(id);
                 return;
             }
@@ -807,7 +809,9 @@ namespace ui::framework::occt
                 context_->Display(entry.shape, AIS_Shaded, kNoSelection, false); // draws nothing yet
             const auto started = std::chrono::steady_clock::now();
             platform::threading::Dispatcher::getInstance().submit(
-                "viewer.display", [this, id, generation, show, started, shape = model.shape, runOnUi = runOnUi_] {
+                application::service::kDisplayPrepareOperation, [this, id, generation, show, started, shape = model.shape, runOnUi = runOnUi_] {
+                    // The input size telemetry compares costs by (in this run's sample, if the user opted in).
+                    platform::telemetry::annotate("triangles", static_cast<double>(shape.triangleCount()));
                     std::shared_ptr<const PreparedMesh> prepared;
                     try
                     {
@@ -823,7 +827,7 @@ namespace ui::framework::occt
                             return; // removed, or a newer shape is being prepared
                         std::optional<platform::benchmark::Report> report;
                         platform::benchmark::measure(&report, platform::benchmark::Metrics::ALL, [&] { attach(*now, show); });
-                        logDisplayed(show, scene_->models()[*now], report, background);
+                        reportDisplayed(show, scene_->models()[*now], report, background);
                         buildPickIndex(id);
                     });
                 });
@@ -850,22 +854,31 @@ namespace ui::framework::occt
                 view_->FitAll(0.1, true);
         }
 
-        // Import time was logged by the import task; this adds the time the
-        // UI thread spent showing the model (and the background preparation's).
-        static void logDisplayed(Show                                              show,
-                                 const application::service::SceneService::Model&  model,
-                                 const std::optional<platform::benchmark::Report>& report,
-                                 std::optional<platform::benchmark::Duration>      background)
+        // Records a display in telemetry (a no-op unless the user opted in):
+        // its UI-thread step, whose longest frame is how long the UI froze,
+        // and for a new model the time until it showed (import, background
+        // preparation, UI step). A new model's display is also logged, after
+        // the import task's own line.
+        static void reportDisplayed(Show                                              show,
+                                    const application::service::SceneService::Model&  model,
+                                    const std::optional<platform::benchmark::Report>& report,
+                                    std::optional<platform::benchmark::Duration>      background)
         {
+            const auto                            measured  = report.value_or(platform::benchmark::Report{});
+            const auto                            display   = measured.time.value_or(platform::benchmark::Duration::zero()) +
+                                                              background.value_or(platform::benchmark::Duration::zero());
+            const platform::telemetry::Attributes size      = {{"triangles", static_cast<double>(model.shape.triangleCount())}};
+            auto&                                 telemetry = platform::telemetry::Telemetry::getInstance();
+            telemetry.record(application::service::kDisplayOperation, measured, size);
             if (show != Show::Logged)
                 return;
-            const auto measured = report.value_or(platform::benchmark::Report{});
-            const auto display  = measured.time.value_or(platform::benchmark::Duration::zero()) +
-                                  background.value_or(platform::benchmark::Duration::zero());
+            platform::benchmark::Report shown;
+            shown.time = model.loadDuration + display;
+            telemetry.record(application::service::kModelShownOperation, shown, size);
             platform::logger::clog("[viewer] displayed '", model.name, "' (", measured,
                                    background ? "; prepared in background " + platform::benchmark::formatMilliseconds(*background) : std::string(),
                                    "; import ", platform::benchmark::formatMilliseconds(model.loadDuration), ", total ",
-                                   platform::benchmark::formatMilliseconds(model.loadDuration + display), ")");
+                                   platform::benchmark::formatMilliseconds(*shown.time), ")");
         }
 
         // Builds the model's MeshPickIndex on a worker thread; until it is

@@ -3,6 +3,7 @@
 #include "geometry/occt/transform.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/settings/settings_registry.hpp"
+#include "support/telemetry_capture.hpp"
 #include "support/temp_dir.hpp"
 #include "support/wx_helpers.hpp"
 #include "ui/framework/occt/model_viewer_panel.hpp"
@@ -276,6 +277,31 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: logs import and display times
     CHECK_THAT(log, ContainsSubstring("[viewer] displayed 'cube.stl' (time ") && ContainsSubstring(", total "));
 }
 
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: tells telemetry the display step and the time to model shown",
+                 "[integration][ui][viewer][telemetry]")
+{
+    tests::support::TelemetryCapture capture;
+    REQUIRE(panel->loadFile(kCube));
+    REQUIRE(tests::support::pumpUntil([this] { return panel->tasks().idle() && panel->DisplayReady() && panel->PickDataReady(); }));
+    // A run's sample is recorded just after it hands its result to the UI thread.
+    REQUIRE(tests::support::pumpUntil([&capture] { return !capture.samples("viewer.pick_index").empty(); }));
+
+    const auto imports = capture.samples("model.import");
+    const auto display = capture.samples("viewer.display");
+    const auto shown   = capture.samples("model.shown");
+    const auto index   = capture.samples("viewer.pick_index");
+    REQUIRE(imports.size() == 1);
+    REQUIRE(display.size() == 1);
+    REQUIRE(shown.size() == 1);
+    CHECK(display[0].at("attributes").at("triangles") == 12.0);
+    CHECK(display[0].contains("wall_ms"));
+    CHECK(shown[0].at("attributes").at("triangles") == 12.0);
+    // Import plus display: never shorter than the import alone.
+    CHECK(shown[0].at("wall_ms").get<double>() >= imports[0].at("wall_ms").get<double>());
+    REQUIRE(index.size() == 1);
+    CHECK(index[0].at("attributes").at("triangles") == 12.0);
+}
+
 TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a large mesh is prepared for display in the background", "[integration][ui][viewer]")
 {
     // A 388 x 388 grid, two triangles per square (301 088): over the size
@@ -306,8 +332,9 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a large mesh is prepared for 
             }
     }
 
-    std::ostringstream captured;
-    std::streambuf*    previous = std::clog.rdbuf(captured.rdbuf());
+    tests::support::TelemetryCapture telemetry;
+    std::ostringstream               captured;
+    std::streambuf*                  previous = std::clog.rdbuf(captured.rdbuf());
     platform::logger::logger::setDebug(true);
     REQUIRE(panel->loadFile(file));
     const bool shown = tests::support::pumpUntil([this] { return panel->tasks().idle() && panel->DisplayReady(); },
@@ -319,6 +346,10 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a large mesh is prepared for 
     CHECK(panel->hasModel());
     CHECK_THAT(captured.str(), ContainsSubstring("[viewer] displayed 'grid.stl' (time ") &&
                                    ContainsSubstring("; prepared in background "));
+    REQUIRE(tests::support::pumpUntil([&telemetry] { return !telemetry.samples("viewer.display.prepare").empty(); })); // recorded just after the hand-over
+    const auto prepared = telemetry.samples("viewer.display.prepare");
+    REQUIRE(prepared.size() == 1);
+    CHECK(prepared[0].at("attributes").at("triangles") == static_cast<double>(2 * size * size));
 
     // Hidden and shown again: still drawn (the prepared data was used once).
     panel->SetModelVisibility(0, false);

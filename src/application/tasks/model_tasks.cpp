@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -45,6 +46,22 @@ namespace application::tasks
                 return model->name;
             const std::string pending = scene.reservedName(id); // still being imported
             return pending.empty() ? platform::locale::tr("tasks.model_fallback") : pending;
+        }
+
+        // The input size telemetry compares costs by (sent only if the user
+        // opted in). Call it from a task's work: it runs inside the task's
+        // Dispatcher run, whose sample collects the annotation.
+        void annotateTriangles(const geometry::occt::Shape& shape)
+        {
+            platform::telemetry::annotate("triangles", static_cast<double>(shape.triangleCount()));
+        }
+
+        void annotateTriangles(const std::vector<service::SceneService::Model>& models)
+        {
+            const double triangles = std::accumulate(models.begin(), models.end(), 0.0, [](double sum, const auto& model) {
+                return sum + static_cast<double>(model.shape.triangleCount());
+            });
+            platform::telemetry::annotate("triangles", triangles);
         }
 
         // Fails the task if the model went away before its turn came.
@@ -102,7 +119,7 @@ namespace application::tasks
             // Input sizes for telemetry (sent only if the user opted in): this runs inside the import's Dispatcher run.
             if (bytes)
                 platform::telemetry::annotate("file_bytes", static_cast<double>(*bytes));
-            platform::telemetry::annotate("triangles", static_cast<double>(result->shape.triangleCount()));
+            annotateTriangles(result->shape);
         };
         task.discard = [&scene, id] { scene.releaseId(id); };
         // Init-captures: a const string captured as is is a const member, which
@@ -142,6 +159,7 @@ namespace application::tasks
         // path as it was.
         const auto temporary = std::make_shared<std::optional<std::filesystem::path>>();
         task.work            = [target = path, snapshot, temporary](TaskContext& context) {
+            annotateTriangles(*snapshot);
             *temporary = service::writeSTLTemporary(*snapshot, target, context.progressRange());
             if (*temporary)
                 return;
@@ -219,6 +237,7 @@ namespace application::tasks
             return Problem();
         };
         task.work = [mesh, result](TaskContext& context) {
+            annotateTriangles(*mesh);
             *result = mesh->mesh().IsNull() ? *mesh // already a B-Rep (e.g. a cut's result)
                                             : geometry::occt::Shape::toBRep(*mesh, context.progressRange());
         };
@@ -255,6 +274,7 @@ namespace application::tasks
             return Problem();
         };
         task.work = [shape, result, precision](TaskContext&) {
+            annotateTriangles(*shape);
             if (shape->precision() && shape->precision() != precision)
                 *result = geometry::occt::Shape::withPrecision(
                     *shape, precision, [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {

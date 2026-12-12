@@ -1,14 +1,13 @@
 #include "application/tasks/model_tasks.hpp"
 #include "application/tasks/scene_editor.hpp"
 #include "application/tasks/task_manager.hpp"
-#include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 #include "support/manual_poster.hpp"
+#include "support/telemetry_capture.hpp"
 #include "support/temp_dir.hpp"
 
 #include <TopExp_Explorer.hxx>
 #include <TopoDS_TShape.hxx>
-#include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <filesystem>
@@ -65,34 +64,37 @@ TEST_CASE_METHOD(SyncFixture, "Model tasks: import adds the model under its rese
 TEST_CASE_METHOD(SyncFixture, "Model tasks: an import tells telemetry its file size and triangle count",
                  "[application][tasks][telemetry]")
 {
-    tests::support::TempDir     dir;
-    std::vector<nlohmann::json> bodies;
-    auto&                       telemetry = platform::telemetry::Telemetry::getInstance();
-    platform::telemetry::Config config;
-    config.directory    = dir.path();
-    config.endpoint     = "http://telemetry.invalid/v1/reports";
-    config.appVersion   = "1.0.0";
-    config.channel      = "dev";
-    config.flushOnStart = false;
-    config.interval     = std::chrono::hours(1);
-    config.sender       = [&bodies](const std::string&, const std::string& body, const std::atomic<bool>&) {
-        bodies.push_back(nlohmann::json::parse(body));
-        return platform::telemetry::SendResult::Sent;
-    };
-    telemetry.reset();
-    telemetry.configure(std::move(config));
-    telemetry.setEnabled(true);
-
+    tests::support::TelemetryCapture capture;
     manager.submit(tasks::importTask(scene, editor, kCube));
-    telemetry.flush();
-    telemetry.reset();
 
-    REQUIRE(bodies.size() == 1);
-    const auto& samples = bodies.front().at("samples");
+    const auto samples = capture.samples();
     REQUIRE(samples.size() == 1);
     CHECK(samples[0].at("operation") == "model.import");
     CHECK(samples[0].at("attributes").at("file_bytes") == static_cast<double>(std::filesystem::file_size(kCube)));
     CHECK(samples[0].at("attributes").at("triangles") == 12.0);
+}
+
+TEST_CASE_METHOD(SyncFixture, "Model tasks: export, convert and precision tell telemetry their triangle count",
+                 "[application][tasks][telemetry]")
+{
+    manager.submit(tasks::importTask(scene, editor, kCube));
+    manager.submit(tasks::importTask(scene, editor, kCube));
+    const auto                    id = scene.models()[0].id;
+    const tests::support::TempDir dir;
+
+    tests::support::TelemetryCapture capture;
+    manager.submit(tasks::exportTask(scene, dir.path() / "out.stl"));
+    manager.submit(tasks::convertTask(scene, editor, id));
+    manager.submit(tasks::precisionTask(scene, editor, id, Shape::Precision::Double));
+
+    const auto samples = capture.samples();
+    REQUIRE(samples.size() == 3);
+    CHECK(samples[0].at("operation") == "model.export");
+    CHECK(samples[0].at("attributes").at("triangles") == 24.0); // both models
+    CHECK(samples[1].at("operation") == "model.convert");
+    CHECK(samples[1].at("attributes").at("triangles") == 12.0);
+    CHECK(samples[2].at("operation") == "model.precision");
+    CHECK(samples[2].at("attributes").at("triangles") == 12.0);
 }
 
 TEST_CASE_METHOD(SyncFixture, "Model tasks: importing a missing file fails", "[application][tasks]")

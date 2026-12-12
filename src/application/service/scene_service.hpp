@@ -197,11 +197,19 @@ namespace application::service
     /// The Dispatcher operation click indices are built under, by the viewer and batch mode alike (one learned profile).
     inline constexpr const char* kPickIndexOperation = "viewer.pick_index";
 
+    /// The Dispatcher operation a large mesh's display data (normals, GPU buffers) is prepared under, off the UI thread.
+    inline constexpr const char* kDisplayPrepareOperation = "viewer.display.prepare";
+    /// Telemetry: the display step's work on the UI thread, with its longest frame (how long the UI froze).
+    inline constexpr const char* kDisplayOperation = "viewer.display";
+    /// Telemetry: a new model's import plus its display, until it shows (time to model shown).
+    inline constexpr const char* kModelShownOperation = "model.shown";
+
     /**
      * @brief The click index of a model's shape (MeshPickIndex::build()),
      * spread over the workers of the Dispatcher run it is called in (one
-     * thread outside a run): run it under kPickIndexOperation. nullptr if
-     * the shape has no triangles.
+     * thread outside a run): run it under kPickIndexOperation. Tells the
+     * run's telemetry sample the shape's triangle count. nullptr if the
+     * shape has no triangles.
      */
     [[nodiscard]] std::shared_ptr<const MeshPickIndex> buildPickIndex(const Shape& shape);
 
