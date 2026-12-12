@@ -183,7 +183,7 @@ TEST_CASE("Benchmark: measure() fills only the requested metrics", "[platform][b
 
     FrameClock::tick(); // a UI is running, so only the mask keeps longestFrame out
 
-    measure(&report, platform::benchmark::Time | platform::benchmark::RAM, [] { sleepFor(kSleep); });
+    measure(&report, platform::benchmark::Metrics::Time | platform::benchmark::Metrics::RAM, [] { sleepFor(kSleep); });
 
     REQUIRE(report.has_value());
     REQUIRE(report->time.has_value());
@@ -227,7 +227,7 @@ TEST_CASE("Benchmark: frames stay short while the UI keeps ticking", "[platform]
     });
 
     std::optional<Report> report;
-    measure(&report, platform::benchmark::Time | platform::benchmark::FPS, [] { sleepFor(3 * kSleep); });
+    measure(&report, platform::benchmark::Metrics::Time | platform::benchmark::Metrics::FPS, [] { sleepFor(3 * kSleep); });
 
     stop = true;
     ui.join();
@@ -244,7 +244,7 @@ TEST_CASE("Benchmark: a frozen UI shows as one frame lasting the whole call", "[
 
     std::optional<Report> report;
     // ...then blocks on it, as when the call runs on the UI thread.
-    measure(&report, platform::benchmark::Time | platform::benchmark::FPS, [] { sleepFor(kSleep); });
+    measure(&report, platform::benchmark::Metrics::Time | platform::benchmark::Metrics::FPS, [] { sleepFor(kSleep); });
 
     REQUIRE(report.has_value());
     REQUIRE(report->time.has_value());
@@ -257,7 +257,7 @@ TEST_CASE("Benchmark: measure() samples CPU time and resident memory", "[platfor
 {
     std::optional<Report> report;
 
-    measure(&report, platform::benchmark::NOFPS, [] {
+    measure(&report, platform::benchmark::Metrics::NOFPS, [] {
         std::vector<char> buffer(8 * 1024 * 1024, 1); // touched, so it is resident
         volatile long     sum = 0;
         for (const char value : buffer)
@@ -355,8 +355,9 @@ TEST_CASE("Benchmark: OS counters are not sampled unless requested", "[platform]
 
 TEST_CASE("Benchmark: ALL and NOFPS include the OS counters", "[platform][benchmark]")
 {
-    CHECK((platform::benchmark::ALL & platform::benchmark::Metrics::OS) != 0);
-    CHECK((platform::benchmark::NOFPS & platform::benchmark::Metrics::OS) != 0);
+    using platform::benchmark::Metrics;
+    CHECK((Metrics::ALL & Metrics::OS) == Metrics::OS);
+    CHECK((Metrics::NOFPS & Metrics::OS) == Metrics::OS);
 }
 
 TEST_CASE("Benchmark: an OS counter that went backwards is not reported", "[platform][benchmark]")

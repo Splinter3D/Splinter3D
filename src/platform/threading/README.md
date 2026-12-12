@@ -42,7 +42,7 @@ flowchart TD
     end
 
     RUN --> ACQ
-    FN -. "NPROC / parallelFor()" .-> PF["WorkerPool::parallelFor<br/>slices = min(nproc, count)<br/>each slice gets share of budget"]
+    FN -. "NPROC / parallelFor()" .-> PF["WorkerPool::parallelFor<br/>min(nproc, count) claimers take<br/>up to 16 blocks each, dynamically<br/>each claimer gets share of budget"]
 
     REL --> LRN{"success and<br/>time ≥ 20 ms?"}
     LRN -- yes --> REC["profile.record(budget, report, contended)<br/>wall / cpu / cores / ram averages<br/>(EMA α=0.3, 0.1 if contended)"]

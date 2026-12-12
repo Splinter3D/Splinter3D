@@ -163,13 +163,14 @@ class Report(BatchTestCase):
         return run, report
 
     def test_every_step_is_measured(self):
-        run, report = self.run_with_report([{"open": CUBE_ASCII}, {"convert": {}}, {"export": "out.stl"}])
+        run, report = self.run_with_report(
+            [{"open": CUBE_ASCII}, {"convert": {}}, {"pick": {"rays": 10}}, {"export": "out.stl"}])
 
         self.assertBatchOk(run)
         data = json.loads(report.read_text(encoding="utf-8"))
         self.assertEqual(data["format"], 1)
         self.assertTrue(data["ok"])
-        self.assertEqual([step["action"] for step in data["steps"]], ["open", "convert", "export"])
+        self.assertEqual([step["action"] for step in data["steps"]], ["open", "convert", "pick", "export"])
         for step in data["steps"]:
             self.assertGreaterEqual(step["time_ms"], 0.0)
 

@@ -105,7 +105,22 @@ namespace ui::windows
         std::unique_ptr<ui::framework::wx::events::EventManager> event_manager_;
 
         // Helper function to initialize a menu bar entry and add it to the menu bar.
-        void InitMenuBarEntry(wxMenuBar* menuBar, int menuId, const wxString& title);
+        static void InitMenuBarEntry(wxMenuBar* menuBar, int menuId, const wxString& title);
+        // Side dock pages (InitPanels()).
+        void InitModelsPage();
+        void InitTasksPage();
+        void InitSettingsPage();
+        // Pieces of BindEvents().
+        void BindViewerToToolbar();
+        void OnModelsChanged(bool hasModel);
+        void AddFileCallbacks(ui::framework::wx::events::EventManager::Callbacks& callbacks);
+        void AddEditCallbacks(ui::framework::wx::events::EventManager::Callbacks& callbacks);
+        // Runs action on the selected models; false if none is selected.
+        bool OnSelection(const std::function<void(std::vector<int>)>& action);
+        // Selects every shown model (hidden ones too if the models page says so); false if it did nothing.
+        bool SelectAllShown();
+        // Closes the open tool and clears the selection; false if there was neither.
+        bool Deselect();
 
         // Reads the toolbar's current fields and applies them to the model viewer.
         void ApplyTransform();

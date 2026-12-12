@@ -25,12 +25,12 @@ namespace application::tasks
         _changed();
     }
 
-    void TaskContext::setIndeterminate(std::string status)
+    void TaskContext::setIndeterminate(std::string message)
     {
         {
             const std::scoped_lock lock(_mutex);
             _progress.reset();
-            _status = std::move(status);
+            _status = std::move(message);
         }
         _changed();
     }

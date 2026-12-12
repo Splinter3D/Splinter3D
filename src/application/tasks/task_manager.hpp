@@ -115,21 +115,26 @@ namespace application::tasks
             std::atomic<bool>        rescheduleQueued{false}; // one posted reschedule covers a burst of releases     // submitted works not yet holding their workers
         };
 
-        Entry*                     _find(TaskId id);
-        const Entry*               _find(TaskId id) const;
-        [[nodiscard]] const Entry* _blocker(const Entry& entry) const;
-        [[nodiscard]] TaskSnapshot _snapshot(const Entry& entry) const;
+        Entry*                            _find(TaskId id);
+        const Entry*                      _find(TaskId id) const;
+        [[nodiscard]] const Entry*        _blocker(const Entry& entry) const;
+        [[nodiscard]] static TaskSnapshot _snapshot(const Entry& entry);
+        [[nodiscard]] std::string         _waitReason(const Entry& entry) const;
 
         void        _schedule();
+        bool        _startNext();         // starts the first queued task that can start; false if none
+        bool        _ready(Entry& entry); // whether it can start; if not, shows why
         void        _start(Entry& entry);
+        void        _launch(Entry& entry); // submits a started task's work
+        void        _watchProgress(Entry& entry);
         void        _finish(TaskId id, std::optional<std::string> error);
         void        _progressed(TaskId id);
         void        _fail(Entry& entry, std::string error);
         void        _remove(TaskId id);
         void        _notify(const Entry& entry, bool removed = false);
-        void        _tell(const TaskSnapshot& snapshot, bool removed) noexcept;
+        void        _tell(const TaskSnapshot& shown, bool removed) noexcept;
         static void _discard(Entry& entry) noexcept;
-        void        _runInline(Entry& entry);
+        void        _runInline(const Entry& entry);
         // Runs a prepare()/apply() step; an exception becomes the task's error.
         [[nodiscard]] static std::optional<std::string> _guarded(const std::function<std::optional<std::string>()>& step);
 

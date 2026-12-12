@@ -87,13 +87,15 @@ def parse_clang_tidy(text: str, root: Path) -> List[Finding]:
 
 
 def parse_cppcheck(xml_text: str, root: Path) -> List[Finding]:
-    """Errors of a cppcheck --xml (version 2) report, at their first location under root."""
+    """Errors of a cppcheck --xml (version 2) report, at their first location under root.
+    Severity "information" is about the analysis, not the code (a missing include, branches
+    not followed: older versions report normalCheckLevelMaxBranches per file): skipped."""
     if not xml_text.strip():
         return []
     findings = []
     for error in ElementTree.fromstring(xml_text).iter("error"):
         location = error.find("location")
-        if location is None:
+        if location is None or error.get("severity") == "information":
             continue
         file = relative_path(location.get("file", ""), root)
         if file is None:

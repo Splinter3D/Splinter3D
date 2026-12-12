@@ -7,8 +7,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <gp_Dir.hxx>
+#include <gp_Pnt.hxx>
 #include <limits>
+#include <memory>
+#include <ranges>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace geometry::occt
 {
@@ -17,6 +23,14 @@ namespace geometry::occt
         constexpr std::uint32_t kLeafSize = 8;
         // Barycentric slack, so a line through a shared edge or corner hits.
         constexpr double kEdgeSlack = 1e-12;
+        // Triangles one parallelFor call handles, and the most chunks (rows of the radix sort's counts).
+        constexpr std::size_t kChunk     = std::size_t{1} << 15U;
+        constexpr std::size_t kMaxChunks = 256;
+        // The Morton code: 10 bits per axis, sorted 10 bits (one radix pass) at a time.
+        constexpr unsigned    kAxisBits = 10;
+        constexpr std::size_t kRadix    = std::size_t{1} << kAxisBits;
+        // Subtrees built in parallel: about this many.
+        constexpr std::uint32_t kSubtrees = 1024;
 
         float roundedDown(double value)
         {
@@ -27,14 +41,269 @@ namespace geometry::occt
         {
             return std::nextafter(static_cast<float>(value), std::numeric_limits<float>::infinity());
         }
+
+        // The 10 low bits of value, moved to every third bit.
+        std::uint32_t spreadBits(std::uint32_t value) noexcept
+        {
+            value &= 0x3FFU;
+            value = (value | (value << 16U)) & 0x030000FFU;
+            value = (value | (value << 8U)) & 0x0300F00FU;
+            value = (value | (value << 4U)) & 0x030C30C3U;
+            value = (value | (value << 2U)) & 0x09249249U;
+            return value;
+        }
     } // namespace
 
-    std::shared_ptr<const MeshPickIndex> MeshPickIndex::build(const Shape& shape)
+    // Builds an index's triangle order and tree (see the class comment).
+    class MeshPickIndex::Builder
+    {
+      public:
+        Builder(MeshPickIndex& index, const ParallelFor& parallelFor, std::uint32_t total)
+            : index_(&index)
+            , parallelFor_(&parallelFor)
+            , total_(total)
+            , chunks_{total, std::clamp<std::size_t>(total / kChunk, 1, kMaxChunks)}
+        { }
+
+        void run()
+        {
+            sortAlongCurve();
+            countNodes();
+            index_->nodes_.resize(sizes_.at(total_));
+
+            // The top of the tree, down to subtrees of about total / kSubtrees
+            // triangles: those are built in parallel, then the top's boxes.
+            const auto           isTop = [this](std::uint32_t count) { return count > kLeafSize && count > total_ / kSubtrees; };
+            std::vector<Subtree> subtrees;
+            walk({0, 0, total_}, isTop, [&](const Subtree& subtree) { subtrees.push_back(subtree); }, [](std::uint32_t) { });
+            runParallel(*parallelFor_, 0, subtrees.size(), [&](std::size_t i) {
+                walk(subtrees[i], [](std::uint32_t count) { return count > kLeafSize; }, [this](const Subtree& leaf) { fillLeaf(leaf); }, [this](std::uint32_t node) { merge(node); });
+            });
+            walk({0, 0, total_}, isTop, [](const Subtree&) { }, [this](std::uint32_t node) { merge(node); });
+        }
+
+      private:
+        // The centres' bounds, then each triangle's Morton code; triangles_
+        // ends up sorted by code (ties: by id), by a stable LSD radix sort.
+        void sortAlongCurve()
+        {
+            std::vector<std::array<double, 6>> chunkBounds(chunks_.parts);
+            forEachChunk([&](std::size_t chunk, std::uint32_t id) {
+                auto&        box    = chunkBounds[chunk];
+                const gp_XYZ centre = centreOf(id);
+                if (id == chunks_.begin(chunk))
+                    box = {centre.X(), centre.Y(), centre.Z(), centre.X(), centre.Y(), centre.Z()};
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                {
+                    box.at(axis)     = std::min(box.at(axis), centre.Coord(static_cast<int>(axis) + 1));
+                    box.at(3 + axis) = std::max(box.at(3 + axis), centre.Coord(static_cast<int>(axis) + 1));
+                }
+            });
+            std::array<double, 3> low  = {chunkBounds[0][0], chunkBounds[0][1], chunkBounds[0][2]};
+            std::array<double, 3> high = {chunkBounds[0][3], chunkBounds[0][4], chunkBounds[0][5]};
+            for (const auto& box : chunkBounds)
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                {
+                    low.at(axis)  = std::min(low.at(axis), box.at(axis));
+                    high.at(axis) = std::max(high.at(axis), box.at(3 + axis));
+                }
+            std::array<double, 3> scale{};
+            for (std::size_t axis = 0; axis < 3; ++axis)
+                scale.at(axis) = high.at(axis) > low.at(axis) ? static_cast<double>(kRadix) / (high.at(axis) - low.at(axis)) : 0.0;
+
+            // Code in the high half, id in the low half: never zero-filled, every entry is written.
+            UninitializedVector<std::uint64_t> keys(total_);
+            forEachChunk([&](std::size_t, std::uint32_t id) {
+                const gp_XYZ  centre = centreOf(id);
+                std::uint32_t code   = 0;
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                {
+                    const double cell = (centre.Coord(static_cast<int>(axis) + 1) - low.at(axis)) * scale.at(axis);
+                    const auto   bits = static_cast<std::uint32_t>(std::clamp(cell, 0.0, static_cast<double>(kRadix - 1)));
+                    code |= spreadBits(bits) << (2U - static_cast<unsigned>(axis));
+                }
+                keys[id] = static_cast<std::uint64_t>(code) << 32U | id;
+            });
+
+            UninitializedVector<std::uint64_t> spare(total_);
+            for (unsigned shift = 32; shift < 32 + 3 * kAxisBits; shift += kAxisBits)
+            {
+                radixPass(keys.data(), spare.data(), shift);
+                std::swap(keys, spare);
+            }
+            spare = {};
+            index_->triangles_.resize(total_);
+            forEachChunk([&](std::size_t, std::uint32_t i) { index_->triangles_[i] = static_cast<std::uint32_t>(keys[i]); });
+        }
+
+        // Stable scatter of from into to by the kAxisBits bits at shift.
+        void radixPass(const std::uint64_t* from, std::uint64_t* to, unsigned shift)
+        {
+            const auto               digit = [shift](std::uint64_t key) { return static_cast<std::size_t>(key >> shift) & (kRadix - 1); };
+            std::vector<std::size_t> offsets(chunks_.parts * kRadix, 0); // chunk-major
+            runParallel(*parallelFor_, 0, chunks_.parts, [&](std::size_t chunk) {
+                std::size_t* row = offsets.data() + chunk * kRadix;
+                for (std::size_t i = chunks_.begin(chunk); i < chunks_.begin(chunk + 1); ++i)
+                    ++row[digit(from[i])];
+            });
+            // Digits in order, and within a digit, chunks in order.
+            std::size_t position = 0;
+            for (std::size_t value = 0; value < kRadix; ++value)
+                for (std::size_t chunk = 0; chunk < chunks_.parts; ++chunk)
+                {
+                    const std::size_t count         = offsets[chunk * kRadix + value];
+                    offsets[chunk * kRadix + value] = position;
+                    position += count;
+                }
+            runParallel(*parallelFor_, 0, chunks_.parts, [&](std::size_t chunk) {
+                std::size_t* next = offsets.data() + chunk * kRadix;
+                for (std::size_t i = chunks_.begin(chunk); i < chunks_.begin(chunk + 1); ++i)
+                    to[next[digit(from[i])]++] = from[i];
+            });
+        }
+
+        // body(chunk, i) for every i in [0, total), one chunk per parallelFor call.
+        template <typename Body>
+        void forEachChunk(const Body& body)
+        {
+            runParallel(*parallelFor_, 0, chunks_.parts, [&](std::size_t chunk) {
+                for (std::size_t i = chunks_.begin(chunk); i < chunks_.begin(chunk + 1); ++i)
+                    body(chunk, static_cast<std::uint32_t>(i));
+            });
+        }
+
+        [[nodiscard]] gp_XYZ centreOf(std::uint32_t triangle) const
+        {
+            gp_XYZ a;
+            gp_XYZ b;
+            gp_XYZ c;
+            index_->corners(triangle, a, b, c);
+            return (a + b + c) / 3.0;
+        }
+
+        // A subtree to build: its root node, over triangles_[start, start + count).
+        struct Subtree
+        {
+            std::uint32_t node  = 0;
+            std::uint32_t start = 0;
+            std::uint32_t count = 0;
+        };
+
+        // The nodes in a subtree over each count of triangles the tree has
+        // (at most two counts per depth), from the leaves up.
+        void countNodes()
+        {
+            std::vector<std::vector<std::uint32_t>> depths{{total_}};
+            while (std::ranges::any_of(depths.back(), [](std::uint32_t count) { return count > kLeafSize; }))
+            {
+                std::vector<std::uint32_t> next;
+                for (const std::uint32_t count : depths.back())
+                    if (count > kLeafSize)
+                        for (const std::uint32_t half : {count / 2, count - count / 2})
+                            if (std::ranges::find(next, half) == next.end())
+                                next.push_back(half);
+                depths.push_back(std::move(next));
+            }
+            const auto size = [this](std::uint32_t count) {
+                return count <= kLeafSize ? 1 : 1 + sizes_.at(count / 2) + sizes_.at(count - count / 2);
+            };
+            for (const auto& depth : std::views::reverse(depths))
+                std::ranges::for_each(depth, [&](std::uint32_t count) { sizes_.try_emplace(count, size(count)); });
+        }
+
+        // Walks a subtree depth first, splitting a node's triangles in
+        // halves (left child next to it) while descend(count): calls
+        // stop(subtree) where it does not, and inner(node) on every node it
+        // split, after its children's calls.
+        template <typename Descend, typename Stop, typename Inner>
+        void walk(const Subtree& root, const Descend& descend, const Stop& stop, const Inner& inner)
+        {
+            struct Frame
+            {
+                Subtree subtree;
+                bool    childrenDone = false;
+            };
+
+            std::vector<Frame> stack{{root}};
+            while (!stack.empty())
+            {
+                const Frame frame = stack.back();
+                stack.pop_back();
+                const auto& [node, start, count] = frame.subtree;
+                if (!descend(count))
+                {
+                    stop(frame.subtree);
+                    continue;
+                }
+                if (frame.childrenDone)
+                {
+                    inner(node);
+                    continue;
+                }
+                const std::uint32_t half   = count / 2;
+                const std::uint32_t right  = node + 1 + sizes_.at(half);
+                index_->nodes_[node].right = right;
+                stack.push_back({frame.subtree, true});
+                stack.push_back({{right, start + half, count - half}});
+                stack.push_back({{node + 1, start, half}});
+            }
+        }
+
+        // A leaf: the box around its triangles.
+        void fillLeaf(const Subtree& leaf)
+        {
+            Node&                 self = index_->nodes_[leaf.node];
+            std::array<double, 3> low{};
+            std::array<double, 3> high{};
+            low.fill(std::numeric_limits<double>::infinity());
+            high.fill(-std::numeric_limits<double>::infinity());
+            for (std::uint32_t i = leaf.start; i < leaf.start + leaf.count; ++i)
+            {
+                std::array<gp_XYZ, 3> corner;
+                index_->corners(index_->triangles_[i], corner[0], corner[1], corner[2]);
+                for (const gp_XYZ& p : corner)
+                    for (std::size_t axis = 0; axis < 3; ++axis)
+                    {
+                        low.at(axis)  = std::min(low.at(axis), p.Coord(static_cast<int>(axis) + 1));
+                        high.at(axis) = std::max(high.at(axis), p.Coord(static_cast<int>(axis) + 1));
+                    }
+            }
+            for (std::size_t axis = 0; axis < 3; ++axis)
+            {
+                self.min[axis] = roundedDown(low.at(axis));
+                self.max[axis] = roundedUp(high.at(axis));
+            }
+            self.start = leaf.start;
+            self.count = leaf.count;
+        }
+
+        // An inner node's box: around its children's.
+        void merge(std::uint32_t node)
+        {
+            Node&       self  = index_->nodes_[node];
+            const Node& left  = index_->nodes_[node + 1];
+            const Node& right = index_->nodes_[self.right];
+            for (std::size_t axis = 0; axis < 3; ++axis)
+            {
+                self.min[axis] = std::min(left.min[axis], right.min[axis]);
+                self.max[axis] = std::max(left.max[axis], right.max[axis]);
+            }
+            self.count = 0;
+        }
+
+        MeshPickIndex*                                   index_;
+        const ParallelFor*                               parallelFor_;
+        std::uint32_t                                    total_;
+        Split                                            chunks_;
+        std::unordered_map<std::uint32_t, std::uint32_t> sizes_;
+    };
+
+    std::shared_ptr<const MeshPickIndex> MeshPickIndex::build(const Shape& shape, const ParallelFor& parallelFor)
     {
         if (shape.isNull())
             return nullptr;
 
-        auto          index = std::shared_ptr<MeshPickIndex>(new MeshPickIndex());
+        auto          index = std::make_shared<MeshPickIndex>();
         std::uint32_t total = 0;
         for (TopExp_Explorer it(shape.value(), TopAbs_FACE); it.More(); it.Next())
         {
@@ -53,19 +322,7 @@ namespace geometry::occt
         if (total == 0)
             return nullptr;
 
-        std::vector<float> centroids(static_cast<std::size_t>(total) * 3);
-        index->triangles_.resize(total);
-        for (std::uint32_t id = 0; id < total; ++id)
-        {
-            index->triangles_[id] = id;
-            gp_XYZ a, b, c;
-            index->corners(id, a, b, c);
-            const gp_XYZ centre = (a + b + c) / 3.0;
-            for (int axis = 0; axis < 3; ++axis)
-                centroids[static_cast<std::size_t>(id) * 3 + static_cast<std::size_t>(axis)] = static_cast<float>(centre.Coord(axis + 1));
-        }
-        index->nodes_.reserve(2 * (total / kLeafSize + 1));
-        index->buildNode(0, total, centroids);
+        Builder(*index, parallelFor, total).run();
         return index;
     }
 
@@ -92,67 +349,12 @@ namespace geometry::occt
         c = p3.XYZ();
     }
 
-    void MeshPickIndex::buildNode(std::uint32_t start, std::uint32_t count, const std::vector<float>& centroids)
-    {
-        const auto self = static_cast<std::uint32_t>(nodes_.size());
-        nodes_.emplace_back();
-
-        std::array<double, 3> low{};
-        std::array<double, 3> high{};
-        std::array<float, 3>  centreLow{};
-        std::array<float, 3>  centreHigh{};
-        low.fill(std::numeric_limits<double>::infinity());
-        high.fill(-std::numeric_limits<double>::infinity());
-        centreLow.fill(std::numeric_limits<float>::infinity());
-        centreHigh.fill(-std::numeric_limits<float>::infinity());
-        for (std::uint32_t i = start; i < start + count; ++i)
-        {
-            gp_XYZ corner[3];
-            corners(triangles_[i], corner[0], corner[1], corner[2]);
-            for (int axis = 0; axis < 3; ++axis)
-            {
-                const auto a = static_cast<std::size_t>(axis);
-                for (const gp_XYZ& p : corner)
-                {
-                    low[a]  = std::min(low[a], p.Coord(axis + 1));
-                    high[a] = std::max(high[a], p.Coord(axis + 1));
-                }
-                const float centre = centroids[static_cast<std::size_t>(triangles_[i]) * 3 + a];
-                centreLow[a]       = std::min(centreLow[a], centre);
-                centreHigh[a]      = std::max(centreHigh[a], centre);
-            }
-        }
-        for (std::size_t a = 0; a < 3; ++a)
-        {
-            nodes_[self].min[a] = roundedDown(low[a]);
-            nodes_[self].max[a] = roundedUp(high[a]);
-        }
-
-        // Split at the median along the axis where the centres spread most.
-        std::size_t axis = 0;
-        for (std::size_t a = 1; a < 3; ++a)
-            if (centreHigh[a] - centreLow[a] > centreHigh[axis] - centreLow[axis])
-                axis = a;
-        if (count <= kLeafSize || centreHigh[axis] <= centreLow[axis])
-        {
-            nodes_[self].start = start;
-            nodes_[self].count = count;
-            return;
-        }
-        const std::uint32_t half  = count / 2;
-        const auto          first = triangles_.begin() + start;
-        std::nth_element(first, first + half, first + count, [&](std::uint32_t l, std::uint32_t r) {
-            return centroids[static_cast<std::size_t>(l) * 3 + axis] < centroids[static_cast<std::size_t>(r) * 3 + axis];
-        });
-        buildNode(start, half, centroids);
-        nodes_[self].right = static_cast<std::uint32_t>(nodes_.size());
-        buildNode(start + half, count - half, centroids);
-    }
-
     double MeshPickIndex::hitTriangle(std::uint32_t triangle, const gp_XYZ& origin, const gp_XYZ& direction, bool& hit) const
     {
         // Möller-Trumbore, on the whole line.
-        gp_XYZ a, b, c;
+        gp_XYZ a;
+        gp_XYZ b;
+        gp_XYZ c;
         corners(triangle, a, b, c);
         const gp_XYZ edge1 = b - a;
         const gp_XYZ edge2 = c - a;
@@ -174,69 +376,80 @@ namespace geometry::occt
         return edge2.Dot(q) * inverse;
     }
 
+    std::optional<double> MeshPickIndex::intersect(const std::array<double, 3>& origin, const std::array<double, 3>& direction) const
+    {
+        return intersect(gp_Lin(gp_Pnt(origin[0], origin[1], origin[2]), gp_Dir(direction[0], direction[1], direction[2])));
+    }
+
+    std::array<double, 6> MeshPickIndex::bounds() const
+    {
+        const Node& root = nodes_.front(); // build() never makes an index without triangles
+        return {static_cast<double>(root.min[0]), static_cast<double>(root.min[1]), static_cast<double>(root.min[2]),
+                static_cast<double>(root.max[0]), static_cast<double>(root.max[1]), static_cast<double>(root.max[2])};
+    }
+
+    std::optional<double> MeshPickIndex::enter(const Node& node, const gp_XYZ& origin, const gp_XYZ& direction)
+    {
+        double tMin = -std::numeric_limits<double>::infinity();
+        double tMax = std::numeric_limits<double>::infinity();
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            const double o  = origin.Coord(static_cast<int>(axis) + 1);
+            const double d  = direction.Coord(static_cast<int>(axis) + 1);
+            const auto   lo = static_cast<double>(node.min.at(axis));
+            const auto   hi = static_cast<double>(node.max.at(axis));
+            if (d == 0.0)
+            {
+                if (o < lo || o > hi)
+                    return std::nullopt;
+                continue;
+            }
+            const double t0 = (lo - o) / d;
+            const double t1 = (hi - o) / d;
+            tMin            = std::max(tMin, std::min(t0, t1));
+            tMax            = std::min(tMax, std::max(t0, t1));
+            if (tMin > tMax)
+                return std::nullopt;
+        }
+        return tMin;
+    }
+
+    void MeshPickIndex::hitLeaf(const Node& leaf, const gp_XYZ& origin, const gp_XYZ& direction, std::optional<double>& best) const
+    {
+        for (std::uint32_t i = leaf.start; i < leaf.start + leaf.count; ++i)
+        {
+            bool         hit = false;
+            const double t   = hitTriangle(triangles_[i], origin, direction, hit);
+            if (hit && (!best || t < *best))
+                best = t;
+        }
+    }
+
     std::optional<double> MeshPickIndex::intersect(const gp_Lin& ray) const
     {
         if (nodes_.empty())
             return std::nullopt;
-        const gp_XYZ origin    = ray.Location().XYZ();
-        const gp_XYZ direction = ray.Direction().XYZ();
-        double       best      = std::numeric_limits<double>::infinity();
-        bool         found     = false;
-
-        // Where the line enters a node's box (-infinity..+infinity), or nothing.
-        const auto enter = [&](const Node& node) -> std::optional<double> {
-            double tMin = -std::numeric_limits<double>::infinity();
-            double tMax = std::numeric_limits<double>::infinity();
-            for (int axis = 0; axis < 3; ++axis)
-            {
-                const double o  = origin.Coord(axis + 1);
-                const double d  = direction.Coord(axis + 1);
-                const auto   lo = static_cast<double>(node.min[axis]);
-                const auto   hi = static_cast<double>(node.max[axis]);
-                if (d == 0.0)
-                {
-                    if (o < lo || o > hi)
-                        return std::nullopt;
-                    continue;
-                }
-                double t0 = (lo - o) / d;
-                double t1 = (hi - o) / d;
-                if (t0 > t1)
-                    std::swap(t0, t1);
-                tMin = std::max(tMin, t0);
-                tMax = std::min(tMax, t1);
-                if (tMin > tMax)
-                    return std::nullopt;
-            }
-            return tMin;
-        };
+        const gp_XYZ          origin    = ray.Location().XYZ();
+        const gp_XYZ          direction = ray.Direction().XYZ();
+        std::optional<double> best;
 
         std::vector<std::uint32_t> stack{0};
         while (!stack.empty())
         {
-            const Node& node = nodes_[stack.back()];
-            const auto  self = stack.back();
+            const std::uint32_t self = stack.back();
+            const Node&         node = nodes_[self];
             stack.pop_back();
-            const auto entry = enter(node);
-            if (!entry || *entry > best)
+            const auto entry = enter(node, origin, direction);
+            if (!entry || (best && *entry > *best))
                 continue;
             if (node.count > 0)
             {
-                for (std::uint32_t i = node.start; i < node.start + node.count; ++i)
-                {
-                    bool         hit = false;
-                    const double t   = hitTriangle(triangles_[i], origin, direction, hit);
-                    if (hit && t < best)
-                    {
-                        best  = t;
-                        found = true;
-                    }
-                }
+                hitLeaf(node, origin, direction, best);
                 continue;
             }
             stack.push_back(node.right);
             stack.push_back(self + 1);
         }
-        return found ? std::optional<double>(best) : std::nullopt;
+        return best;
     }
 } // namespace geometry::occt

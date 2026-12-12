@@ -42,17 +42,18 @@ namespace platform::benchmark
         };
     } // namespace detail
 
-    enum Metrics : unsigned
+    enum class Metrics : std::uint8_t
     {
+        None     = 0,
         CPUTime  = 1U << 0U,
         CPUCores = 1U << 1U,
         RAM      = 1U << 2U,
         GPU      = 1U << 3U,
         Time     = 1U << 4U,
         FPS      = 1U << 5U,
-        OS       = 1U << 6U, // page faults and context switches (OS overhead)
-        ALL      = CPUTime | CPUCores | RAM | GPU | Time | FPS | OS,
-        NOFPS    = CPUTime | CPUCores | RAM | GPU | Time | OS
+        OS       = 1U << 6U,                        // page faults and context switches (OS overhead)
+        ALL      = (1U << 7U) - 1U,                 // all of the above
+        NOFPS    = ((1U << 7U) - 1U) & ~(1U << 5U), // all but FPS
     };
 
     [[nodiscard]] constexpr Metrics operator|(Metrics lhs, Metrics rhs) noexcept
@@ -150,7 +151,7 @@ namespace platform::benchmark
 
         struct Sample
         {
-            Clock::time_point           wall{};
+            Clock::time_point           wall;
             std::optional<Duration>     cpuTime;
             std::optional<std::int64_t> ramBytes;
             OsCounters                  os;
@@ -173,7 +174,7 @@ namespace platform::benchmark
 
         [[nodiscard]] constexpr bool wants(Metrics metrics, Metrics metric) noexcept
         {
-            return (metrics & metric) != 0;
+            return (metrics & metric) != Metrics::None;
         }
 
         [[nodiscard]] inline Sample sample(Metrics metrics) noexcept
@@ -242,6 +243,8 @@ namespace platform::benchmark
         detail::Sample before = report ? detail::sample(wanted) : detail::Sample{};
         before.wall           = detail::Clock::now(); // after sampling, so it is not counted in the call's time
 
+        // "()" stays: older cppcheck versions cannot parse a lambda going straight to noexcept.
+        // NOLINTNEXTLINE(readability-redundant-lambda-parameter-list)
         const detail::ScopeExit guard([&]() noexcept {
             if (!report)
                 return;

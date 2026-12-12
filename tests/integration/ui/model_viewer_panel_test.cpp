@@ -3,16 +3,20 @@
 #include "geometry/occt/transform.hpp"
 #include "platform/logger/logger.hpp"
 #include "platform/settings/settings_registry.hpp"
+#include "support/telemetry_capture.hpp"
 #include "support/temp_dir.hpp"
 #include "support/wx_helpers.hpp"
 #include "ui/framework/occt/model_viewer_panel.hpp"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <gp_Pnt.hxx>
 #include <iostream>
 #include <sstream>
@@ -114,11 +118,11 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: transforms are applied per ta
     panel->loadFile(kCube);
     REQUIRE(settle());
 
-    panel->setTransform(1, 10, 20, 30, 0, 0, 90);
+    panel->setTransform(1, {10, 20, 30, 0, 0, 90});
     CHECK(panel->GetTransform(0) == ModelViewerPanel::TransformValues{});
     CHECK(panel->GetTransform(1) == ModelViewerPanel::TransformValues{10, 20, 30, 0, 0, 90});
 
-    panel->setTransform(-1, 1, 2, 3, 4, 5, 6);
+    panel->setTransform(-1, {1, 2, 3, 4, 5, 6});
     CHECK(panel->GetTransform(0) == ModelViewerPanel::TransformValues{1, 2, 3, 4, 5, 6});
     CHECK(panel->GetTransform(1) == ModelViewerPanel::TransformValues{1, 2, 3, 4, 5, 6});
 }
@@ -132,7 +136,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: gizmo can be shown, switched 
     // a stale-selection bug here used to segfault inside OCCT.
     panel->SetGizmoState(0, ModelViewerPanel::GizmoTool::Move);
     panel->SetGizmoState(0, ModelViewerPanel::GizmoTool::Rotate);
-    panel->setTransform(0, 5, 0, 0, 0, 0, 45); // repositions the visible gizmo
+    panel->setTransform(0, {5, 0, 0, 0, 0, 45}); // repositions the visible gizmo
     panel->SetGizmoState(-1, ModelViewerPanel::GizmoTool::Move);
     panel->SetGizmoState(0, ModelViewerPanel::GizmoTool::None);
     tests::support::pumpEvents();
@@ -184,7 +188,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: camera controls never move th
     REQUIRE(canvas != nullptr);
     panel->loadFile(kCube);
     REQUIRE(settle());
-    panel->setTransform(0, 1, 2, 3, 0, 0, 0);
+    panel->setTransform(0, {1, 2, 3, 0, 0, 0});
 
     SECTION("left drag orbits")
     {
@@ -248,7 +252,7 @@ TEST_CASE("ModelViewerPanel: mouse input before any model is loaded is harmless"
     // Not shown, so the OCCT viewer was never created: handlers must bail out.
     sendMouse(canvas, wxEVT_MOTION, 10, 10);
     sendMouse(canvas, wxEVT_MOUSEWHEEL, 10, 10, 120);
-    panel->setTransform(0, 1, 0, 0, 0, 0, 0);
+    panel->setTransform(0, {1, 0, 0, 0, 0, 0});
     panel->SetGizmoState(0, ModelViewerPanel::GizmoTool::Move);
 
     CHECK_FALSE(panel->hasModel());
@@ -273,6 +277,89 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: logs import and display times
     CHECK_THAT(log, ContainsSubstring("[viewer] displayed 'cube.stl' (time ") && ContainsSubstring(", total "));
 }
 
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: tells telemetry the display step and the time to model shown",
+                 "[integration][ui][viewer][telemetry]")
+{
+    tests::support::TelemetryCapture capture;
+    REQUIRE(panel->loadFile(kCube));
+    REQUIRE(tests::support::pumpUntil([this] { return panel->tasks().idle() && panel->DisplayReady() && panel->PickDataReady(); }));
+    // A run's sample is recorded just after it hands its result to the UI thread.
+    REQUIRE(tests::support::pumpUntil([&capture] { return !capture.samples("viewer.pick_index").empty(); }));
+
+    const auto imports = capture.samples("model.import");
+    const auto display = capture.samples("viewer.display");
+    const auto shown   = capture.samples("model.shown");
+    const auto index   = capture.samples("viewer.pick_index");
+    REQUIRE(imports.size() == 1);
+    REQUIRE(display.size() == 1);
+    REQUIRE(shown.size() == 1);
+    CHECK(display[0].at("attributes").at("triangles") == 12.0);
+    CHECK(display[0].contains("wall_ms"));
+    CHECK(shown[0].at("attributes").at("triangles") == 12.0);
+    // Import plus display: never shorter than the import alone.
+    CHECK(shown[0].at("wall_ms").get<double>() >= imports[0].at("wall_ms").get<double>());
+    REQUIRE(index.size() == 1);
+    CHECK(index[0].at("attributes").at("triangles") == 12.0);
+}
+
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a large mesh is prepared for display in the background", "[integration][ui][viewer]")
+{
+    // A 388 x 388 grid, two triangles per square (301 088): over the size
+    // the UI thread prepares at once.
+    const tests::support::TempDir dir;
+    const auto                    file = dir.path() / "grid.stl";
+    constexpr std::uint32_t       size = 388;
+    {
+        std::ofstream        out(file, std::ios::binary);
+        std::array<char, 80> header{};
+        out.write(header.data(), header.size());
+        const std::uint32_t triangles = 2 * size * size;
+        out.write(reinterpret_cast<const char*>(&triangles), sizeof(triangles)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+        const auto facet = [&out](std::array<float, 9> corners) {
+            const std::array<float, 3> normal{0.0F, 0.0F, 1.0F};
+            const std::uint16_t        attribute = 0;
+            out.write(reinterpret_cast<const char*>(normal.data()), sizeof(normal));   // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+            out.write(reinterpret_cast<const char*>(corners.data()), sizeof(corners)); // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+            out.write(reinterpret_cast<const char*>(&attribute), sizeof(attribute));   // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+        };
+        for (std::uint32_t row = 0; row < size; ++row)
+            for (std::uint32_t column = 0; column < size; ++column)
+            {
+                const auto x = static_cast<float>(column);
+                const auto y = static_cast<float>(row);
+                facet({x, y, 0.0F, x + 1.0F, y, 0.0F, x + 1.0F, y + 1.0F, 0.0F});
+                facet({x, y, 0.0F, x + 1.0F, y + 1.0F, 0.0F, x, y + 1.0F, 0.0F});
+            }
+    }
+
+    tests::support::TelemetryCapture telemetry;
+    std::ostringstream               captured;
+    std::streambuf*                  previous = std::clog.rdbuf(captured.rdbuf());
+    platform::logger::logger::setDebug(true);
+    REQUIRE(panel->loadFile(file));
+    const bool shown = tests::support::pumpUntil([this] { return panel->tasks().idle() && panel->DisplayReady(); },
+                                                 std::chrono::seconds(60));
+    platform::logger::logger::setDebug(false);
+    std::clog.rdbuf(previous);
+
+    REQUIRE(shown);
+    CHECK(panel->hasModel());
+    CHECK_THAT(captured.str(), ContainsSubstring("[viewer] displayed 'grid.stl' (time ") &&
+                                   ContainsSubstring("; prepared in background "));
+    REQUIRE(tests::support::pumpUntil([&telemetry] { return !telemetry.samples("viewer.display.prepare").empty(); })); // recorded just after the hand-over
+    const auto prepared = telemetry.samples("viewer.display.prepare");
+    REQUIRE(prepared.size() == 1);
+    CHECK(prepared[0].at("attributes").at("triangles") == static_cast<double>(2 * size * size));
+
+    // Hidden and shown again: still drawn (the prepared data was used once).
+    panel->SetModelVisibility(0, false);
+    panel->SetModelVisibility(0, true);
+    CHECK(panel->GetModelVisibility() == std::vector<bool>{true});
+    panel->FitAll();
+    REQUIRE(tests::support::pumpUntil([this] { return panel->PickDataReady(); }, std::chrono::seconds(60)));
+    CHECK(panel->PickModelAt(wxPoint(panel->GetClientSize().x / 2, panel->GetClientSize().y / 2)) == 0);
+}
+
 TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: show and hide models", "[integration][ui][viewer]")
 {
     panel->loadFile(kCube);
@@ -293,7 +380,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: show and hide models", "[inte
 
     // A hidden model stays in the scene and keeps its transform.
     panel->SetModelVisibility(1, false);
-    panel->setTransform(1, 3, 0, 0, 0, 0, 0);
+    panel->setTransform(1, {3, 0, 0, 0, 0, 0});
     CHECK(panel->GetModelNames().size() == 2);
     CHECK(panel->GetTransform(1).moveX == 3.0);
 }
@@ -305,7 +392,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: removing a model", "[integrat
     panel->loadFile(kCube);
     panel->loadFile(kCube);
     REQUIRE(settle());
-    panel->setTransform(2, 7, 0, 0, 0, 0, 0);
+    panel->setTransform(2, {7, 0, 0, 0, 0, 0});
     panel->SetModelVisibility(2, false);
     states.clear();
 
@@ -339,7 +426,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: removing the gizmo's model hi
 
     panel->RemoveModel(1);
     // The gizmo must not point at a removed (or shifted) model any more.
-    panel->setTransform(0, 1, 0, 0, 0, 0, 0);
+    panel->setTransform(0, {1, 0, 0, 0, 0, 0});
     panel->SetGizmoState(0, ModelViewerPanel::GizmoTool::Rotate);
 
     CHECK(panel->GetTransform(0).moveX == 1.0);
@@ -350,7 +437,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: focusing a model keeps visibi
     panel->loadFile(kCube);
     panel->loadFile(kCube);
     REQUIRE(settle());
-    panel->setTransform(1, 100, 0, 0, 0, 0, 0);
+    panel->setTransform(1, {100, 0, 0, 0, 0, 0});
     panel->SetModelVisibility(0, false);
 
     panel->FocusModel(1);
@@ -416,7 +503,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a move on a busy model waits 
     REQUIRE(settle());
 
     const auto holder = hold(panel->GetModelIds().front());
-    panel->setTransform(0, 5, 0, 0, 0, 0, 0);
+    panel->setTransform(0, {5, 0, 0, 0, 0, 0});
     CHECK(panel->GetTransform(0).moveX == 0.0); // queued behind the holder
     CHECK(panel->tasks().pending() == 2);
 
@@ -519,7 +606,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: importing never converts to a
     });
     REQUIRE(panel->loadFile(kCube));
     REQUIRE(settle());
-    panel->setTransform(0, 1, 0, 0, 0, 0, 0);
+    panel->setTransform(0, {1, 0, 0, 0, 0, 0});
     tests::support::TempDir tmp;
     REQUIRE(panel->exportFile(tmp.path() / "out.stl"));
     REQUIRE(settle());
@@ -585,7 +672,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: changing the precision offers
     }
     SECTION("converted, placement kept")
     {
-        panel->setTransform(0, 4.0, 0, 0, 0, 0, 0);
+        panel->setTransform(0, {4.0, 0, 0, 0, 0, 0});
         convert = true;
         settings.set(ui::framework::occt::kMeshPrecisionSetting, "double");
         REQUIRE(settle());
@@ -652,7 +739,7 @@ namespace
             REQUIRE(settle());
             panel->loadFile(kCube);
             REQUIRE(settle());
-            panel->setTransform(1, 3, 0, 0, 0, 0, 0);
+            panel->setTransform(1, {3, 0, 0, 0, 0, 0});
             REQUIRE(tests::support::pumpUntil([this] { return panel->PickDataReady(); }));
             panel->FitAll();
             panel->SetOnSelectionChanged([this] { ++selectionChanges; });
@@ -824,7 +911,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: gizmo hit wins over model 
     const wxPoint unitX    = panel->ProjectToCanvas(gp_Pnt(1, 0, 0));
     const double  pxPerMm  = std::hypot(unitX.x - origin.x, unitX.y - origin.y);
     const double  onArrowX = 40.0 / pxPerMm; // the arrow is 80 px long
-    panel->setTransform(1, onArrowX - 0.5, -0.5, -0.5, 0, 0, 0);
+    panel->setTransform(1, {onArrowX - 0.5, -0.5, -0.5, 0, 0, 0});
     const wxPoint target = panel->ProjectToCanvas(gp_Pnt(onArrowX, 0, 0));
     REQUIRE(panel->PickModelAt(target) == 1);
 
@@ -862,7 +949,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: group move", "[integration
 {
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0});
     REQUIRE(settle());
     requireMove(panel->GetTransform(0), 10, 0, 0);
     requireMove(panel->GetTransform(1), 13, 0, 0);
@@ -874,7 +961,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: group rotate around the sh
     // Boxes [0,1]^3 and [3,4]x[0,1]^2: centre (2, 0.5, 0.5).
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
-    panel->setTransform(kGroup, 0, 0, 0, 0, 0, 180);
+    panel->setTransform(kGroup, {0, 0, 0, 0, 0, 180});
     REQUIRE(settle());
     requireMove(panel->GetTransform(0), 4, 1, 0);
     requireMove(panel->GetTransform(1), 1, 1, 0);
@@ -885,10 +972,10 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: group offsets combine and 
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
     panel->SetGizmoState(kGroup, ModelViewerPanel::GizmoTool::Rotate);
-    panel->setTransform(kGroup, 0, 0, 0, 0, 0, 90);
+    panel->setTransform(kGroup, {0, 0, 0, 0, 0, 90});
     REQUIRE(settle());
     panel->SetGizmoState(kGroup, ModelViewerPanel::GizmoTool::Move);
-    panel->setTransform(kGroup, 5, 0, 0, 0, 0, 90);
+    panel->setTransform(kGroup, {5, 0, 0, 0, 0, 90});
     REQUIRE(settle());
 
     const gp_Pnt                            pivot(2, 0.5, 0.5);
@@ -902,7 +989,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: a selection change resets 
 {
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0});
     REQUIRE(settle());
 
     panel->ToggleSelected(1);
@@ -910,7 +997,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: a selection change resets 
     CHECK(panel->GetTransform(kGroup) == ModelViewerPanel::TransformValues{});
     requireMove(panel->GetTransform(0), 10, 0, 0); // the models stay where they went
 
-    panel->setTransform(kGroup, 1, 0, 0, 0, 0, 0); // from the new starting point
+    panel->setTransform(kGroup, {1, 0, 0, 0, 0, 0}); // from the new starting point
     REQUIRE(settle());
     requireMove(panel->GetTransform(0), 11, 0, 0);
 }
@@ -921,7 +1008,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: a group move on a busy mod
     panel->ToggleSelected(1);
     const auto holder = hold(panel->GetModelIds()[1]);
 
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0});
     tests::support::pumpEvents();
     requireMove(panel->GetTransform(1), 3, 0, 0);
 
@@ -948,7 +1035,7 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: dragging the group gizmo",
 TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: the group target needs two selected models", "[integration][ui][viewer][selection]")
 {
     panel->SelectOnly(0);
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0});
     REQUIRE(settle());
     requireMove(panel->GetTransform(0), 0, 0, 0);
     CHECK(panel->GetTransform(kGroup) == ModelViewerPanel::TransformValues{});
@@ -960,11 +1047,11 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: a new group starts from mo
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
     const auto holder = hold(panel->GetModelIds()[1]);
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0); // model 1's move waits
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0}); // model 1's move waits
 
     panel->ToggleSelected(1); // a new selection: a new starting point
     panel->ToggleSelected(1);
-    panel->setTransform(kGroup, 0, 5, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {0, 5, 0, 0, 0, 0});
 
     panel->tasks().cancel(holder);
     REQUIRE(settle());
@@ -987,10 +1074,10 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: pressing next to the gizmo
 TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: the model in front is picked", "[integration][ui][viewer][selection]")
 {
     // The view looks along -(1,-1,1): move model 1 straight behind model 0, then in front.
-    panel->setTransform(1, -3, 3, -3, 0, 0, 0);
+    panel->setTransform(1, {-3, 3, -3, 0, 0, 0});
     REQUIRE(settle());
     CHECK(panel->PickModelAt(centreOf(0)) == 0);
-    panel->setTransform(1, 3, -3, 3, 0, 0, 0);
+    panel->setTransform(1, {3, -3, 3, 0, 0, 0});
     REQUIRE(settle());
     CHECK(panel->PickModelAt(centreOf(0)) == 1);
 }
@@ -1058,7 +1145,7 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: undo and redo imports, moves 
     panel->loadFile(kCube);
     REQUIRE(settle());
     const auto ids = panel->GetModelIds();
-    panel->setTransform(1, 5, 0, 0, 0, 0, 0);
+    panel->setTransform(1, {5, 0, 0, 0, 0, 0});
     panel->SetModelVisibility(1, false); // not an edit
     panel->RemoveModel(0);
     REQUIRE(settle());
@@ -1099,10 +1186,10 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: a burst of field edits and a 
     panel->loadFile(kCube);
     REQUIRE(settle());
 
-    panel->setTransform(0, 1, 0, 0, 0, 0, 0);
-    panel->setTransform(0, 2, 0, 0, 0, 0, 0);
-    panel->setTransform(0, 3, 0, 0, 0, 0, 0);
-    panel->setTransform(0, 3, 0, 0, 0, 0, 0); // no change: no step
+    panel->setTransform(0, {1, 0, 0, 0, 0, 0});
+    panel->setTransform(0, {2, 0, 0, 0, 0, 0});
+    panel->setTransform(0, {3, 0, 0, 0, 0, 0});
+    panel->setTransform(0, {3, 0, 0, 0, 0, 0}); // no change: no step
     REQUIRE(panel->Undo());
     CHECK(panel->GetTransform(0).moveX == 0.0);
     REQUIRE(panel->CanRedo());
@@ -1143,14 +1230,14 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: undo a duplication, a grou
 
     panel->SelectOnly(0);
     panel->ToggleSelected(1);
-    panel->setTransform(kGroup, 10, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {10, 0, 0, 0, 0, 0});
     REQUIRE(settle());
     REQUIRE(panel->Undo());
     requireMove(panel->GetTransform(0), 0, 0, 0);
     requireMove(panel->GetTransform(1), 3, 0, 0);
     // The group starts again from where the models are back.
     CHECK(panel->GetTransform(kGroup) == ModelViewerPanel::TransformValues{});
-    panel->setTransform(kGroup, 1, 0, 0, 0, 0, 0);
+    panel->setTransform(kGroup, {1, 0, 0, 0, 0, 0});
     requireMove(panel->GetTransform(1), 4, 0, 0);
 
     panel->newFile();

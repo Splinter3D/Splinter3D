@@ -1,5 +1,6 @@
 #include "ui/icons/Icons.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string>
 #include <wx/settings.h>
@@ -50,9 +51,8 @@ namespace ui::icons
 
     std::vector<wxBitmapBundle> ListIcons()
     {
-        std::vector<wxBitmapBundle> icons;
-        for (const char* svg : svgs)
-            icons.push_back(MakeIcon(svg));
+        std::vector<wxBitmapBundle> icons(svgs.size());
+        std::ranges::transform(svgs, icons.begin(), [](const char* svg) { return MakeIcon(svg); });
         return icons;
     }
 } // namespace ui::icons

@@ -9,6 +9,7 @@
 #include <Message_ProgressRange.hxx>
 #include <Poly_Triangulation.hxx>
 #include <TopoDS_Shape.hxx>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <utility>
@@ -25,7 +26,7 @@ namespace geometry::occt
     {
       public:
         /** @brief How a mesh stores its nodes: float (half the memory; STL files hold floats) or double. */
-        enum class Precision
+        enum class Precision : std::uint8_t
         {
             Single,
             Double,
@@ -78,10 +79,11 @@ namespace geometry::occt
 
         /**
          * @brief A mesh shape with its nodes stored in `precision` (a copy of
-         * the triangulation; double to single rounds the coordinates). Any
-         * other shape, or a mesh already in that precision, is returned as is.
+         * the triangulation, spread with parallelFor; double to single rounds
+         * the coordinates). Any other shape, or a mesh already in that
+         * precision, is returned as is.
          */
-        static Shape withPrecision(const Shape& shape, Precision precision);
+        static Shape withPrecision(const Shape& shape, Precision precision, const ParallelFor& parallelFor = {});
 
         /** @brief Triangles over every face's triangulation. */
         [[nodiscard]] int triangleCount() const;

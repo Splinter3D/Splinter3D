@@ -49,14 +49,16 @@ namespace platform::logger
         if (_outFile.has_value())
         {
             const std::scoped_lock lock(_fileMtx);
-            _outFile.value() << msg << std::endl;
+            _outFile.value() << msg << '\n'
+                             << std::flush; // flushed: a crash must not lose it
         }
     }
 
     void Logger::_printToConsole(std::ostream& os, const std::string& msg)
     {
         const std::scoped_lock lock(_consoleMtx);
-        os << msg << std::endl;
+        os << msg << '\n'
+           << std::flush;
     }
 
 } // namespace platform::logger

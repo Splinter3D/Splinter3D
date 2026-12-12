@@ -17,7 +17,6 @@ namespace app
         App& operator=(App&&)      = delete;
 
         bool init();
-        void shutdown();
 
       private:
         // Non-owning: once Show()'d, wxWidgets takes ownership of every

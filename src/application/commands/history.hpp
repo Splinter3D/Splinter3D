@@ -68,6 +68,6 @@ namespace application::commands
         std::deque<State>  undo_;
         std::vector<State> redo_;
         std::string        mergeKey_;
-        Clock::time_point  lastRecord_{};
+        Clock::time_point  lastRecord_;
     };
 } // namespace application::commands

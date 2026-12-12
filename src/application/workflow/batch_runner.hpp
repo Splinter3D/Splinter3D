@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <nlohmann/json_fwd.hpp>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -40,6 +41,11 @@ namespace application::workflow
      * - "convert": builds the B-Rep of a model, like an operation that needs
      *   it would. Arguments: an object whose optional "target" is a model
      *   index or "all" (default), e.g. { "convert": { "target": 0 } }.
+     * - "pick": what clicking on a model costs: builds its click index (what
+     *   the viewer builds in the background after each load), then casts
+     *   "rays" lines (default 100) straight down through a grid over the
+     *   model, as clicks seen from above. Optional "target" as for
+     *   "convert", e.g. { "pick": { "target": 0, "rays": 1000 } }.
      * - "export": writes the scene to an STL file (like File > Export).
      * - "clear": removes every model (like File > New).
      *
@@ -57,7 +63,7 @@ namespace application::workflow
         struct StepReport
         {
             std::size_t                 index = 0; ///< 1-based position of the step in the script.
-            std::string                 action;    ///< "open", "transform", "convert", "export" or "clear".
+            std::string                 action;    ///< "open", "transform", "convert", "pick", "export" or "clear".
             platform::benchmark::Report report;
         };
 
@@ -104,6 +110,14 @@ namespace application::workflow
       private:
         // Runs task inline; throws (with the task's error) if it failed.
         void _run(tasks::Task task);
+        // Runs one step's action (throws on failure); one method per action.
+        void _step(const std::string& action, const nlohmann::json& args, const std::string& prefix,
+                   const std::filesystem::path& baseDir);
+        void _open(const nlohmann::json& args, const std::string& prefix, const std::filesystem::path& baseDir);
+        void _transform(const nlohmann::json& args, const std::string& prefix);
+        void _convert(const nlohmann::json& args, const std::string& prefix);
+        void _pick(const nlohmann::json& args, const std::string& prefix);
+        void _export(const nlohmann::json& args, const std::string& prefix, const std::filesystem::path& baseDir);
 
         service::SceneService&    _scene;
         std::ostream&             _log;

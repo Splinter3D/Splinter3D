@@ -27,14 +27,21 @@ namespace platform::utils
             return instance;
         }
 
+        // Deleted, so they construct nothing: older clang-tidy versions (the one
+        // on Linux CI) still count them as public constructors of the CRTP base.
+        // NOLINTBEGIN(bugprone-crtp-constructor-accessibility)
         Singleton(const Singleton&)            = delete;
         Singleton& operator=(const Singleton&) = delete;
         Singleton(Singleton&&)                 = delete;
         Singleton& operator=(Singleton&&)      = delete;
+        // NOLINTEND(bugprone-crtp-constructor-accessibility)
 
-      protected:
+      private:
+        // Only C derives from Singleton<C> (CRTP).
         constexpr explicit Singleton() noexcept = default;
         ~Singleton() noexcept                   = default;
+
+        friend C;
     };
 
 } // namespace platform::utils

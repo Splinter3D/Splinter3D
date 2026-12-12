@@ -157,12 +157,20 @@ namespace ui::toolbars
                                          tr("toolbar.history.redo"), tr("toolbar.history.redo_tooltip"));
         buttonsRow->Add(redo_button_, 0, wxALIGN_CENTER_VERTICAL | wxALL, 6);
 
-        move_panel_ = MakeFieldsPanel("mm", -100000.0, 100000.0, 0.5, 2,
-                                      move_target_combo_, move_x_, move_y_, move_z_);
+        FieldsControls move;
+        move_panel_        = MakeFieldsPanel({"mm", -100000.0, 100000.0, 0.5, 2}, move);
+        move_target_combo_ = move.target;
+        move_x_            = move.x;
+        move_y_            = move.y;
+        move_z_            = move.z;
         outerSizer->Add(move_panel_, 0, wxEXPAND);
 
-        rotate_panel_ = MakeFieldsPanel("°", -360.0, 360.0, 1.0, 1,
-                                        rotate_target_combo_, rotate_x_, rotate_y_, rotate_z_);
+        FieldsControls rotate;
+        rotate_panel_        = MakeFieldsPanel({wxString::FromUTF8("°"), -360.0, 360.0, 1.0, 1}, rotate);
+        rotate_target_combo_ = rotate.target;
+        rotate_x_            = rotate.x;
+        rotate_y_            = rotate.y;
+        rotate_z_            = rotate.z;
         outerSizer->Add(rotate_panel_, 0, wxEXPAND);
 
         move_panel_->Hide();
@@ -363,53 +371,46 @@ namespace ui::toolbars
         return button;
     }
 
-    wxPanel* TransformToolbar::MakeFieldsPanel(const wxString&    unit,
-                                               double             min_range,
-                                               double             max_range,
-                                               double             increment,
-                                               int                digits,
-                                               wxComboBox*&       outTarget,
-                                               wxSpinCtrlDouble*& outX,
-                                               wxSpinCtrlDouble*& outY,
-                                               wxSpinCtrlDouble*& outZ)
+    wxPanel* TransformToolbar::MakeFieldsPanel(const FieldsRange& range, FieldsControls& out)
     {
         auto* panel = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                   wxBORDER_SIMPLE);
 
-        outTarget = new wxComboBox(panel, wxID_ANY, tr("toolbar.transform.all_models"), wxDefaultPosition,
-                                   wxSize(160, -1), 0, nullptr, wxCB_READONLY);
-        outTarget->Append(tr("toolbar.transform.all_models"));
-        outTarget->SetSelection(0);
+        out.target = new wxComboBox(panel, wxID_ANY, tr("toolbar.transform.all_models"), wxDefaultPosition,
+                                    wxSize(160, -1), 0, nullptr, wxCB_READONLY);
+        out.target->Append(tr("toolbar.transform.all_models"));
+        out.target->SetSelection(0);
 
         auto*        fieldsSizer = new wxBoxSizer(wxHORIZONTAL);
         const wxSize spinSize(80, 28);
 
-        const auto addAxis = [&](const wxString& axisLabel, wxSpinCtrlDouble*& out) {
+        const auto addAxis = [&](const wxString& axisLabel) {
             fieldsSizer->Add(new wxStaticText(panel, wxID_ANY, axisLabel), 0,
                              wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
 
-            out = new wxSpinCtrlDouble(panel, wxID_ANY, wxString::Format("%.*f", digits, 0.0),
-                                       wxDefaultPosition, spinSize, wxSP_ARROW_KEYS,
-                                       min_range, max_range, 0.0, increment);
-            out->SetDigits(static_cast<unsigned int>(digits));
-            fieldsSizer->Add(out, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 10);
+            auto* field = new wxSpinCtrlDouble(panel, wxID_ANY, wxString::Format("%.*f", range.digits, 0.0),
+                                               wxDefaultPosition, spinSize, wxSP_ARROW_KEYS,
+                                               range.min, range.max, 0.0, range.increment);
+            field->SetDigits(static_cast<unsigned int>(range.digits));
+            fieldsSizer->Add(field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 10);
+            return field;
         };
 
-        addAxis("X", outX);
-        addAxis("Y", outY);
-        addAxis("Z", outZ);
+        out.x = addAxis("X");
+        out.y = addAxis("Y");
+        out.z = addAxis("Z");
 
-        fieldsSizer->Add(new wxStaticText(panel, wxID_ANY, unit), 0, wxALIGN_CENTER_VERTICAL);
+        fieldsSizer->Add(new wxStaticText(panel, wxID_ANY, range.unit), 0, wxALIGN_CENTER_VERTICAL);
 
         auto* outerSizer = new wxBoxSizer(wxVERTICAL);
-        outerSizer->Add(outTarget, 0, ui::framework::wx::combineFlags(wxLEFT, wxRIGHT, wxTOP, wxEXPAND), 10);
+        outerSizer->Add(out.target, 0, ui::framework::wx::combineFlags(wxLEFT, wxRIGHT, wxTOP, wxEXPAND), 10);
         outerSizer->Add(fieldsSizer, 0, wxALL, 10);
         panel->SetSizer(outerSizer);
 
         return panel;
     }
 
-    void TransformToolbar::ShowFieldsPanel(wxPanel* panel)
+    void TransformToolbar::ShowFieldsPanel(const wxPanel* panel)
     {
         move_panel_->Show(panel == move_panel_);
         rotate_panel_->Show(panel == rotate_panel_);

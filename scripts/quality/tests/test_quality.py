@@ -28,6 +28,9 @@ CPPCHECK_XML = """<?xml version="1.0" encoding="UTF-8"?>
             <location file="src/core/d.cpp" line="9" column="20"/>
         </error>
         <error id="toomanyconfigs" severity="information" msg="Too many configurations"/>
+        <error id="normalCheckLevelMaxBranches" severity="information" msg="Limiting analysis of branches.">
+            <location file="src/core/e.cpp" line="0" column="0"/>
+        </error>
     </errors>
 </results>
 """

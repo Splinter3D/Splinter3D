@@ -21,7 +21,7 @@ namespace application::service
         /// The selection becomes just this model.
         void selectOnly(ModelId id);
         /// The selection becomes these models, in this order (repeats dropped).
-        void set(const std::vector<ModelId>& ids);
+        void set(const std::vector<ModelId>& selected);
         /// Adds the model, or removes it if it was selected.
         void toggle(ModelId id);
         void clear();

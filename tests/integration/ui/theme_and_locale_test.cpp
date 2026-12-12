@@ -70,7 +70,7 @@ TEST_CASE_METHOD(ThemeFixture, "ThemeManager: font size applies recursively", "[
     theme.setFontSize(17);
     CHECK(theme.getFontSize() == 17);
 
-    theme.applyFontSize(frame.get(), 17);
+    ThemeManager::applyFontSize(frame.get(), 17);
 
     CHECK(panel->GetFont().GetPointSize() == 17);
     CHECK(button->GetFont().GetPointSize() == 17);
@@ -79,7 +79,7 @@ TEST_CASE_METHOD(ThemeFixture, "ThemeManager: font size applies recursively", "[
 TEST_CASE("ThemeManager: null windows are ignored", "[integration][ui][theme]")
 {
     ThemeManager::get().apply(nullptr);
-    ThemeManager::get().applyFontSize(nullptr, 12);
+    ThemeManager::applyFontSize(nullptr, 12);
     SUCCEED();
 }
 

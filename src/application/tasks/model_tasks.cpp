@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -20,6 +21,9 @@ namespace application::tasks
 {
     namespace
     {
+        // Why a task cannot go on, if it cannot (what prepare() returns).
+        using Problem = std::optional<std::string>;
+
         constexpr const char* kImportOperation      = "model.import";
         constexpr const char* kLargeImportOperation = "model.import.large";
         constexpr const char* kExportOperation      = "model.export";
@@ -44,15 +48,31 @@ namespace application::tasks
             return pending.empty() ? platform::locale::tr("tasks.model_fallback") : pending;
         }
 
+        // The input size telemetry compares costs by (sent only if the user
+        // opted in). Call it from a task's work: it runs inside the task's
+        // Dispatcher run, whose sample collects the annotation.
+        void annotateTriangles(const geometry::occt::Shape& shape)
+        {
+            platform::telemetry::annotate("triangles", static_cast<double>(shape.triangleCount()));
+        }
+
+        void annotateTriangles(const std::vector<service::SceneService::Model>& models)
+        {
+            const double triangles = std::accumulate(models.begin(), models.end(), 0.0, [](double sum, const auto& model) {
+                return sum + static_cast<double>(model.shape.triangleCount());
+            });
+            platform::telemetry::annotate("triangles", triangles);
+        }
+
         // Fails the task if the model went away before its turn came.
         std::function<std::optional<std::string>()> requireModel(const service::SceneService& scene,
                                                                  service::ModelId             id,
                                                                  std::string                  name)
         {
-            return [&scene, id, name = std::move(name)]() -> std::optional<std::string> {
+            return [&scene, id, name = std::move(name)] {
                 if (scene.find(id) == nullptr)
-                    return platform::locale::tr("tasks.error.model_gone", {{"name", name}});
-                return std::nullopt;
+                    return Problem(platform::locale::tr("tasks.error.model_gone", {{"name", name}}));
+                return Problem();
             };
         }
     } // namespace
@@ -99,13 +119,15 @@ namespace application::tasks
             // Input sizes for telemetry (sent only if the user opted in): this runs inside the import's Dispatcher run.
             if (bytes)
                 platform::telemetry::annotate("file_bytes", static_cast<double>(*bytes));
-            platform::telemetry::annotate("triangles", static_cast<double>(result->shape.triangleCount()));
+            annotateTriangles(result->shape);
         };
         task.discard = [&scene, id] { scene.releaseId(id); };
-        task.apply   = [&editor, id, baseName, path, result] {
-            platform::logger::clog("[scene] imported '", baseName, "' from ", geometry::occt::toUtf8(path), " (",
+        // Init-captures: a const string captured as is is a const member, which
+        // the closure's move would copy (and could throw).
+        task.apply = [&editor, id, modelName = baseName, path, result] {
+            platform::logger::clog("[scene] imported '", modelName, "' from ", geometry::occt::toUtf8(path), " (",
                                    result->report, ")");
-            editor.addModel(id, baseName, std::move(result->shape), result->report.time.value_or(platform::benchmark::Duration::zero()));
+            editor.addModel(id, modelName, std::move(result->shape), result->report.time.value_or(platform::benchmark::Duration::zero()));
         };
         return task;
     }
@@ -119,7 +141,7 @@ namespace application::tasks
         task.operation = kExportOperation;
         task.reads     = wholeScene(scene);
         // Only the models asked for: one added by a later task is not part of this export.
-        task.prepare = [&scene, reads = task.reads, snapshot]() -> std::optional<std::string> {
+        task.prepare = [&scene, reads = task.reads, snapshot] {
             snapshot->clear();
             for (const auto& model : scene.models())
                 if (std::ranges::find(reads, model.id) != reads.end())
@@ -129,25 +151,26 @@ namespace application::tasks
                 }
             // cppcheck-suppress knownConditionTrueFalse ; filled just above, cppcheck misreads the const handle
             if (snapshot->empty())
-                return platform::locale::tr("tasks.error.no_model");
-            return std::nullopt;
+                return Problem(platform::locale::tr("tasks.error.no_model"));
+            return Problem();
         };
         // The file is written beside path in the background, and only
         // replaces it in apply(): a cancel, even after the writing, leaves
         // path as it was.
         const auto temporary = std::make_shared<std::optional<std::filesystem::path>>();
-        task.work            = [path, snapshot, temporary](TaskContext& context) {
-            *temporary = service::writeSTLTemporary(*snapshot, path, context.progressRange());
+        task.work            = [target = path, snapshot, temporary](TaskContext& context) {
+            annotateTriangles(*snapshot);
+            *temporary = service::writeSTLTemporary(*snapshot, target, context.progressRange());
             if (*temporary)
                 return;
             if (context.cancelled())
                 throw std::runtime_error(platform::locale::tr("tasks.error.export_cancelled"));
-            throw std::runtime_error(platform::locale::tr("tasks.error.export_failed", {{"path", geometry::occt::toUtf8(path)}}));
+            throw std::runtime_error(platform::locale::tr("tasks.error.export_failed", {{"path", geometry::occt::toUtf8(target)}}));
         };
-        task.apply = [path, temporary] {
+        task.apply = [target = path, temporary] {
             const auto written = std::exchange(*temporary, std::nullopt);
-            if (!written || !service::commitSTLTemporary(*written, path))
-                throw std::runtime_error(platform::locale::tr("tasks.error.export_failed", {{"path", geometry::occt::toUtf8(path)}}));
+            if (!written || !service::commitSTLTemporary(*written, target))
+                throw std::runtime_error(platform::locale::tr("tasks.error.export_failed", {{"path", geometry::occt::toUtf8(target)}}));
         };
         task.discard = [temporary] {
             if (*temporary)
@@ -206,14 +229,15 @@ namespace application::tasks
         task.operation = kConvertOperation;
         task.reads     = {id};
         task.writes    = {brepResource(id)};
-        task.prepare   = [&scene, id, name, mesh]() -> std::optional<std::string> {
+        task.prepare   = [&scene, id, modelName = name, mesh] {
             const auto* model = scene.find(id);
             if (model == nullptr)
-                return platform::locale::tr("tasks.error.model_gone", {{"name", name}});
+                return Problem(platform::locale::tr("tasks.error.model_gone", {{"name", modelName}}));
             *mesh = model->shape; // a handle copy: the triangulation is shared, not copied
-            return std::nullopt;
+            return Problem();
         };
         task.work = [mesh, result](TaskContext& context) {
+            annotateTriangles(*mesh);
             *result = mesh->mesh().IsNull() ? *mesh // already a B-Rep (e.g. a cut's result)
                                             : geometry::occt::Shape::toBRep(*mesh, context.progressRange());
         };
@@ -242,16 +266,20 @@ namespace application::tasks
                                               {{"name", name}});
         task.operation = kPrecisionOperation;
         task.writes    = {id};
-        task.prepare   = [&scene, id, name, shape]() -> std::optional<std::string> {
+        task.prepare   = [&scene, id, modelName = name, shape] {
             const auto* model = scene.find(id);
             if (model == nullptr)
-                return platform::locale::tr("tasks.error.model_gone", {{"name", name}});
+                return Problem(platform::locale::tr("tasks.error.model_gone", {{"name", modelName}}));
             *shape = model->shape; // a handle copy
-            return std::nullopt;
+            return Problem();
         };
         task.work = [shape, result, precision](TaskContext&) {
+            annotateTriangles(*shape);
             if (shape->precision() && shape->precision() != precision)
-                *result = geometry::occt::Shape::withPrecision(*shape, precision);
+                *result = geometry::occt::Shape::withPrecision(
+                    *shape, precision, [](std::size_t first, std::size_t last, const std::function<void(std::size_t)>& body) {
+                        platform::threading::Dispatcher::getInstance().parallelFor(first, last, body);
+                    });
         };
         task.apply = [&editor, id, result] {
             if (*result)
@@ -277,12 +305,12 @@ namespace application::tasks
 
     std::function<std::optional<std::string>()> requireBRep(const service::SceneService& scene, service::ModelId id)
     {
-        return [&scene, id, name = nameOf(scene, id)]() -> std::optional<std::string> {
+        return [&scene, id, name = nameOf(scene, id)] {
             if (scene.find(id) == nullptr)
-                return platform::locale::tr("tasks.error.model_gone", {{"name", name}});
+                return Problem(platform::locale::tr("tasks.error.model_gone", {{"name", name}}));
             if (scene.brep(id) == nullptr)
-                return platform::locale::tr("tasks.error.model_not_converted", {{"name", name}});
-            return std::nullopt;
+                return Problem(platform::locale::tr("tasks.error.model_not_converted", {{"name", name}}));
+            return Problem();
         };
     }
 

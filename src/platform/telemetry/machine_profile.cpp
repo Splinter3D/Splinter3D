@@ -25,6 +25,7 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #else
+#include <array>
 #include <sys/utsname.h>
 #include <unistd.h>
 #endif
@@ -135,9 +136,9 @@ namespace platform::telemetry
             std::ifstream release("/etc/os-release");
             for (std::string line; std::getline(release, line);)
             {
-                if (line.rfind("NAME=", 0) == 0)
+                if (line.starts_with("NAME="))
                     name = valueAfter(line, '=');
-                else if (line.rfind("VERSION_ID=", 0) == 0)
+                else if (line.starts_with("VERSION_ID="))
                     version = valueAfter(line, '=');
             }
             std::string result = trim(name + " " + version);
@@ -173,7 +174,7 @@ namespace platform::telemetry
     std::string cpuModelFromCpuinfo(std::string_view cpuinfo)
     {
         // "CPU implementer" ids, from the Arm ARM's MIDR_EL1 table (as lscpu names them).
-        static constexpr std::pair<unsigned, std::string_view> kImplementers[] = {
+        static constexpr std::array<std::pair<unsigned, std::string_view>, 10> kImplementers = {{
             {0x41, "ARM"},
             {0x42, "Broadcom"},
             {0x43, "Cavium"},
@@ -184,7 +185,7 @@ namespace platform::telemetry
             {0x53, "Samsung"},
             {0x61, "Apple"},
             {0xc0, "Ampere"},
-        };
+        }};
 
         std::string fallback;
         std::string implementer;
@@ -195,13 +196,13 @@ namespace platform::telemetry
             const std::string line(cpuinfo.substr(start, end - start));
             start = end + 1;
 
-            if (line.rfind("model name", 0) == 0)
+            if (line.starts_with("model name"))
                 return valueAfter(line, ':');
-            if (fallback.empty() && (line.rfind("Hardware", 0) == 0 || line.rfind("Processor", 0) == 0))
+            if (fallback.empty() && (line.starts_with("Hardware") || line.starts_with("Processor")))
                 fallback = valueAfter(line, ':');
-            else if (implementer.empty() && line.rfind("CPU implementer", 0) == 0)
+            else if (implementer.empty() && line.starts_with("CPU implementer"))
                 implementer = valueAfter(line, ':');
-            else if (part.empty() && line.rfind("CPU part", 0) == 0)
+            else if (part.empty() && line.starts_with("CPU part"))
                 part = valueAfter(line, ':');
         }
         if (!fallback.empty() || implementer.empty())

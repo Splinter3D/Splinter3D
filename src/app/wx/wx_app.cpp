@@ -69,8 +69,7 @@ namespace app
             }
         }
 
-        Bootstrap bootstrap;
-        application_ = bootstrap.build(this->argc, this->argv);
+        application_ = Bootstrap::build(this->argc, this->argv);
 
         if (!application_)
             return false;
@@ -88,17 +87,14 @@ namespace app
         signal_timer_.Bind(wxEVT_TIMER, &WxApp::onSignalPoll, this);
         signal_timer_.Start(kSignalPollMs);
 
-        frame_timer_.Bind(wxEVT_TIMER, &WxApp::onFrameTick, this);
+        // UI heartbeat for platform::benchmark::FrameClock: only fires while
+        // the event loop runs, so benchmarks can tell when the UI froze.
+        frame_timer_.Bind(wxEVT_TIMER, [](wxTimerEvent& /*event*/) { platform::benchmark::FrameClock::tick(); });
         frame_timer_.Start(kFrameTickMs);
         return initialized;
     }
 
-    void WxApp::onFrameTick(wxTimerEvent&)
-    {
-        platform::benchmark::FrameClock::tick();
-    }
-
-    void WxApp::onSignalPoll(wxTimerEvent&)
+    void WxApp::onSignalPoll(wxTimerEvent& /*event*/)
     {
         if (!core::utils::SignalReceived())
             return;
@@ -115,11 +111,7 @@ namespace app
 
     int WxApp::OnExit()
     {
-        if (application_)
-        {
-            application_->shutdown();
-            application_.reset();
-        }
+        application_.reset(); // the windows are wx's: App deletes none of them
         platform::threading::Dispatcher::getInstance().save();
         // Last chance to send this session's telemetry; what does not make it stays for the next start.
         platform::telemetry::Telemetry::getInstance().shutdown(std::chrono::seconds(2));

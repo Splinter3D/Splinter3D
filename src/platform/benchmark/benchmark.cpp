@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -128,15 +129,19 @@ namespace platform::benchmark
     std::optional<std::int64_t> detail::residentMemoryBytes() noexcept
     {
 #if defined(__APPLE__)
-        mach_task_basic_info_data_t info{};
-        mach_msg_type_number_t      count = MACH_TASK_BASIC_INFO_COUNT;
-        if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS)
+        // task_info() fills an array of integer_t; copied into the struct it holds.
+        std::array<integer_t, MACH_TASK_BASIC_INFO_COUNT> raw{};
+        mach_msg_type_number_t                            count = MACH_TASK_BASIC_INFO_COUNT;
+        if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, raw.data(), &count) != KERN_SUCCESS)
             return std::nullopt;
+        mach_task_basic_info_data_t info{};
+        static_assert(sizeof(info) == sizeof(raw));
+        std::memcpy(&info, raw.data(), sizeof(info));
         return static_cast<std::int64_t>(info.resident_size);
 #else
         // Second field of /proc/self/statm: resident pages.
         std::FILE* file = std::fopen("/proc/self/statm", "r");
-        if (!file)
+        if (file == nullptr)
             return std::nullopt;
         long long  size     = 0;
         long long  resident = 0;
@@ -154,6 +159,9 @@ namespace platform::benchmark
         rusage     usage{};
         if (getrusage(RUSAGE_SELF, &usage) != 0)
             return result;
+        // glibc declares these fields as members of anonymous unions (with
+        // fixed-width twins): reading them is all getrusage() offers.
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
         result.minorPageFaults = static_cast<std::int64_t>(usage.ru_minflt);
         result.majorPageFaults = static_cast<std::int64_t>(usage.ru_majflt);
         result.pageFaults      = *result.minorPageFaults + *result.majorPageFaults;
@@ -162,29 +170,36 @@ namespace platform::benchmark
         result.voluntaryContextSwitches = static_cast<std::int64_t>(usage.ru_nvcsw);
 #endif
         result.involuntaryContextSwitches = static_cast<std::int64_t>(usage.ru_nivcsw);
+        // NOLINTEND(cppcoreguidelines-pro-type-union-access)
         return result;
     }
 #endif
+
+    namespace
+    {
+        // stream, after ", " unless it is the first item.
+        std::ostream& nextItem(std::ostream& stream, bool& first)
+        {
+            if (!first)
+                stream << ", ";
+            first = false;
+            return stream;
+        }
+    } // namespace
 
     std::ostream& operator<<(std::ostream& stream, const Report& report)
     {
         const auto flags     = stream.flags();
         const auto precision = stream.precision();
         bool       first     = true;
-        const auto separate  = [&]() -> std::ostream& {
-            if (!first)
-                stream << ", ";
-            first = false;
-            return stream;
-        };
 
         stream << std::fixed << std::setprecision(2);
         if (report.time)
-            separate() << "time " << report.time->count() << " ms";
+            nextItem(stream, first) << "time " << report.time->count() << " ms";
         if (report.cpuTime)
-            separate() << "cpu " << report.cpuTime->count() << " ms";
+            nextItem(stream, first) << "cpu " << report.cpuTime->count() << " ms";
         if (report.cpuCores)
-            separate() << "cores " << *report.cpuCores;
+            nextItem(stream, first) << "cores " << *report.cpuCores;
         if (report.ramBytes)
         {
             constexpr std::array units{"B", "KiB", "MiB", "GiB"};
@@ -192,18 +207,18 @@ namespace platform::benchmark
             std::size_t          unit  = 0;
             for (; value >= 1024.0 && unit + 1 < units.size(); ++unit)
                 value /= 1024.0;
-            separate() << "ram " << (*report.ramBytes < 0 ? '-' : '+') << value << ' ' << units[unit];
+            nextItem(stream, first) << "ram " << (*report.ramBytes < 0 ? '-' : '+') << value << ' ' << units[unit];
         }
         if (report.gpu)
-            separate() << "gpu " << *report.gpu << " %";
+            nextItem(stream, first) << "gpu " << *report.gpu << " %";
         if (report.longestFrame)
-            separate() << "longest frame " << report.longestFrame->count() << " ms";
+            nextItem(stream, first) << "longest frame " << report.longestFrame->count() << " ms";
         if (report.pageFaults)
-            separate() << "faults " << *report.pageFaults;
+            nextItem(stream, first) << "faults " << *report.pageFaults;
         if (report.voluntaryContextSwitches && report.involuntaryContextSwitches)
-            separate() << "ctx switches " << *report.voluntaryContextSwitches << '/' << *report.involuntaryContextSwitches;
+            nextItem(stream, first) << "ctx switches " << *report.voluntaryContextSwitches << '/' << *report.involuntaryContextSwitches;
         else if (report.involuntaryContextSwitches) // macOS has no voluntary count
-            separate() << "ctx switches " << *report.involuntaryContextSwitches << " involuntary";
+            nextItem(stream, first) << "ctx switches " << *report.involuntaryContextSwitches << " involuntary";
         if (first)
             stream << "no metrics";
 
