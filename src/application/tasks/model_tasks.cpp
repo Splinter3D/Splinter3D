@@ -9,6 +9,10 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <gp_Dir.hxx>
+#include <gp_Pln.hxx>
+#include <gp_Pnt.hxx>
+#include <gp_Trsf.hxx>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -25,6 +29,7 @@ namespace application::tasks
         constexpr const char* kExportOperation      = "model.export";
         constexpr const char* kConvertOperation     = "model.convert";
         constexpr const char* kPrecisionOperation   = "model.precision";
+        constexpr const char* kCutOperation         = "model.cut";
 
         // Every model, plus those earlier imports will add: a task on "the
         // whole scene" must come after them.
@@ -256,6 +261,96 @@ namespace application::tasks
         task.apply = [&editor, id, result] {
             if (*result)
                 editor.setShape(id, std::move(**result));
+        };
+        return task;
+    }
+
+    Task cutTask(service::SceneService&           scene,
+                 SceneEditor&                     editor,
+                 service::ModelId                 id,
+                 const geometry::occt::Transform& planeTransform,
+                 geometry::occt::Shape::CutMode   mode)
+    {
+        const std::string name = nameOf(scene, id);
+        const auto        brep = std::make_shared<geometry::occt::Shape>();
+
+        struct CutResult
+        {
+            geometry::occt::Shape         negative;
+            geometry::occt::Shape         positive;
+            geometry::occt::Transform     modelTransform;
+            platform::benchmark::Duration loadDuration{};
+        };
+
+        const auto             result   = std::make_shared<CutResult>();
+        const auto             plane    = std::make_shared<gp_Pln>();
+        const service::ModelId secondId = mode == geometry::occt::Shape::CutMode::KeepBoth
+                                              ? scene.reserveId(service::SceneService::baseName(name))
+                                              : 0;
+
+        Task task;
+        task.name      = platform::locale::tr("tasks.name.cut", {{"name", name}});
+        task.operation = kCutOperation;
+        task.reads     = {brepResource(id)};
+        task.writes    = {id};
+        if (secondId != 0)
+            task.writes.push_back(secondId);
+        task.prepare = [&scene, id, name, brep, plane, planeTransform, result]() -> std::optional<std::string> {
+            const auto* model = scene.find(id);
+            if (model == nullptr)
+                return platform::locale::tr("tasks.error.model_gone", {{"name", name}});
+            if (!model->brep)
+                return platform::locale::tr("tasks.error.model_not_converted", {{"name", name}});
+            *brep                  = *model->brep;
+            result->modelTransform = model->transform;
+            result->loadDuration   = model->loadDuration;
+
+            const gp_Trsf planeInModel = service::toTrsf(model->transform).Inverted() *
+                                         geometry::occt::toTrsf(planeTransform);
+            gp_Pnt        origin(0, 0, 0);
+            origin.Transform(planeInModel);
+            gp_Dir normal(0, 0, 1);
+            normal.Transform(planeInModel);
+            *plane = gp_Pln(origin, normal);
+            return std::nullopt;
+        };
+        task.work = [brep, result, plane, mode](TaskContext& context) {
+            if (mode == geometry::occt::Shape::CutMode::KeepBoth)
+            {
+                auto halves      = geometry::occt::Shape::cutBoth(*brep, *plane, context.progressRange());
+                result->negative = std::move(halves.first);
+                result->positive = std::move(halves.second);
+                return;
+            }
+            result->negative = geometry::occt::Shape::cut(*brep, *plane, mode, context.progressRange());
+        };
+        task.apply = [&scene, &editor, id, secondId, name, mode, result] {
+            if (mode == geometry::occt::Shape::CutMode::KeepBoth)
+            {
+                geometry::occt::Shape& kept = result->negative.isNull() ? result->positive : result->negative;
+                geometry::occt::Shape& additional =
+                    result->negative.isNull() ? result->negative : result->positive;
+                editor.setShape(id, kept);
+                editor.setBRep(id, kept);
+                if (additional.isNull())
+                {
+                    scene.releaseId(secondId);
+                    return;
+                }
+                editor.addModel(secondId, service::SceneService::baseName(name), additional,
+                                result->loadDuration);
+                editor.setBRep(secondId, additional);
+                editor.setTransform(secondId, result->modelTransform);
+                return;
+            }
+            editor.setShape(id, result->negative);
+            editor.setBRep(id, result->negative);
+        };
+        task.discard = [&scene, secondId, result] {
+            if (secondId != 0)
+                scene.releaseId(secondId);
+            service::releaseInBackground(std::move(result->negative));
+            service::releaseInBackground(std::move(result->positive));
         };
         return task;
     }

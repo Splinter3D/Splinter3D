@@ -147,6 +147,10 @@ namespace ui::toolbars
         rotate_button_ = MakeToggle(MakeRotateIcon(iconColour), tr("toolbar.transform.rotate"));
         buttonsRow->Add(rotate_button_, 0, wxALIGN_CENTER_VERTICAL | wxALL, 6);
 
+        cut_button_ = new wxToggleButton(this, wxID_ANY, tr("toolbar.transform.cut"), wxDefaultPosition,
+                                         wxSize(kButtonSide, kButtonSide));
+        buttonsRow->Add(cut_button_, 0, wxALIGN_CENTER_VERTICAL | wxALL, 6);
+
         // At the right end. Their clicks and enabled state go through the
         // frame (see HistoryEvents).
         buttonsRow->AddStretchSpacer();
@@ -165,8 +169,53 @@ namespace ui::toolbars
                                         rotate_target_combo_, rotate_x_, rotate_y_, rotate_z_);
         outerSizer->Add(rotate_panel_, 0, wxEXPAND);
 
+        cut_panel_            = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
+        const auto addCutAxis = [this](wxSizer* sizer, const wxString& axis, wxSpinCtrlDouble*& control,
+                                       double minimum, double maximum, double increment, int digits) {
+            sizer->Add(new wxStaticText(cut_panel_, wxID_ANY, axis), 0,
+                       wxALIGN_CENTER_VERTICAL | wxRIGHT, 4);
+            control = new wxSpinCtrlDouble(cut_panel_, wxID_ANY, wxString::Format("%.*f", digits, 0.0),
+                                           wxDefaultPosition, wxSize(90, 28), wxSP_ARROW_KEYS,
+                                           minimum, maximum, 0.0, increment);
+            control->SetDigits(static_cast<unsigned int>(digits));
+            sizer->Add(control, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+        };
+        auto* positionSizer = new wxBoxSizer(wxHORIZONTAL);
+        positionSizer->Add(new wxStaticText(cut_panel_, wxID_ANY, tr("toolbar.transform.cut_position")), 0,
+                           wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+        addCutAxis(positionSizer, "X", cut_x_, -100000.0, 100000.0, 0.5, 2);
+        addCutAxis(positionSizer, "Y", cut_y_, -100000.0, 100000.0, 0.5, 2);
+        addCutAxis(positionSizer, "Z", cut_z_, -100000.0, 100000.0, 0.5, 2);
+
+        auto* rotationSizer = new wxBoxSizer(wxHORIZONTAL);
+        rotationSizer->Add(new wxStaticText(cut_panel_, wxID_ANY, tr("toolbar.transform.cut_rotation")), 0,
+                           wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+        addCutAxis(rotationSizer, "X", cut_rotate_x_, -360.0, 360.0, 1.0, 1);
+        addCutAxis(rotationSizer, "Y", cut_rotate_y_, -360.0, 360.0, 1.0, 1);
+        addCutAxis(rotationSizer, "Z", cut_rotate_z_, -360.0, 360.0, 1.0, 1);
+
+        cut_keep_mode_ = new wxComboBox(cut_panel_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+                                        0, nullptr, wxCB_READONLY);
+        cut_keep_mode_->Append(tr("toolbar.transform.cut_keep_negative"));
+        cut_keep_mode_->Append(tr("toolbar.transform.cut_keep_positive"));
+        cut_keep_mode_->Append(tr("toolbar.transform.cut_keep_both"));
+        cut_keep_mode_->SetSelection(0);
+        cut_apply_        = new wxButton(cut_panel_, wxID_ANY, tr("toolbar.transform.cut_apply"));
+        auto* actionSizer = new wxBoxSizer(wxHORIZONTAL);
+        actionSizer->Add(new wxStaticText(cut_panel_, wxID_ANY, tr("toolbar.transform.cut_keep")), 0,
+                         wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+        actionSizer->Add(cut_keep_mode_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+        actionSizer->Add(cut_apply_, 0, wxALIGN_CENTER_VERTICAL);
+        auto* cutSizer = new wxBoxSizer(wxVERTICAL);
+        cutSizer->Add(positionSizer, 0, wxALL, 8);
+        cutSizer->Add(rotationSizer, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+        cutSizer->Add(actionSizer, 0, wxLEFT | wxRIGHT | wxBOTTOM, 8);
+        cut_panel_->SetSizer(cutSizer);
+        outerSizer->Add(cut_panel_, 0, wxEXPAND);
+
         move_panel_->Hide();
         rotate_panel_->Hide();
+        cut_panel_->Hide();
 
         move_target_combo_->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) {
             OnTargetComboChanged(move_target_combo_);
@@ -181,6 +230,7 @@ namespace ui::toolbars
             if (move_button_->GetValue())
             {
                 rotate_button_->SetValue(false);
+                cut_button_->SetValue(false);
                 ShowFieldsPanel(move_panel_);
             }
             else
@@ -192,11 +242,39 @@ namespace ui::toolbars
             if (rotate_button_->GetValue())
             {
                 move_button_->SetValue(false);
+                cut_button_->SetValue(false);
                 ShowFieldsPanel(rotate_panel_);
             }
             else
                 HideFieldsPanels();
             NotifyActiveToolChanged();
+        });
+
+        cut_button_->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
+            if (cut_button_->GetValue())
+            {
+                move_button_->SetValue(false);
+                rotate_button_->SetValue(false);
+                ShowFieldsPanel(cut_panel_);
+            }
+            else
+                HideFieldsPanels();
+            NotifyActiveToolChanged();
+        });
+
+        const auto cutPlaneChanged = [this](wxCommandEvent&) {
+            if (on_cut_plane_changed_)
+                on_cut_plane_changed_(GetCutPlaneValues());
+        };
+        for (wxSpinCtrlDouble* control : {cut_x_, cut_y_, cut_z_, cut_rotate_x_, cut_rotate_y_, cut_rotate_z_})
+        {
+            control->Bind(wxEVT_SPINCTRLDOUBLE, cutPlaneChanged);
+            control->Bind(wxEVT_TEXT, cutPlaneChanged);
+        }
+        cut_keep_mode_->Bind(wxEVT_COMBOBOX, cutPlaneChanged);
+        cut_apply_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            if (on_cut_requested_)
+                on_cut_requested_(GetCutPlaneValues());
         });
 
         SetEnabled(false);
@@ -208,13 +286,19 @@ namespace ui::toolbars
         {
             move_button_->SetValue(false);
             rotate_button_->SetValue(false);
+            cut_button_->SetValue(false);
             HideFieldsPanels();
         }
 
         move_button_->Enable(enabled);
         rotate_button_->Enable(enabled);
+        cut_button_->Enable(enabled);
         move_target_combo_->Enable(enabled);
         rotate_target_combo_->Enable(enabled);
+        for (wxSpinCtrlDouble* control : {cut_x_, cut_y_, cut_z_, cut_rotate_x_, cut_rotate_y_, cut_rotate_z_})
+            control->Enable(enabled);
+        cut_keep_mode_->Enable(enabled);
+        cut_apply_->Enable(enabled);
         NotifyActiveToolChanged();
     }
 
@@ -287,6 +371,7 @@ namespace ui::toolbars
     {
         move_button_->SetValue(false);
         rotate_button_->SetValue(false);
+        cut_button_->SetValue(false);
         HideFieldsPanels();
         NotifyActiveToolChanged();
     }
@@ -302,6 +387,8 @@ namespace ui::toolbars
             return ActiveTool::Move;
         if (rotate_button_->GetValue())
             return ActiveTool::Rotate;
+        if (cut_button_->GetValue())
+            return ActiveTool::Cut;
         return ActiveTool::None;
     }
 
@@ -316,13 +403,42 @@ namespace ui::toolbars
             return;
         move_button_->SetValue(tool == ActiveTool::Move);
         rotate_button_->SetValue(tool == ActiveTool::Rotate);
-        ShowFieldsPanel(tool == ActiveTool::Move ? move_panel_ : rotate_panel_);
+        cut_button_->SetValue(tool == ActiveTool::Cut);
+        ShowFieldsPanel(tool == ActiveTool::Move     ? move_panel_
+                        : tool == ActiveTool::Rotate ? rotate_panel_
+                                                     : cut_panel_);
         NotifyActiveToolChanged();
     }
 
     void TransformToolbar::SetOnActiveToolChanged(std::function<void(ActiveTool)> callback)
     {
         on_active_tool_changed_ = std::move(callback);
+    }
+
+    TransformToolbar::PlaneCutValues TransformToolbar::GetCutPlaneValues() const
+    {
+        return {cut_x_->GetValue(), cut_y_->GetValue(), cut_z_->GetValue(),
+                cut_rotate_x_->GetValue(), cut_rotate_y_->GetValue(), cut_rotate_z_->GetValue(),
+                std::max(0, cut_keep_mode_->GetSelection())};
+    }
+
+    void TransformToolbar::SetOnCutRequested(std::function<void(const PlaneCutValues&)> callback)
+    {
+        on_cut_requested_ = std::move(callback);
+    }
+
+    void TransformToolbar::SetOnCutPlaneChanged(std::function<void(const PlaneCutValues&)> callback)
+    {
+        on_cut_plane_changed_ = std::move(callback);
+    }
+
+    void TransformToolbar::SetCutPlanePosition(double x, double y, double z)
+    {
+        cut_x_->SetValue(x);
+        cut_y_->SetValue(y);
+        cut_z_->SetValue(z);
+        if (on_cut_plane_changed_)
+            on_cut_plane_changed_(GetCutPlaneValues());
     }
 
     void TransformToolbar::NotifyActiveToolChanged()
@@ -413,6 +529,7 @@ namespace ui::toolbars
     {
         move_panel_->Show(panel == move_panel_);
         rotate_panel_->Show(panel == rotate_panel_);
+        cut_panel_->Show(panel == cut_panel_);
         Layout();
         if (GetParent() != nullptr)
             GetParent()->Layout();
@@ -422,6 +539,7 @@ namespace ui::toolbars
     {
         move_panel_->Hide();
         rotate_panel_->Hide();
+        cut_panel_->Hide();
         Layout();
         if (GetParent() != nullptr)
             GetParent()->Layout();

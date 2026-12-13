@@ -107,6 +107,14 @@
     "transform": {
       "move": "Move",
       "rotate": "Rotate",
+      "cut": "Plane cut",
+      "cut_position": "Position (mm)",
+      "cut_rotation": "Rotation (\u00b0)",
+      "cut_keep": "Keep",
+      "cut_keep_negative": "Negative side",
+      "cut_keep_positive": "Positive side",
+      "cut_keep_both": "Both sides",
+      "cut_apply": "Apply cut",
       "all_models": "All models",
       "selected": "{count} selected"
     },
@@ -131,6 +139,7 @@
       "remove": "Remove {name}",
       "clear": "Clear scene",
       "convert": "Convert {name}",
+      "cut": "Cut {name}",
       "precision_double": "Convert {name} to double precision",
       "precision_single": "Convert {name} to single precision"
     },

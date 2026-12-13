@@ -121,6 +121,14 @@ namespace ui::framework::occt
         void                            RemoveModel(int modelIndex);
         // Removes these models (one undo step).
         void RemoveModels(const std::vector<int>& modelIndices);
+        // Cuts the selected models with a world-space plane. The plane's
+        // translation is its position; its rotation defines its normal.
+        void CutModels(const std::vector<int>&        modelIndices,
+                       const TransformValues&         planeTransform,
+                       geometry::occt::Shape::CutMode mode);
+        void SetCutPlane(const TransformValues& planeTransform);
+        void SetCutPlaneMode(bool enabled);
+        void SetOnCutPlanePositionInitialized(std::function<void(double, double, double)> callback);
         // Adds copies of these models where they are (same shape, placement,
         // B-Rep and visibility; named after them, see SceneService::baseName),
         // copies times over. Returns the copies' indices, in the order added.
@@ -225,6 +233,8 @@ namespace ui::framework::occt
         void SimulateClick(const wxPoint& point, bool toggle);
         // Test-only: whether a model is drawn as selected.
         [[nodiscard]] bool IsHighlighted(int modelIndex) const;
+        // Test-only: whether the model presentation may triangulate B-Rep faces.
+        [[nodiscard]] bool IsAutoTriangulationEnabled(int modelIndex) const;
         // Test-only: whether every model's click data (built in the
         // background after each load or mesh change) is in.
         [[nodiscard]] bool PickDataReady() const;
@@ -304,17 +314,20 @@ namespace ui::framework::occt
         bool                    rotating_       = false;
         bool                    panning_        = false;
         bool                    gizmo_dragging_ = false;
+        bool                    cut_plane_mode_ = false;
+        TransformValues         cut_plane_transform_;
         bool                    gizmo_recorded_ = false; // this drag's undo step is recorded
         wxPoint                 last_mouse_position_;
         // Where the left button went down, and whether its release would
         // still be a click (it hasn't moved further than a few pixels).
-        wxPoint                         press_position_;
-        bool                            click_pending_ = false;
-        std::function<void(bool)>       on_model_state_changed_;
-        std::function<void()>           on_gizmo_changed_;
-        std::function<void()>           on_selection_changed_;
-        std::function<void()>           on_background_clicked_;
-        application::service::Selection selection_;
+        wxPoint                                     press_position_;
+        bool                                        click_pending_ = false;
+        std::function<void(bool)>                   on_model_state_changed_;
+        std::function<void()>                       on_gizmo_changed_;
+        std::function<void()>                       on_selection_changed_;
+        std::function<void()>                       on_background_clicked_;
+        std::function<void(double, double, double)> on_cut_plane_position_initialized_;
+        application::service::Selection             selection_;
         // Last gizmo drag position on each model a task is still changing:
         // only previewed, queued as a move on mouse up.
         std::map<application::service::ModelId, application::service::Transform> pending_drags_;

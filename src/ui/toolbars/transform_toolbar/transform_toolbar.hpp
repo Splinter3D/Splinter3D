@@ -11,8 +11,8 @@ namespace ui::toolbars
 {
     /**
      * @brief Bar exposing the position (mm) and rotation (degrees) of the
-     * currently loaded model, under two square toggle buttons ("Move" and
-     * "Rotate"). Clicking a button reveals its X/Y/Z fields directly below
+     * currently loaded model, under tool buttons ("Move", "Rotate" and
+     * "Plane cut"). Clicking a button reveals its fields directly below
      * the buttons, inline in the toolbar's own layout; clicking it again
      * (or the other button) hides them.
      *
@@ -28,7 +28,7 @@ namespace ui::toolbars
      * send ids::history commands to the frame, which also enables them
      * (wxEVT_UPDATE_UI).
      *
-     * Both buttons start disabled: callers should enable them (SetEnabled)
+     * Tool buttons start disabled: callers should enable them (SetEnabled)
      * once a model is loaded, and disable them again once it isn't. This
      * bar has no idea whether a model is loaded - that decision belongs to
      * whoever owns both the model viewer and this toolbar.
@@ -107,7 +107,19 @@ namespace ui::toolbars
         {
             None,
             Move,
-            Rotate
+            Rotate,
+            Cut
+        };
+
+        struct PlaneCutValues
+        {
+            double x        = 0.0;
+            double y        = 0.0;
+            double z        = 0.0;
+            double rotateX  = 0.0;
+            double rotateY  = 0.0;
+            double rotateZ  = 0.0;
+            int    keepMode = 0;
         };
 
         [[nodiscard]] ActiveTool GetActiveTool() const;
@@ -124,6 +136,53 @@ namespace ui::toolbars
          * GetActiveTool() would then return.
          */
         void SetOnActiveToolChanged(std::function<void(ActiveTool)> callback);
+
+        /** @brief Invoked when Apply is pressed in the plane-cut panel. */
+        void SetOnCutRequested(std::function<void(const PlaneCutValues&)> callback);
+        /** @brief Invoked when the plane's position or rotation is edited. */
+        void SetOnCutPlaneChanged(std::function<void(const PlaneCutValues&)> callback);
+        /** @brief Sets position fields from a viewport right-drag. */
+        void SetCutPlanePosition(double x, double y, double z);
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutX() const
+        {
+            return cut_x_;
+        }
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutY() const
+        {
+            return cut_y_;
+        }
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutZ() const
+        {
+            return cut_z_;
+        }
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutRotateX() const
+        {
+            return cut_rotate_x_;
+        }
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutRotateY() const
+        {
+            return cut_rotate_y_;
+        }
+
+        [[nodiscard]] wxSpinCtrlDouble* GetCutRotateZ() const
+        {
+            return cut_rotate_z_;
+        }
+
+        [[nodiscard]] wxComboBox* GetCutKeepMode() const
+        {
+            return cut_keep_mode_;
+        }
+
+        [[nodiscard]] wxButton* GetCutApplyButton() const
+        {
+            return cut_apply_;
+        }
 
         // Position spin controls, in millimeters.
         [[nodiscard]] wxSpinCtrlDouble* GetMoveX() const
@@ -168,6 +227,8 @@ namespace ui::toolbars
         }
 
       private:
+        [[nodiscard]] PlaneCutValues GetCutPlaneValues() const;
+
         // Creates the square icon-on-top toggle button used to show/hide a
         // group's fields panel ("Move" / "Rotate").
         wxToggleButton* MakeToggle(const wxBitmap& icon, const wxString& label);
@@ -222,12 +283,24 @@ namespace ui::toolbars
         wxPanel* move_panel_   = nullptr;
         wxPanel* rotate_panel_ = nullptr;
 
-        wxSpinCtrlDouble* move_x_   = nullptr;
-        wxSpinCtrlDouble* move_y_   = nullptr;
-        wxSpinCtrlDouble* move_z_   = nullptr;
-        wxSpinCtrlDouble* rotate_x_ = nullptr;
-        wxSpinCtrlDouble* rotate_y_ = nullptr;
-        wxSpinCtrlDouble* rotate_z_ = nullptr;
+        wxSpinCtrlDouble*                          move_x_        = nullptr;
+        wxSpinCtrlDouble*                          move_y_        = nullptr;
+        wxSpinCtrlDouble*                          move_z_        = nullptr;
+        wxSpinCtrlDouble*                          rotate_x_      = nullptr;
+        wxSpinCtrlDouble*                          rotate_y_      = nullptr;
+        wxSpinCtrlDouble*                          rotate_z_      = nullptr;
+        wxPanel*                                   cut_panel_     = nullptr;
+        wxToggleButton*                            cut_button_    = nullptr;
+        wxSpinCtrlDouble*                          cut_x_         = nullptr;
+        wxSpinCtrlDouble*                          cut_y_         = nullptr;
+        wxSpinCtrlDouble*                          cut_z_         = nullptr;
+        wxSpinCtrlDouble*                          cut_rotate_x_  = nullptr;
+        wxSpinCtrlDouble*                          cut_rotate_y_  = nullptr;
+        wxSpinCtrlDouble*                          cut_rotate_z_  = nullptr;
+        wxComboBox*                                cut_keep_mode_ = nullptr;
+        wxButton*                                  cut_apply_     = nullptr;
+        std::function<void(const PlaneCutValues&)> on_cut_requested_;
+        std::function<void(const PlaneCutValues&)> on_cut_plane_changed_;
     };
 
 } // namespace ui::toolbars

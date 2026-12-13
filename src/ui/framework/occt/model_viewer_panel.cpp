@@ -15,6 +15,7 @@
 #include <AIS_Shape.hxx>
 #include <Aspect_DisplayConnection.hxx>
 #include <Aspect_GraphicDeviceDefinitionError.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRep_Builder.hxx>
 #include <Bnd_Box.hxx>
 #include <Graphic3d_Camera.hxx>
@@ -43,6 +44,7 @@
 #include <gp_Ax2.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Lin.hxx>
+#include <gp_Pln.hxx>
 #include <gp_Pnt.hxx>
 #include <gp_Trsf.hxx>
 #include <iterator>
@@ -51,6 +53,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -205,7 +208,7 @@ namespace ui::framework::occt
             platform::benchmark::measure(&report, platform::benchmark::ALL, [&] {
                 auto presentation = new AIS_Shape(scene_.models()[index].shape.value());
                 // A mesh face has no surface to mesh again: draw its triangulation as is.
-                presentation->Attributes()->SetAutoTriangulation(false);
+                presentation->Attributes()->SetAutoTriangulation(scene_.models()[index].shape.mesh().IsNull());
                 presentations_.push_back({presentation});
 
                 // Straight to shaded, with no selection mode: displaying in the
@@ -233,6 +236,7 @@ namespace ui::framework::occt
 
         void clear() override
         {
+            removeCutPlane();
             if (gizmoTargetIndex_ >= 0)
                 setGizmoTarget(-1, ModelViewerPanel::GizmoTool::None);
             context_->RemoveAll(false);
@@ -250,7 +254,7 @@ namespace ui::framework::occt
             index = scene_.insert(model, index);
             // A handle at once: passing a raw pointer makes a temporary handle that frees it.
             const occ::handle<AIS_Shape> presentation = new AIS_Shape(scene_.models()[index].shape.value());
-            presentation->Attributes()->SetAutoTriangulation(false);
+            presentation->Attributes()->SetAutoTriangulation(scene_.models()[index].shape.mesh().IsNull());
             context_->SetLocation(presentation, TopLoc_Location(application::service::toTrsf(model.transform)));
             presentations_.insert(presentations_.begin() + static_cast<std::ptrdiff_t>(index), {presentation, visible});
             if (gizmoTargetIndex_ >= static_cast<int>(index))
@@ -283,6 +287,7 @@ namespace ui::framework::occt
             // Same geometry: the placement (the presentation's location) stays.
             const auto& presentation = presentations_[*index].shape;
             presentation->SetShape(scene_.models()[*index].shape.value());
+            presentation->Attributes()->SetAutoTriangulation(scene_.models()[*index].shape.mesh().IsNull());
             context_->Redisplay(presentation, false);
             view_->Redraw();
             buildPickIndex(id); // new triangles
@@ -301,6 +306,12 @@ namespace ui::framework::occt
         [[nodiscard]] bool isSmoothShadingEnabled() const noexcept
         {
             return view_->ShadingModel() == Graphic3d_TypeOfShadingModel_Phong;
+        }
+
+        [[nodiscard]] bool isAutoTriangulationEnabled(int modelIndex) const
+        {
+            return isValidIndex(modelIndex) &&
+                   presentations_[static_cast<std::size_t>(modelIndex)].shape->Attributes()->IsAutoTriangulation();
         }
 
         void setTransform(application::service::ModelId id, const application::service::Transform& transform) override
@@ -408,6 +419,45 @@ namespace ui::framework::occt
             int y = 0;
             view_->Convert(point.X(), point.Y(), point.Z(), x, y);
             return {x, y};
+        }
+
+        void setCutPlane(const application::service::Transform& transform, bool visible)
+        {
+            removeCutPlane();
+            if (!visible)
+            {
+                view_->Redraw();
+                return;
+            }
+
+            gp_Pnt        origin(0, 0, 0);
+            gp_Dir        normal(0, 0, 1);
+            const gp_Trsf planeTransform = application::service::toTrsf(transform);
+            origin.Transform(planeTransform);
+            normal.Transform(planeTransform);
+            const gp_Pln plane(origin, normal);
+            Bnd_Box      bounds;
+            for (const auto& presentation : presentations_)
+                if (presentation.visible)
+                {
+                    Bnd_Box modelBounds;
+                    presentation.shape->BoundingBox(modelBounds);
+                    bounds.Add(modelBounds);
+                }
+            double xMin = 0.0, yMin = 0.0, zMin = 0.0, xMax = 0.0, yMax = 0.0, zMax = 0.0;
+            if (!bounds.IsVoid())
+                bounds.Get(xMin, yMin, zMin, xMax, yMax, zMax);
+            const double            halfX = std::max((xMax - xMin) / 2.0 + 20.0, 50.0);
+            const double            halfY = std::max((yMax - yMin) / 2.0 + 20.0, 50.0);
+            BRepBuilderAPI_MakeFace face(plane, -halfX, halfX, -halfY, halfY);
+            if (!face.IsDone())
+                throw std::runtime_error("Could not display the cut plane");
+
+            cutPlane_ = new AIS_Shape(face.Face());
+            cutPlane_->SetColor(Quantity_Color(0.8, 0.8, 0.8, Quantity_TOC_RGB));
+            context_->Display(cutPlane_, AIS_Shaded, kNoSelection, false);
+            context_->SetTransparency(cutPlane_, 0.5, false);
+            view_->Redraw();
         }
 
         void fitAll()
@@ -758,6 +808,13 @@ namespace ui::framework::occt
         }
 
       private:
+        void removeCutPlane()
+        {
+            if (!cutPlane_.IsNull())
+                context_->Remove(cutPlane_, false);
+            cutPlane_.Nullify();
+        }
+
         // Builds the model's MeshPickIndex on a worker thread; until it is
         // in, pick() uses its bounding box. A newer build for the same model
         // (a new mesh) wins over an older one still running.
@@ -840,6 +897,7 @@ namespace ui::framework::occt
 
         occ::handle<AIS_Manipulator>               manipulator_;
         occ::handle<AIS_Shape>                     manipulatorProxy_;
+        occ::handle<AIS_Shape>                     cutPlane_;
         int                                        gizmoTargetIndex_ = -1;
         ModelViewerPanel::GizmoTool                gizmoTool_        = ModelViewerPanel::GizmoTool::None;
         bool                                       gizmoDragging_    = false;
@@ -877,6 +935,16 @@ namespace ui::framework::occt
         canvas_->Bind(wxEVT_LEFT_UP, &ModelViewerPanel::onMouseUp, this);
         canvas_->Bind(wxEVT_MIDDLE_DOWN, &ModelViewerPanel::onMouseDown, this);
         canvas_->Bind(wxEVT_MIDDLE_UP, &ModelViewerPanel::onMouseUp, this);
+        canvas_->Bind(wxEVT_RIGHT_DOWN, &ModelViewerPanel::onMouseDown, this);
+        canvas_->Bind(wxEVT_RIGHT_UP, &ModelViewerPanel::onMouseUp, this);
+        canvas_->Bind(wxEVT_CONTEXT_MENU, [this](wxContextMenuEvent& event) {
+            if (!cut_plane_mode_)
+                event.Skip();
+        });
+        Bind(wxEVT_CONTEXT_MENU, [this](wxContextMenuEvent& event) {
+            if (!cut_plane_mode_)
+                event.Skip();
+        });
         canvas_->Bind(wxEVT_MOTION, &ModelViewerPanel::onMouseMove, this);
         canvas_->Bind(wxEVT_MOUSEWHEEL, &ModelViewerPanel::onMouseWheel, this);
         // The mouse-up never comes when the capture is lost (e.g. a dialog
@@ -1337,6 +1405,71 @@ namespace ui::framework::occt
             tasks_.submit(application::tasks::removeTask(scene_, *viewer_, id));
     }
 
+    void ModelViewerPanel::CutModels(const std::vector<int>&        modelIndices,
+                                     const TransformValues&         planeTransform,
+                                     geometry::occt::Shape::CutMode mode)
+    {
+        if (!initialized_ || viewer_ == nullptr)
+            return;
+
+        std::vector<application::service::ModelId> ids;
+        for (const int index : modelIndices)
+            if (index >= 0 && static_cast<std::size_t>(index) < scene_.size())
+                ids.push_back(scene_.models()[static_cast<std::size_t>(index)].id);
+        if (ids.empty())
+            return;
+
+        recordEdit();
+        for (const auto id : ids)
+            application::tasks::submitWithBRep(
+                tasks_, scene_, *viewer_, {id},
+                application::tasks::cutTask(scene_, *viewer_, id, planeTransform, mode));
+    }
+
+    void ModelViewerPanel::SetCutPlane(const TransformValues& planeTransform)
+    {
+        cut_plane_transform_ = planeTransform;
+        if (initialized_ && viewer_ != nullptr)
+            viewer_->setCutPlane(planeTransform, cut_plane_mode_);
+    }
+
+    void ModelViewerPanel::SetCutPlaneMode(bool enabled)
+    {
+        const bool enteringCut = enabled && !cut_plane_mode_;
+        cut_plane_mode_        = enabled;
+        if (!initialized_ || viewer_ == nullptr)
+            return;
+
+        if (enteringCut)
+        {
+            std::vector<int> indices = GetSelectedIndices();
+            if (indices.empty())
+                for (std::size_t i = 0; i < scene_.size(); ++i)
+                    indices.push_back(static_cast<int>(i));
+
+            std::vector<std::pair<int, TransformValues>> placements;
+            placements.reserve(indices.size());
+            for (const int index : indices)
+                if (index >= 0 && static_cast<std::size_t>(index) < scene_.size())
+                    placements.emplace_back(index, latestTransform(scene_.models()[static_cast<std::size_t>(index)].id));
+
+            const gp_Pnt center        = viewer_->boundsCentre(placements);
+            cut_plane_transform_.moveX = center.X();
+            cut_plane_transform_.moveY = center.Y();
+            cut_plane_transform_.moveZ = center.Z();
+            if (on_cut_plane_position_initialized_)
+                on_cut_plane_position_initialized_(center.X(), center.Y(), center.Z());
+        }
+
+        viewer_->setCutPlane(cut_plane_transform_, enabled);
+    }
+
+    void ModelViewerPanel::SetOnCutPlanePositionInitialized(
+        std::function<void(double, double, double)> callback)
+    {
+        on_cut_plane_position_initialized_ = std::move(callback);
+    }
+
     bool ModelViewerPanel::CanUndo() const
     {
         return canUseHistory() && history_.canUndo();
@@ -1550,6 +1683,12 @@ namespace ui::framework::occt
         last_mouse_position_ = event.GetPosition();
         // Keys go to the viewport now (e.g. Delete), not a field typed in before.
         canvas_->SetFocus();
+        if (event.RightDown())
+        {
+            if (!cut_plane_mode_)
+                event.Skip();
+            return;
+        }
         if (event.LeftDown() && initialized_)
         {
             if (viewer_->startGizmoDragIfHit(last_mouse_position_))
@@ -1717,6 +1856,11 @@ namespace ui::framework::occt
     bool ModelViewerPanel::IsHighlighted(int modelIndex) const
     {
         return initialized_ && viewer_->isHighlighted(modelIndex);
+    }
+
+    bool ModelViewerPanel::IsAutoTriangulationEnabled(int modelIndex) const
+    {
+        return initialized_ && viewer_->isAutoTriangulationEnabled(modelIndex);
     }
 
     bool ModelViewerPanel::PickDataReady() const

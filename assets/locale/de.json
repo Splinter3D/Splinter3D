@@ -107,6 +107,14 @@
     "transform": {
       "move": "Verschieben",
       "rotate": "Drehen",
+      "cut": "Ebene schneiden",
+      "cut_position": "Position (mm)",
+      "cut_rotation": "Drehung (\u00b0)",
+      "cut_keep": "Behalten",
+      "cut_keep_negative": "Negative Seite",
+      "cut_keep_positive": "Positive Seite",
+      "cut_keep_both": "Beide Seiten",
+      "cut_apply": "Schnitt anwenden",
       "all_models": "Alle Modelle",
       "selected": "{count} ausgew\u00e4hlt"
     },
@@ -131,6 +139,7 @@
       "remove": "{name} entfernen",
       "clear": "Szene leeren",
       "convert": "{name} konvertieren",
+      "cut": "{name} schneiden",
       "precision_double": "{name} in doppelte Genauigkeit konvertieren",
       "precision_single": "{name} in einfache Genauigkeit konvertieren"
     },

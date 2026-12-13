@@ -10,6 +10,7 @@
 #include <Poly_Triangulation.hxx>
 #include <TopoDS_Shape.hxx>
 #include <filesystem>
+#include <gp_Pln.hxx>
 #include <optional>
 #include <utility>
 
@@ -24,6 +25,13 @@ namespace geometry::occt
     class Shape
     {
       public:
+        enum class CutMode
+        {
+            KeepNegative,
+            KeepPositive,
+            KeepBoth,
+        };
+
         /** @brief How a mesh stores its nodes: float (half the memory; STL files hold floats) or double. */
         enum class Precision
         {
@@ -95,6 +103,23 @@ namespace geometry::occt
          * std::runtime_error if cancelled (user break on progress) or failed.
          */
         static Shape toBRep(const Shape& mesh, const Message_ProgressRange& progress = Message_ProgressRange());
+
+        /**
+         * @brief Cuts a B-Rep with an infinite plane, retaining the chosen
+         * half, or both halves in one compound shape.
+         */
+        static Shape cut(const Shape&                 shape,
+                         const gp_Pln&                plane,
+                         CutMode                      mode     = CutMode::KeepNegative,
+                         const Message_ProgressRange& progress = Message_ProgressRange());
+
+        /**
+         * @brief Cuts a B-Rep into its negative and positive half-space results.
+         * A null result means that side contains no geometry.
+         */
+        static std::pair<Shape, Shape> cutBoth(const Shape&                 shape,
+                                               const gp_Pln&                plane,
+                                               const Message_ProgressRange& progress = Message_ProgressRange());
 
         // Returns true if the shape is null
         [[nodiscard]] bool isNull() const noexcept
