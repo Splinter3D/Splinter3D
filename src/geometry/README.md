@@ -12,6 +12,7 @@ The domain layer: everything that handles the 3D data itself, regardless of how 
   - `stl_writer.hpp` - `writeSTL()`: writes shapes, each at its `Transform`, to one STL file; mesh shapes as they are, B-Rep shapes meshed first on a deep copy. Used by `SceneService`'s STL export, which handles the temporary file and its rename.
   - `windows_prelude.hpp` - on Windows, includes `<windows.h>` (with `WIN32_LEAN_AND_MEAN`, so no Winsock 1 header clashes with wxWidgets' `<winsock2.h>`) before any OCCT header. Otherwise OCCT's `Standard_Macro.hxx` includes it with `NOGDI`/`NOUSER`/... defined, which breaks every wxWidgets/OpenGL header included later in the same file (`PIXELFORMATDESCRIPTOR` missing in `wx/msw/glcanvas.h`). Any header here that includes OCCT must include it first.
   - `path.hpp` - `toUtf8()`: the UTF-8 file name OpenCascade expects on every platform (`path.string()` is the ANSI code page on Windows).
+  - `grid_split.hpp` - First step of automatic cutting-for-printing (see `Rapport_decoupe_modeles_3D_Splinter.pdf`'s conclusion): `gridPlanes()` computes, from a shape's `Bnd_OBB`, the evenly spaced cuts along its own local axes needed so every resulting cell fits within a given build volume; `splitOnGrid()` applies them with `BRepAlgoAPI_Splitter` on a B-Rep shape (see `Shape::toBRep()`). One compound out, not yet separated into one piece per cell - that, and anything past a plain grid (BSP, beam search, connectors), is still to come.
 
 ## Dependency rule
 
