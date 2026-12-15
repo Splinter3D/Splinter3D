@@ -1,6 +1,8 @@
 #include <BRepBuilderAPI_MakeSolid.hxx>
 #include <BRepBuilderAPI_Sewing.hxx>
+#include <BRepGProp.hxx>
 #include <BRep_Builder.hxx>
+#include <GProp_GProps.hxx>
 #include <Message_ProgressScope.hxx>
 #include <TopAbs_ShapeEnum.hxx>
 #include <TopExp_Explorer.hxx>
@@ -27,7 +29,12 @@ namespace geometry::occt
             throw std::runtime_error("sewToSolid: cancelled");
 
         if (sewing.NbFreeEdges() > 0)
-            throw std::runtime_error("sewToSolid: shape is not watertight (" + std::to_string(sewing.NbFreeEdges()) + " free edge(s)): repair it before cutting");
+            throw std::runtime_error("sewToSolid: shape is not watertight (" + std::to_string(sewing.NbFreeEdges())
+                                      + " free edge(s), i.e. a hole): repair it before cutting");
+        if (sewing.NbMultipleEdges() > 0)
+            throw std::runtime_error("sewToSolid: shape is non-manifold (" + std::to_string(sewing.NbMultipleEdges())
+                                      + " edge(s) shared by more than two faces, i.e. duplicated geometry): repair "
+                                        "it before cutting");
 
         const TopoDS_Shape& sewed = sewing.SewedShape();
         if (sewed.IsNull())
@@ -44,6 +51,17 @@ namespace geometry::occt
             BRepBuilderAPI_MakeSolid solidMaker(TopoDS::Shell(it.Current()));
             if (!solidMaker.IsDone())
                 throw std::runtime_error("sewToSolid: failed to close a sewn shell into a solid");
+
+            // A closed, consistently outward-facing solid always integrates to a
+            // positive volume; a negative one means its faces are wound the wrong
+            // way (inverted normals) - same validate-don't-silently-fix stance as
+            // the free/multiple edge checks above.
+            GProp_GProps massProps;
+            BRepGProp::VolumeProperties(solidMaker.Solid(), massProps);
+            if (massProps.Mass() < 0.0)
+                throw std::runtime_error("sewToSolid: a solid has inverted normals (negative volume): repair it "
+                                         "before cutting");
+
             builder.Add(result, solidMaker.Solid());
         }
         if (shellCount == 0)

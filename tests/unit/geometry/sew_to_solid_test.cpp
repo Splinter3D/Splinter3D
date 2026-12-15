@@ -2,6 +2,7 @@
 #include "geometry/occt/shape.hpp"
 #include "support/progress_probe.hpp"
 
+#include <BRepBuilderAPI_Copy.hxx>
 #include <BRepGProp.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRep_Builder.hxx>
@@ -57,6 +58,43 @@ namespace
         }
         return Shape(compound);
     }
+
+    // A box's own 6 faces, plus an independent copy of one of them added a
+    // second time: same geometry and position as a real duplicated triangle
+    // from a bad STL export would be, but its own distinct edges, so sewing
+    // finds an edge shared by more than two faces once stitched back
+    // together - the textbook duplicated-geometry symptom. (Adding the exact
+    // same face object twice instead of a copy does NOT reproduce this:
+    // sewing recognizes it as the one object it already has.)
+    Shape boxWithDuplicatedFace()
+    {
+        const TopoDS_Shape box = BRepPrimAPI_MakeBox(10, 10, 10).Shape();
+        TopoDS_Compound    compound;
+        BRep_Builder       builder;
+        builder.MakeCompound(compound);
+        TopoDS_Shape firstFace;
+        for (TopExp_Explorer it(box, TopAbs_FACE); it.More(); it.Next())
+        {
+            builder.Add(compound, it.Current());
+            if (firstFace.IsNull())
+                firstFace = it.Current();
+        }
+        builder.Add(compound, BRepBuilderAPI_Copy(firstFace).Shape()); // the duplicate
+        return Shape(compound);
+    }
+
+    // The same box with every face wound the other way round: an otherwise
+    // perfectly closed shell, except it encloses negative volume.
+    Shape invertedBox()
+    {
+        const TopoDS_Shape box = BRepPrimAPI_MakeBox(10, 10, 10).Shape().Reversed();
+        TopoDS_Compound    compound;
+        BRep_Builder       builder;
+        builder.MakeCompound(compound);
+        for (TopExp_Explorer it(box, TopAbs_FACE); it.More(); it.Next())
+            builder.Add(compound, it.Current());
+        return Shape(compound);
+    }
 } // namespace
 
 TEST_CASE("sewToSolid: rejects a null shape", "[geometry][sew_to_solid]")
@@ -95,6 +133,16 @@ TEST_CASE("sewToSolid: sews an imported STL mesh's faces into a solid", "[geomet
 TEST_CASE("sewToSolid: rejects a shape with a hole (free edges)", "[geometry][sew_to_solid]")
 {
     CHECK_THROWS_AS(sewToSolid(openBox()), std::runtime_error);
+}
+
+TEST_CASE("sewToSolid: rejects a shape with duplicated geometry (multiple edges)", "[geometry][sew_to_solid]")
+{
+    CHECK_THROWS_AS(sewToSolid(boxWithDuplicatedFace()), std::runtime_error);
+}
+
+TEST_CASE("sewToSolid: rejects a shape with inverted normals (negative volume)", "[geometry][sew_to_solid]")
+{
+    CHECK_THROWS_AS(sewToSolid(invertedBox()), std::runtime_error);
 }
 
 TEST_CASE("sewToSolid: reports progress and stops when cancelled", "[geometry][sew_to_solid]")

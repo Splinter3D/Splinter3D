@@ -27,10 +27,12 @@ namespace geometry::occt
      * @param progress Receives the progress of the sewing; a user break on
      * it cancels the operation.
      * @throws std::invalid_argument if `shape` is null.
-     * @throws std::runtime_error if cancelled, or if the result is not
-     * watertight (free edges remain: the mesh has a hole, a gap wider than
-     * `tolerance`, or inverted/degenerate triangles - repair it first, see
-     * the report's "qualité des maillages en entrée" point).
+     * @throws std::runtime_error if cancelled, or for any of the three mesh
+     * defects the report's "qualité des maillages en entrée" point calls
+     * out: a hole (free edges remain after sewing), duplicated geometry (an
+     * edge ends up shared by more than two faces), or inverted normals (a
+     * resulting solid integrates to a negative volume). None of these are
+     * silently repaired - this function only validates.
      */
     [[nodiscard]] Shape sewToSolid(const Shape&         shape,
                                    double               tolerance = 1.0e-6,
