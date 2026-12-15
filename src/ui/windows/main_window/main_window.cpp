@@ -255,7 +255,39 @@ namespace ui::windows
             model_viewer_->SetOnBackgroundClicked([this] { transform_toolbar_->CloseActiveTool(); });
 
             transform_toolbar_->SetOnActiveToolChanged(
-                [this](ui::toolbars::TransformToolbar::ActiveTool) { UpdateGizmoState(); });
+                [this](ui::toolbars::TransformToolbar::ActiveTool active) {
+                    if (model_viewer_ != nullptr)
+                        model_viewer_->SetCutPlaneMode(active == ui::toolbars::TransformToolbar::ActiveTool::Cut);
+                    UpdateGizmoState();
+                });
+            transform_toolbar_->SetOnCutPlaneChanged([this](const ui::toolbars::TransformToolbar::PlaneCutValues& values) {
+                if (model_viewer_ != nullptr)
+                    model_viewer_->SetCutPlane({values.x, values.y, values.z,
+                                                values.rotateX, values.rotateY, values.rotateZ});
+            });
+            model_viewer_->SetOnCutPlanePositionInitialized([this](double x, double y, double z) {
+                if (transform_toolbar_ != nullptr)
+                    transform_toolbar_->SetCutPlanePosition(x, y, z);
+            });
+            transform_toolbar_->SetOnCutRequested([this](const ui::toolbars::TransformToolbar::PlaneCutValues& values) {
+                if (model_viewer_ == nullptr)
+                    return;
+                auto indices = model_viewer_->GetSelectedIndices();
+                if (indices.empty())
+                {
+                    const auto names = model_viewer_->GetModelNames();
+                    indices.reserve(names.size());
+                    for (std::size_t i = 0; i < names.size(); ++i)
+                        indices.push_back(static_cast<int>(i));
+                }
+                const auto mode = values.keepMode == 1   ? geometry::occt::Shape::CutMode::KeepPositive
+                                  : values.keepMode == 2 ? geometry::occt::Shape::CutMode::KeepBoth
+                                                         : geometry::occt::Shape::CutMode::KeepNegative;
+                model_viewer_->CutModels(indices,
+                                         {values.x, values.y, values.z,
+                                          values.rotateX, values.rotateY, values.rotateZ},
+                                         mode);
+            });
 
             model_viewer_->SetOnGizmoChanged([this] { SyncTransformFields(); });
         }

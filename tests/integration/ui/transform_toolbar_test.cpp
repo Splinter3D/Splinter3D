@@ -34,10 +34,11 @@ namespace
         {
             const auto toggles = childrenOfType(toolbar, wxCLASSINFO(wxToggleButton));
             const auto combos  = childrenOfType(toolbar, wxCLASSINFO(wxComboBox));
-            REQUIRE(toggles.size() == 4); // Move, Rotate, then Undo and Redo
-            REQUIRE(combos.size() == 2);
+            REQUIRE(toggles.size() == 5); // Move, Rotate, Plane cut, Undo and Redo
+            REQUIRE(combos.size() == 3);  // two model targets, then plane keep mode
             moveButton   = static_cast<wxToggleButton*>(toggles[0]);
             rotateButton = static_cast<wxToggleButton*>(toggles[1]);
+            cutButton    = static_cast<wxToggleButton*>(toggles[2]);
             moveCombo    = static_cast<wxComboBox*>(combos[0]);
             rotateCombo  = static_cast<wxComboBox*>(combos[1]);
 
@@ -69,6 +70,7 @@ namespace
         TransformToolbar*       toolbar;
         wxToggleButton*         moveButton   = nullptr;
         wxToggleButton*         rotateButton = nullptr;
+        wxToggleButton*         cutButton    = nullptr;
         wxComboBox*             moveCombo    = nullptr;
         wxComboBox*             rotateCombo  = nullptr;
         std::vector<ActiveTool> tools;
@@ -80,6 +82,7 @@ TEST_CASE_METHOD(ToolbarFixture, "TransformToolbar: starts disabled with only \"
 {
     CHECK_FALSE(moveButton->IsEnabled());
     CHECK_FALSE(rotateButton->IsEnabled());
+    CHECK_FALSE(cutButton->IsEnabled());
     CHECK(toolbar->GetActiveTool() == ActiveTool::None);
     CHECK(toolbar->GetTargetIndex() == -1);
     CHECK(moveCombo->GetCount() == 1);
@@ -101,6 +104,36 @@ TEST_CASE_METHOD(ToolbarFixture, "TransformToolbar: Move and Rotate are mutually
     CHECK(toolbar->GetActiveTool() == ActiveTool::None);
 
     CHECK(tools == std::vector<ActiveTool>{ActiveTool::Move, ActiveTool::Rotate, ActiveTool::None});
+}
+
+TEST_CASE_METHOD(ToolbarFixture, "TransformToolbar: plane cut exposes position, rotation and keep mode",
+                 "[integration][ui][toolbar][cut]")
+{
+    toolbar->SetEnabled(true);
+    toolbar->SetOnCutPlaneChanged([this](const TransformToolbar::PlaneCutValues& values) {
+        targets.push_back(static_cast<int>(values.x));
+    });
+    toolbar->SetOnCutRequested([this](const TransformToolbar::PlaneCutValues& values) {
+        targets.push_back(values.keepMode);
+    });
+
+    click(cutButton);
+    CHECK(toolbar->GetActiveTool() == ActiveTool::Cut);
+    CHECK_FALSE(moveButton->GetValue());
+    CHECK_FALSE(rotateButton->GetValue());
+
+    toolbar->SetCutPlanePosition(12, -3, 5);
+    toolbar->GetCutRotateY()->SetValue(30);
+    toolbar->GetCutKeepMode()->SetSelection(2);
+    CHECK(toolbar->GetCutX()->GetValue() == 12);
+    CHECK(toolbar->GetCutY()->GetValue() == -3);
+    CHECK(toolbar->GetCutZ()->GetValue() == 5);
+    CHECK(toolbar->GetCutRotateY()->GetValue() == 30);
+
+    wxCommandEvent apply(wxEVT_BUTTON, toolbar->GetCutApplyButton()->GetId());
+    apply.SetEventObject(toolbar->GetCutApplyButton());
+    toolbar->GetCutApplyButton()->HandleWindowEvent(apply);
+    CHECK(targets.back() == 2);
 }
 
 TEST_CASE_METHOD(ToolbarFixture, "TransformToolbar: disabling resets the active tool", "[integration][ui][toolbar]")

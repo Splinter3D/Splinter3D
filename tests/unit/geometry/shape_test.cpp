@@ -2,6 +2,7 @@
 #include "support/progress_probe.hpp"
 
 #include <BRepBndLib.hxx>
+#include <BRepPrimAPI_MakeBox.hxx>
 #include <Bnd_Box.hxx>
 #include <StlAPI_Reader.hxx>
 #include <TopAbs_ShapeEnum.hxx>
@@ -10,6 +11,9 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <filesystem>
+#include <gp_Dir.hxx>
+#include <gp_Pln.hxx>
+#include <gp_Pnt.hxx>
 #include <stdexcept>
 #include <string>
 
@@ -139,6 +143,52 @@ TEST_CASE("Shape::toBRep: refuses a shape that is not a mesh", "[geometry][shape
 {
     const auto brep = geometry::occt::Shape::toBRep(geometry::occt::Shape::fromSTL(kAssets / "stl" / "ascii" / "cube.stl"));
     REQUIRE_THROWS_AS(geometry::occt::Shape::toBRep(brep), std::invalid_argument);
+}
+
+TEST_CASE("Shape::cut: cuts a B-Rep with an infinite plane", "[geometry][shape]")
+{
+    using CutMode = geometry::occt::Shape::CutMode;
+    using Catch::Matchers::WithinAbs;
+    const geometry::occt::Shape box(BRepPrimAPI_MakeBox(10, 10, 10).Shape());
+    const gp_Pln                plane(gp_Pnt(0, 0, 5), gp_Dir(0, 0, 1));
+
+    Bnd_Box    negativeBounds;
+    const auto negative = geometry::occt::Shape::cut(box, plane, CutMode::KeepNegative);
+    BRepBndLib::Add(negative.value(), negativeBounds);
+    REQUIRE_FALSE(negative.isNull());
+    CHECK_THAT(negativeBounds.CornerMax().Z(), WithinAbs(5.0, 1e-6));
+
+    Bnd_Box    positiveBounds;
+    const auto positive = geometry::occt::Shape::cut(box, plane, CutMode::KeepPositive);
+    BRepBndLib::Add(positive.value(), positiveBounds);
+    REQUIRE_FALSE(positive.isNull());
+    CHECK_THAT(positiveBounds.CornerMin().Z(), WithinAbs(5.0, 1e-6));
+
+    const auto both = geometry::occt::Shape::cut(box, plane, CutMode::KeepBoth);
+    REQUIRE(both.value().ShapeType() == TopAbs_COMPOUND);
+    CHECK(countFaces(both.value()) > countFaces(negative.value()));
+}
+
+TEST_CASE("Shape::cut: cuts a B-Rep converted from an STL mesh", "[geometry][shape]")
+{
+    using CutMode   = geometry::occt::Shape::CutMode;
+    const auto mesh = geometry::occt::Shape::fromSTL(kAssets / "stl" / "ascii" / "cube.stl");
+    const auto brep = geometry::occt::Shape::toBRep(mesh);
+    Bnd_Box    originalBounds;
+    BRepBndLib::Add(brep.value(), originalBounds);
+    const double cutZ = (originalBounds.CornerMin().Z() + originalBounds.CornerMax().Z()) / 2.0;
+    const gp_Pln plane(gp_Pnt(0, 0, cutZ), gp_Dir(0, 0, 1));
+
+    const auto negative = geometry::occt::Shape::cut(brep, plane, CutMode::KeepNegative);
+    const auto positive = geometry::occt::Shape::cut(brep, plane, CutMode::KeepPositive);
+    Bnd_Box    negativeBounds;
+    Bnd_Box    positiveBounds;
+    BRepBndLib::Add(negative.value(), negativeBounds);
+    BRepBndLib::Add(positive.value(), positiveBounds);
+
+    using Catch::Matchers::WithinAbs;
+    CHECK_THAT(negativeBounds.CornerMax().Z(), WithinAbs(cutZ, 1e-6));
+    CHECK_THAT(positiveBounds.CornerMin().Z(), WithinAbs(cutZ, 1e-6));
 }
 
 TEST_CASE("Shape::fromSTL: reports progress up to completion", "[geometry][shape]")

@@ -52,6 +52,16 @@ namespace application::tasks
                                      geometry::occt::Shape::Precision precision);
 
     /**
+     * @brief "Cut <model>": removes one side of a world-space plane, or keeps
+     * both sides as separate models.
+     */
+    [[nodiscard]] Task cutTask(service::SceneService&           scene,
+                               SceneEditor&                     editor,
+                               service::ModelId                 id,
+                               const geometry::occt::Transform& planeTransform,
+                               geometry::occt::Shape::CutMode   mode);
+
+    /**
      * @brief "Export <file>": every model, including ones still being
      * imported by earlier tasks, as they are once earlier changes applied.
      */

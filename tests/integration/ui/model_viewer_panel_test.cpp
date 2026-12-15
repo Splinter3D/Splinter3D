@@ -7,6 +7,9 @@
 #include "support/wx_helpers.hpp"
 #include "ui/framework/occt/model_viewer_panel.hpp"
 
+#include <BRepBndLib.hxx>
+#include <Bnd_Box.hxx>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -236,6 +239,47 @@ TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: camera controls never move th
     tests::support::pumpEvents();
     CHECK_FALSE(canvas->HasCapture());
     CHECK(panel->GetTransform(0) == ModelViewerPanel::TransformValues{1, 2, 3, 0, 0, 0});
+}
+
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: cut plane initializes at model center",
+                 "[integration][ui][viewer][cut]")
+{
+    panel->loadFile(kCube);
+    REQUIRE(settle());
+
+    std::vector<std::array<double, 3>> positions;
+    panel->SetOnCutPlanePositionInitialized([&positions](double x, double y, double z) {
+        positions.push_back({x, y, z});
+    });
+    panel->SetCutPlaneMode(true);
+
+    REQUIRE(positions.size() == 1);
+    CHECK(std::isfinite(positions.front()[0]));
+    CHECK(std::isfinite(positions.front()[1]));
+    CHECK(std::isfinite(positions.front()[2]));
+}
+
+TEST_CASE_METHOD(ViewerFixture, "ModelViewerPanel: cutting an imported mesh updates its geometry",
+                 "[integration][ui][viewer][cut]")
+{
+    REQUIRE(panel->loadFile(kCube));
+    REQUIRE(settle());
+    CHECK_FALSE(panel->IsAutoTriangulationEnabled(0));
+    const auto original = panel->SnapshotModels().models.front().shape;
+    Bnd_Box    originalBounds;
+    BRepBndLib::Add(original.value(), originalBounds);
+    const double cutZ = (originalBounds.CornerMin().Z() + originalBounds.CornerMax().Z()) / 2.0;
+
+    panel->CutModels({0}, ModelViewerPanel::TransformValues{.moveZ = cutZ},
+                     geometry::occt::Shape::CutMode::KeepNegative);
+    REQUIRE(settle());
+
+    const auto result = panel->SnapshotModels().models.front().shape;
+    CHECK(panel->IsAutoTriangulationEnabled(0));
+    Bnd_Box resultBounds;
+    BRepBndLib::Add(result.value(), resultBounds);
+    CHECK_THAT(resultBounds.CornerMax().Z(),
+               Catch::Matchers::WithinAbs(cutZ, 1e-4));
 }
 
 TEST_CASE("ModelViewerPanel: mouse input before any model is loaded is harmless", "[integration][ui][viewer]")

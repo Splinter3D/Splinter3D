@@ -18,8 +18,11 @@
 #include "ui/widgets/key_bind_button/key_bind_button.hpp"
 #include "ui/windows/main_window/main_window.hpp"
 
+#include <BRepBndLib.hxx>
+#include <Bnd_Box.hxx>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -130,6 +133,66 @@ TEST_CASE_METHOD(MainWindowFixture, "MainWindow: loading a model enables the tra
     CHECK(moveButton->IsEnabled());
     REQUIRE(combo->GetCount() == 2);
     CHECK(combo->GetString(1) == "cube.stl");
+}
+
+TEST_CASE_METHOD(MainWindowFixture, "MainWindow: applying a plane cut updates the imported model",
+                 "[integration][ui][main_window][cut]")
+{
+    REQUIRE(viewer->loadFile(kCube));
+    REQUIRE(settle());
+    toolbar->OpenTool(TransformToolbar::ActiveTool::Cut);
+    REQUIRE(toolbar->GetActiveTool() == TransformToolbar::ActiveTool::Cut);
+
+    const auto original = viewer->SnapshotModels().models.front().shape;
+    Bnd_Box    originalBounds;
+    BRepBndLib::Add(original.value(), originalBounds);
+    const double cutZ = (originalBounds.CornerMin().Z() + originalBounds.CornerMax().Z()) / 2.0;
+    toolbar->GetCutZ()->SetValue(cutZ);
+    auto*          apply = toolbar->GetCutApplyButton();
+    wxCommandEvent click(wxEVT_BUTTON, apply->GetId());
+    click.SetEventObject(apply);
+    apply->HandleWindowEvent(click);
+    REQUIRE(settle());
+
+    const auto result = viewer->SnapshotModels().models.front().shape;
+    Bnd_Box    resultBounds;
+    BRepBndLib::Add(result.value(), resultBounds);
+    CHECK_THAT(resultBounds.CornerMax().Z(),
+               Catch::Matchers::WithinAbs(cutZ, 1e-4));
+}
+
+TEST_CASE_METHOD(MainWindowFixture, "MainWindow: keeping both cut sides creates two models",
+                 "[integration][ui][main_window][cut]")
+{
+    REQUIRE(viewer->loadFile(kCube));
+    REQUIRE(settle());
+    toolbar->OpenTool(TransformToolbar::ActiveTool::Cut);
+    toolbar->GetCutKeepMode()->SetSelection(2);
+
+    const auto original = viewer->SnapshotModels().models.front().shape;
+    Bnd_Box    originalBounds;
+    BRepBndLib::Add(original.value(), originalBounds);
+    const double cutZ = (originalBounds.CornerMin().Z() + originalBounds.CornerMax().Z()) / 2.0;
+    toolbar->GetCutZ()->SetValue(cutZ);
+    auto*          apply = toolbar->GetCutApplyButton();
+    wxCommandEvent click(wxEVT_BUTTON, apply->GetId());
+    click.SetEventObject(apply);
+    apply->HandleWindowEvent(click);
+    REQUIRE(settle());
+
+    const auto models = viewer->SnapshotModels().models;
+    REQUIRE(models.size() == 2);
+    CHECK(models[0].id != models[1].id);
+    CHECK(models[0].name == "cube.stl");
+    CHECK(models[1].name == "cube.stl (2)");
+    Bnd_Box negativeBounds;
+    Bnd_Box positiveBounds;
+    BRepBndLib::Add(models[0].shape.value(), negativeBounds);
+    BRepBndLib::Add(models[1].shape.value(), positiveBounds);
+    CHECK_THAT(negativeBounds.CornerMax().Z(),
+               Catch::Matchers::WithinAbs(cutZ, 1e-4));
+    CHECK_THAT(positiveBounds.CornerMin().Z(),
+               Catch::Matchers::WithinAbs(cutZ, 1e-4));
 }
 
 TEST_CASE_METHOD(MainWindowFixture, "MainWindow: editing a toolbar field moves the selected model", "[integration][ui][main_window]")

@@ -6,10 +6,14 @@
 #include "support/manual_poster.hpp"
 #include "support/temp_dir.hpp"
 
+#include <BRepBndLib.hxx>
+#include <BRepPrimAPI_MakeBox.hxx>
+#include <Bnd_Box.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS_TShape.hxx>
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <chrono>
 #include <filesystem>
 #include <nlohmann/json.hpp>
@@ -137,6 +141,38 @@ TEST_CASE_METHOD(SyncFixture, "Model tasks: move then remove", "[application][ta
     CHECK(remove.name == "Remove cube.stl");
     manager.submit(remove);
     CHECK(scene.empty());
+}
+
+TEST_CASE_METHOD(SyncFixture, "Model tasks: plane cut can keep both sides", "[application][tasks][cut]")
+{
+    const auto box = Shape(BRepPrimAPI_MakeBox(10, 10, 10).Shape());
+    scene.add("box", box);
+    const auto id = scene.models().back().id;
+    scene.setTransformById(id, Transform{.moveX = 4});
+    scene.setBRep(id, box);
+
+    const auto task = tasks::cutTask(scene, editor, id,
+                                     Transform{.moveZ = 5},
+                                     Shape::CutMode::KeepBoth);
+    CHECK(task.name == "Cut box");
+    const auto taskId = manager.submit(task);
+    CHECK(failure(taskId).empty());
+    REQUIRE(scene.find(id) != nullptr);
+    REQUIRE(scene.size() == 2);
+    CHECK(scene.models()[0].name == "box");
+    CHECK(scene.models()[1].name == "box (2)");
+    CHECK(scene.models()[0].transform.moveX == 4);
+    CHECK(scene.models()[1].transform.moveX == 4);
+    CHECK_FALSE(scene.models()[0].shape.isNull());
+    CHECK_FALSE(scene.models()[1].shape.isNull());
+    REQUIRE(scene.find(id)->brep.has_value());
+    REQUIRE(scene.models()[1].brep.has_value());
+    Bnd_Box negativeBounds;
+    Bnd_Box positiveBounds;
+    BRepBndLib::Add(scene.models()[0].shape.value(), negativeBounds);
+    BRepBndLib::Add(scene.models()[1].shape.value(), positiveBounds);
+    CHECK_THAT(negativeBounds.CornerMax().Z(), Catch::Matchers::WithinAbs(5.0, 1e-6));
+    CHECK_THAT(positiveBounds.CornerMin().Z(), Catch::Matchers::WithinAbs(5.0, 1e-6));
 }
 
 TEST_CASE_METHOD(SyncFixture, "Model tasks: a move after a remove fails", "[application][tasks]")

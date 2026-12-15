@@ -107,6 +107,14 @@
     "transform": {
       "move": "Mover",
       "rotate": "Rotar",
+      "cut": "Corte plano",
+      "cut_position": "Posici\u00f3n (mm)",
+      "cut_rotation": "Rotaci\u00f3n (\u00b0)",
+      "cut_keep": "Conservar",
+      "cut_keep_negative": "Lado negativo",
+      "cut_keep_positive": "Lado positivo",
+      "cut_keep_both": "Ambos lados",
+      "cut_apply": "Aplicar corte",
       "all_models": "Todos los modelos",
       "selected": "{count} seleccionados"
     },
@@ -131,6 +139,7 @@
       "remove": "Eliminar {name}",
       "clear": "Vaciar la escena",
       "convert": "Convertir {name}",
+      "cut": "Cortar {name}",
       "precision_double": "Convertir {name} a doble precisi\u00f3n",
       "precision_single": "Convertir {name} a precisi\u00f3n simple"
     },

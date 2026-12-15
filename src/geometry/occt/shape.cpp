@@ -1,4 +1,7 @@
+#include <BRepAlgoAPI_Cut.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakeShapeOnMesh.hxx>
+#include <BRepPrimAPI_MakeHalfSpace.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Message_ProgressScope.hxx>
@@ -8,6 +11,7 @@
 #include <TopoDS_Face.hxx>
 #include <geometry/occt/path.hpp>
 #include <geometry/occt/shape.hpp>
+#include <gp_Vec.hxx>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -32,6 +36,27 @@ namespace geometry::occt
             for (int i = 1; i <= mesh->NbTriangles(); ++i)
                 copy->SetTriangle(i, mesh->Triangle(i));
             return copy;
+        }
+
+        TopoDS_Shape subtractHalfSpace(const TopoDS_Shape&          shape,
+                                       const TopoDS_Face&           planeFace,
+                                       const gp_Pln&                plane,
+                                       bool                         keepNegative,
+                                       const Message_ProgressRange& progress)
+        {
+            gp_Pnt       interior = plane.Location();
+            const gp_Vec side(plane.Axis().Direction());
+            interior.Translate(keepNegative ? side : side.Reversed());
+
+            BRepPrimAPI_MakeHalfSpace halfSpace(planeFace, interior);
+            BRepAlgoAPI_Cut           cutter(shape, halfSpace.Solid());
+            cutter.SetToFillHistory(false);
+            cutter.Build(progress);
+            if (progress.UserBreak())
+                throw std::runtime_error("Plane cut cancelled");
+            if (!cutter.IsDone())
+                throw std::runtime_error("Plane cut failed");
+            return cutter.Shape();
         }
     } // namespace
 
@@ -118,5 +143,66 @@ namespace geometry::occt
         if (!converter.IsDone() || converter.Shape().IsNull())
             throw std::runtime_error("B-Rep conversion failed");
         return Shape(converter.Shape());
+    }
+
+    Shape Shape::cut(const Shape&                 shape,
+                     const gp_Pln&                plane,
+                     CutMode                      mode,
+                     const Message_ProgressRange& progress)
+    {
+        if (shape.isNull())
+            throw std::invalid_argument("Cannot cut an empty shape");
+
+        if (mode == CutMode::KeepBoth)
+        {
+            auto [negative, positive] = cutBoth(shape, plane, progress);
+
+            TopoDS_Compound compound;
+            BRep_Builder    builder;
+            builder.MakeCompound(compound);
+            if (!negative.isNull())
+                builder.Add(compound, negative.value());
+            if (!positive.isNull())
+                builder.Add(compound, positive.value());
+            return Shape(compound);
+        }
+
+        BRepBuilderAPI_MakeFace planeFace(plane);
+        if (!planeFace.IsDone())
+            throw std::runtime_error("Plane construction failed");
+
+        Message_ProgressScope scope(progress, "Cut plane", 1);
+        const TopoDS_Shape    result =
+            subtractHalfSpace(shape.value(), planeFace.Face(), plane, mode == CutMode::KeepNegative, scope.Next());
+        if (scope.UserBreak())
+            throw std::runtime_error("Plane cut cancelled");
+        if (result.IsNull())
+            throw std::runtime_error("Plane removed the entire model");
+        return Shape(result);
+    }
+
+    std::pair<Shape, Shape> Shape::cutBoth(const Shape&                 shape,
+                                           const gp_Pln&                plane,
+                                           const Message_ProgressRange& progress)
+    {
+        if (shape.isNull())
+            throw std::invalid_argument("Cannot cut an empty shape");
+
+        BRepBuilderAPI_MakeFace planeFace(plane);
+        if (!planeFace.IsDone())
+            throw std::runtime_error("Plane construction failed");
+
+        Message_ProgressScope scope(progress, "Cut plane", 2);
+        const TopoDS_Shape    negative =
+            subtractHalfSpace(shape.value(), planeFace.Face(), plane, true, scope.Next());
+        if (scope.UserBreak())
+            throw std::runtime_error("Plane cut cancelled");
+        const TopoDS_Shape positive =
+            subtractHalfSpace(shape.value(), planeFace.Face(), plane, false, scope.Next());
+        if (scope.UserBreak())
+            throw std::runtime_error("Plane cut cancelled");
+        if (negative.IsNull() && positive.IsNull())
+            throw std::runtime_error("Plane cut produced no remaining geometry");
+        return {Shape(negative), Shape(positive)};
     }
 } // namespace geometry::occt
