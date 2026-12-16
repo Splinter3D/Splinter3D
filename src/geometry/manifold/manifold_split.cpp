@@ -1,8 +1,12 @@
 #include <Poly_Triangulation.hxx>
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <geometry/manifold/manifold_split.hpp>
 #include <geometry/manifold/mesh_conversion.hpp>
+#include <geometry/occt/principal_axes.hpp>
 #include <gp_Pnt.hxx>
+#include <limits>
 #include <manifold/manifold.h>
 #include <stdexcept>
 #include <string>
@@ -33,6 +37,45 @@ namespace geometry::manifold
                 default:
                     return gp_Dir(box.ZDirection());
             }
+        }
+
+        // The tightest box with these 3 (assumed orthonormal) axes that
+        // still contains every one of `nodes`: projects each node onto each
+        // axis and keeps the min/max.
+        Bnd_OBB obbFromAxes(const std::vector<gp_Pnt>& nodes, const std::array<gp_Dir, 3>& axes)
+        {
+            const gp_XYZ          origin = nodes.front().XYZ();
+            std::array<double, 3> minProjection{std::numeric_limits<double>::max(),
+                                                std::numeric_limits<double>::max(),
+                                                std::numeric_limits<double>::max()};
+            std::array<double, 3> maxProjection{std::numeric_limits<double>::lowest(),
+                                                std::numeric_limits<double>::lowest(),
+                                                std::numeric_limits<double>::lowest()};
+            for (const gp_Pnt& node : nodes)
+            {
+                const gp_XYZ relative = node.XYZ() - origin;
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                {
+                    const double projection = relative * axes[axis].XYZ();
+                    minProjection[axis]     = std::min(minProjection[axis], projection);
+                    maxProjection[axis]     = std::max(maxProjection[axis], projection);
+                }
+            }
+
+            gp_XYZ                center = origin;
+            std::array<double, 3> halfSize{};
+            for (std::size_t axis = 0; axis < 3; ++axis)
+            {
+                const double mid = 0.5 * (minProjection[axis] + maxProjection[axis]);
+                center += axes[axis].XYZ() * mid;
+                halfSize[axis] = 0.5 * (maxProjection[axis] - minProjection[axis]);
+            }
+            return Bnd_OBB(gp_Pnt(center), axes[0], axes[1], axes[2], halfSize[0], halfSize[1], halfSize[2]);
+        }
+
+        double volumeOf(const Bnd_OBB& box)
+        {
+            return 8.0 * box.XHSize() * box.YHSize() * box.ZHSize();
         }
     } // namespace
 
@@ -77,23 +120,26 @@ namespace geometry::manifold
         if (triangulation->NbNodes() == 0)
             throw std::invalid_argument("meshBoundingBox: shape's mesh has no node");
 
-        gp_Pnt minPoint = triangulation->Node(1);
-        gp_Pnt maxPoint = minPoint;
-        for (int i = 2; i <= triangulation->NbNodes(); ++i)
-        {
-            const gp_Pnt node = triangulation->Node(i);
-            minPoint.SetX(std::min(minPoint.X(), node.X()));
-            minPoint.SetY(std::min(minPoint.Y(), node.Y()));
-            minPoint.SetZ(std::min(minPoint.Z(), node.Z()));
-            maxPoint.SetX(std::max(maxPoint.X(), node.X()));
-            maxPoint.SetY(std::max(maxPoint.Y(), node.Y()));
-            maxPoint.SetZ(std::max(maxPoint.Z(), node.Z()));
-        }
+        std::vector<gp_Pnt> nodes;
+        nodes.reserve(static_cast<std::size_t>(triangulation->NbNodes()));
+        for (int i = 1; i <= triangulation->NbNodes(); ++i)
+            nodes.push_back(triangulation->Node(i));
 
-        const gp_Pnt center(0.5 * (minPoint.X() + maxPoint.X()), 0.5 * (minPoint.Y() + maxPoint.Y()),
-                            0.5 * (minPoint.Z() + maxPoint.Z()));
-        return Bnd_OBB(center, gp_Dir(1, 0, 0), gp_Dir(0, 1, 0), gp_Dir(0, 0, 1),
-                       0.5 * (maxPoint.X() - minPoint.X()), 0.5 * (maxPoint.Y() - minPoint.Y()),
-                       0.5 * (maxPoint.Z() - minPoint.Z()));
+        // The mesh's own natural orientation (see geometry::occt::principalAxesOf()),
+        // not the world's - the fix for the axis-aligned regression this
+        // function started out as (see geometry/README.md and
+        // CUTTING_NOTES.txt's step 11). Vertex PCA is a heuristic, not a
+        // guaranteed-tightest fit: a non-convex, bent shape (an L, a T, ...)
+        // can come out with a *larger* PCA box than the plain world-axis one,
+        // confirmed empirically on this project's own L-shape test fixture
+        // (PCA: ~12500 mm^3; world-axis: 9000 mm^3, for the same 5000 mm^3
+        // part) - so this keeps the world-axis box as a floor, never
+        // regressing below what the function already did before this
+        // change, and only benefits from PCA when it is actually tighter.
+        const occt::PrincipalAxes axes = occt::principalAxesOf(nodes);
+
+        const Bnd_OBB worldAligned = obbFromAxes(nodes, {gp_Dir(1, 0, 0), gp_Dir(0, 1, 0), gp_Dir(0, 0, 1)});
+        const Bnd_OBB oriented     = obbFromAxes(nodes, {axes.first, axes.second, axes.third});
+        return volumeOf(oriented) < volumeOf(worldAligned) ? oriented : worldAligned;
     }
 } // namespace geometry::manifold

@@ -7,17 +7,20 @@
 #include <BRepGProp.hxx>
 #include <Bnd_OBB.hxx>
 #include <GProp_GProps.hxx>
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <chrono>
 #include <filesystem>
 #include <manifold/manifold.h>
 #include <stdexcept>
+#include <vector>
 
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
 using geometry::manifold::decompose;
 using geometry::manifold::fromManifold;
+using geometry::manifold::meshBoundingBox;
 using geometry::manifold::splitByPlane;
 using geometry::manifold::toManifold;
 using geometry::occt::GridPlane;
@@ -159,4 +162,64 @@ TEST_CASE("decompose: rejects a shape that is not a mesh", "[geometry][manifold_
 {
     const auto brep = Shape::toBRep(Shape::fromSTL(kAssets / "stl" / "ascii" / "cube.stl"));
     CHECK_THROWS_AS(decompose(brep), std::invalid_argument);
+}
+
+TEST_CASE("meshBoundingBox: rejects a shape that is not a mesh", "[geometry][manifold_split]")
+{
+    const auto brep = Shape::toBRep(Shape::fromSTL(kAssets / "stl" / "ascii" / "cube.stl"));
+    CHECK_THROWS_AS(meshBoundingBox(brep), std::invalid_argument);
+}
+
+TEST_CASE("meshBoundingBox: a plain axis-aligned box gets an exact, tight fit",
+          "[geometry][manifold_split]")
+{
+    const Shape box = fromManifold(::manifold::Manifold::Cube(::manifold::vec3(10, 10, 10)));
+
+    const auto obb = meshBoundingBox(box);
+
+    std::vector<double> halfSizes{obb.XHSize(), obb.YHSize(), obb.ZHSize()};
+    std::sort(halfSizes.begin(), halfSizes.end());
+    CHECK_THAT(halfSizes[0], WithinAbs(5.0, 1e-6));
+    CHECK_THAT(halfSizes[1], WithinAbs(5.0, 1e-6));
+    CHECK_THAT(halfSizes[2], WithinAbs(5.0, 1e-6));
+}
+
+TEST_CASE("meshBoundingBox: recovers a rotated elongated box's own tight orientation, not the world's",
+          "[geometry][manifold_split]")
+{
+    // A 100x10x10 box rotated 37 degrees around Z: the world-axis AABB
+    // would have to be much bigger than the box itself in X and Y to
+    // contain it at an angle, while the box's own true orientation (what
+    // PCA should recover here - see geometry::occt::principalAxesOf() and
+    // CUTTING_NOTES.txt's step 11) fits it exactly.
+    auto rotated    = ::manifold::Manifold::Cube(::manifold::vec3(100, 10, 10), /*center=*/true);
+    rotated         = rotated.Rotate(0, 0, 37);
+    const Shape box = fromManifold(rotated);
+
+    const auto obb = meshBoundingBox(box);
+
+    std::vector<double> halfSizes{obb.XHSize(), obb.YHSize(), obb.ZHSize()};
+    std::sort(halfSizes.begin(), halfSizes.end());
+    CHECK_THAT(halfSizes[0], WithinAbs(5.0, 1e-6));
+    CHECK_THAT(halfSizes[1], WithinAbs(5.0, 1e-6));
+    CHECK_THAT(halfSizes[2], WithinAbs(50.0, 1e-6));
+}
+
+TEST_CASE("meshBoundingBox: never ends up looser than the plain world-axis box, even when PCA "
+          "would pick a worse one",
+          "[geometry][manifold_split]")
+{
+    // An L-shape's own vertex covariance does not describe either of its
+    // two arms well - confirmed empirically to give an actual *larger* box
+    // (~12500 mm^3) than the plain world-axis AABB (9000 mm^3) for this
+    // exact fixture (see CUTTING_NOTES.txt's step 11). meshBoundingBox()
+    // must fall back to the tighter of the two rather than trust PCA
+    // blindly.
+    const auto  longArm  = ::manifold::Manifold::Cube(::manifold::vec3(30, 10, 10));
+    const auto  shortArm = ::manifold::Manifold::Cube(::manifold::vec3(10, 10, 20)).Translate(::manifold::vec3(0, 0, 10));
+    const Shape lShape   = fromManifold(longArm + shortArm);
+
+    const auto obb = meshBoundingBox(lShape);
+
+    CHECK(8.0 * obb.XHSize() * obb.YHSize() * obb.ZHSize() <= 9000.0 + 1e-6);
 }

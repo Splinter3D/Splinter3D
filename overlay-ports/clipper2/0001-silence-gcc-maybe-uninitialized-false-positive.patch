@@ -1,0 +1,26 @@
+diff --git a/CPP/CMakeLists.txt b/CPP/CMakeLists.txt
+index 1111111..2222222 100644
+--- a/CPP/CMakeLists.txt
++++ b/CPP/CMakeLists.txt
+@@ -80,7 +80,10 @@ endif()
+   if (MSVC)
+     target_compile_options(Clipper2 PRIVATE /W4 /WX)
+   else()
+-    target_compile_options(Clipper2 PRIVATE -Wall -Wextra -Wpedantic -Werror)
++    # -Wno-maybe-uninitialized: GCC 11 reports a false positive on the
++    # inlined ScalePaths()/Triangulate() call chain in clipper.triangulation.cpp
++    # (a genuinely always-initialized local), turned fatal by -Werror.
++    target_compile_options(Clipper2 PRIVATE -Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
+     target_link_libraries(Clipper2 PUBLIC -lm)
+   endif()
+ endif()
+@@ -105,7 +108,8 @@ endif()
+   if (MSVC)
+     target_compile_options(Clipper2Z PRIVATE /W4 /WX)
+   else()
+-    target_compile_options(Clipper2Z PRIVATE -Wall -Wextra -Wpedantic -Werror)
++    # Same GCC 11 false positive as the Clipper2 target above.
++    target_compile_options(Clipper2Z PRIVATE -Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
+     target_link_libraries(Clipper2Z PUBLIC -lm)
+   endif()
+ endif()
