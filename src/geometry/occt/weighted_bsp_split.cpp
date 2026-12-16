@@ -1,10 +1,9 @@
-#include <BRepBndLib.hxx>
 #include <BRepGProp.hxx>
 #include <Bnd_OBB.hxx>
 #include <GProp_GProps.hxx>
+#include <geometry/manifold/manifold_split.hpp>
 #include <geometry/occt/build_volume_fit.hpp>
 #include <geometry/occt/candidate_planes.hpp>
-#include <geometry/occt/connected_pieces.hpp>
 #include <geometry/occt/grid_split.hpp>
 #include <geometry/occt/scored_bsp_split.hpp>
 #include <geometry/occt/weighted_bsp_split.hpp>
@@ -24,10 +23,9 @@ namespace geometry::occt
             return props.Mass();
         }
 
-        double obbVolumeOf(const TopoDS_Shape& shape)
+        double obbVolumeOf(const Shape& shape)
         {
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(shape, obb, true, true);
+            const Bnd_OBB obb = manifold::meshBoundingBox(shape);
             return 8.0 * obb.XHSize() * obb.YHSize() * obb.ZHSize();
         }
 
@@ -38,9 +36,20 @@ namespace geometry::occt
             for (const Shape& piece : pieces)
             {
                 totalVolume += volumeOf(piece.value());
-                totalObbVolume += obbVolumeOf(piece.value());
+                totalObbVolume += obbVolumeOf(piece);
             }
             return totalObbVolume > 0.0 ? totalVolume / totalObbVolume : 0.0;
+        }
+
+        std::vector<Shape> cutAndSeparate(const Shape& piece, const Bnd_OBB& obb, const GridPlane& candidate)
+        {
+            auto [firstHalf, secondHalf] = manifold::splitByPlane(piece, obb, candidate);
+            std::vector<Shape> subPieces;
+            for (Shape& sub : manifold::decompose(firstHalf))
+                subPieces.push_back(std::move(sub));
+            for (Shape& sub : manifold::decompose(secondHalf))
+                subPieces.push_back(std::move(sub));
+            return subPieces;
         }
 
         // Cheaply estimates what cutting `piece` by `candidate` eventually
@@ -57,7 +66,7 @@ namespace geometry::occt
             std::vector<Shape> subPieces;
             try
             {
-                subPieces = connectedPieces(splitOnGrid(piece, obb, {candidate}));
+                subPieces = cutAndSeparate(piece, obb, candidate);
             }
             catch (const std::runtime_error&)
             {
@@ -92,8 +101,7 @@ namespace geometry::occt
         std::vector<Shape> complete(const Shape& piece, double maxX, double maxY, double maxZ, double step,
                                     double pieceCountWeight, double utilizationWeight, int depth, int maxDepth)
         {
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(piece.value(), obb, true, true);
+            const Bnd_OBB obb = manifold::meshBoundingBox(piece);
             if (fitsBuildVolume(obb, maxX, maxY, maxZ))
                 return {piece};
             if (depth >= maxDepth)
@@ -109,8 +117,7 @@ namespace geometry::occt
                 if (estimate.empty())
                     continue;
 
-                const double cost = pieceCountWeight * static_cast<double>(estimate.size())
-                                    - utilizationWeight * utilization(estimate);
+                const double cost = pieceCountWeight * static_cast<double>(estimate.size()) - utilizationWeight * utilization(estimate);
                 if (cost < bestCost)
                 {
                     bestCost      = cost;
@@ -124,7 +131,7 @@ namespace geometry::occt
             // Commit for real: split by the winning candidate again (its
             // estimate was discarded - only used to pick it) and recurse
             // properly on its actual sub-pieces.
-            const auto         realSubPieces = connectedPieces(splitOnGrid(piece, obb, {*bestCandidate}));
+            const auto         realSubPieces = cutAndSeparate(piece, obb, *bestCandidate);
             std::vector<Shape> result;
             for (const Shape& sub : realSubPieces)
             {

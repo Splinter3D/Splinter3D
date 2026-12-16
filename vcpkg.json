@@ -13,6 +13,10 @@
       "version>=": "8.0.0"
     },
     {
+      "name": "manifold",
+      "version>=": "3.5.2"
+    },
+    {
       "name": "nlohmann-json",
       "version>=": "3.12.0"
     },

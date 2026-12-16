@@ -35,15 +35,25 @@ namespace geometry::occt
      *     fragility/FEM estimate).
      *   - Near-duplicate elimination between scored candidates.
      *
-     * @param shape A closed solid (see sewToSolid()).
+     * Cuts through geometry::manifold::splitByPlane()/decompose(), not
+     * BRepAlgoAPI_Splitter - OCCT's own booleans confirmed too slow to
+     * evaluate real candidate counts at a realistic part scale (see
+     * CUTTING_NOTES.txt's "checking at real scale" section). This changed
+     * the precondition below from an OCCT solid (sewToSolid()) to a plain
+     * mesh shape.
+     *
+     * @param shape A mesh shape (see Shape::mesh()) that is already a
+     * valid, closed, manifold triangle mesh - checked lazily the first time
+     * a piece actually needs cutting, not up front; a shape that already
+     * fits is never checked at all.
      * @param step How far apart, along each axis, the candidate planes are
      * (mm); smaller tries more candidates per cut (slower, usually a
      * better choice) at a cost closer to the report's own 0.5 cm.
      * @param maxDepth Same safety net as greedyBspSplit(): how many cuts a
      * single piece may need before this gives up.
      * @return Every final piece, each already fitting the build volume.
-     * @throws std::invalid_argument if `shape` has no solid, or `maxX`,
-     * `maxY`, `maxZ` or `step` is not strictly positive.
+     * @throws std::invalid_argument if `shape` is not a mesh shape, or
+     * `maxX`, `maxY`, `maxZ` or `step` is not strictly positive.
      * @throws std::runtime_error if a piece still does not fit after
      * `maxDepth` cuts, or if every candidate cut failed or left the piece
      * unseparated for an oversized piece (`step` too coarse for its size).

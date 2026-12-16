@@ -52,7 +52,17 @@ namespace geometry::occt
      * technique itself relies on, not a bug particular to this
      * implementation.
      *
-     * @param shape A closed solid (see sewToSolid()).
+     * Cuts through geometry::manifold::splitByPlane()/decompose(), not
+     * BRepAlgoAPI_Splitter - OCCT's own booleans confirmed too slow to
+     * evaluate real candidate counts at a realistic part scale (see
+     * CUTTING_NOTES.txt's "checking at real scale" section). This changed
+     * the precondition below from an OCCT solid (sewToSolid()) to a plain
+     * mesh shape.
+     *
+     * @param shape A mesh shape (see Shape::mesh()) that is already a
+     * valid, closed, manifold triangle mesh - checked lazily the first time
+     * a piece actually needs cutting, not up front; a shape that already
+     * fits is never checked at all.
      * @param step How far apart, along each axis, the candidate planes are
      * (mm); see candidatePlanes().
      * @param beamWidth How many partial solutions are kept between steps.
@@ -62,9 +72,9 @@ namespace geometry::occt
      * @param maxIterations Safety net: how many times the whole beam may
      * be advanced before this gives up, not a tuning knob for normal use.
      * @return Every piece of the best fully-cut partial solution found.
-     * @throws std::invalid_argument if `shape` has no solid, `beamWidth`
-     * is not strictly positive, or `maxX`, `maxY`, `maxZ` or `step` is not
-     * strictly positive.
+     * @throws std::invalid_argument if `shape` is not a mesh shape,
+     * `beamWidth` is not strictly positive, or `maxX`, `maxY`, `maxZ` or
+     * `step` is not strictly positive.
      * @throws std::runtime_error if the beam could not be advanced at all
      * on some iteration (every candidate on every still-oversized piece in
      * it failed), or if no partial solution finished within

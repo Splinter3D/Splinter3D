@@ -1,10 +1,9 @@
-#include <BRepBndLib.hxx>
 #include <BRepGProp.hxx>
 #include <Bnd_OBB.hxx>
 #include <GProp_GProps.hxx>
+#include <geometry/manifold/manifold_split.hpp>
 #include <geometry/occt/build_volume_fit.hpp>
 #include <geometry/occt/candidate_planes.hpp>
-#include <geometry/occt/connected_pieces.hpp>
 #include <geometry/occt/grid_split.hpp>
 #include <geometry/occt/scored_bsp_split.hpp>
 #include <stdexcept>
@@ -23,10 +22,9 @@ namespace geometry::occt
             return props.Mass();
         }
 
-        double obbVolumeOf(const TopoDS_Shape& shape)
+        double obbVolumeOf(const Shape& shape)
         {
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(shape, obb, true, true);
+            const Bnd_OBB obb = manifold::meshBoundingBox(shape);
             return 8.0 * obb.XHSize() * obb.YHSize() * obb.ZHSize();
         }
 
@@ -40,7 +38,7 @@ namespace geometry::occt
             for (const Shape& piece : pieces)
             {
                 totalVolume += volumeOf(piece.value());
-                totalObbVolume += obbVolumeOf(piece.value());
+                totalObbVolume += obbVolumeOf(piece);
             }
             return totalObbVolume > 0.0 ? totalVolume / totalObbVolume : 0.0;
         }
@@ -63,16 +61,14 @@ namespace geometry::occt
             auto [piece, depth] = std::move(pending.back());
             pending.pop_back();
 
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(piece.value(), obb, true, true);
+            const Bnd_OBB obb = manifold::meshBoundingBox(piece);
             if (fitsBuildVolume(obb, maxX, maxY, maxZ))
             {
                 result.push_back(std::move(piece));
                 continue;
             }
             if (depth >= maxDepth)
-                throw std::runtime_error("scoredBspSplit: a piece still does not fit after "
-                                          + std::to_string(maxDepth) + " cut(s)");
+                throw std::runtime_error("scoredBspSplit: a piece still does not fit after " + std::to_string(maxDepth) + " cut(s)");
 
             const std::vector<GridPlane> candidates = candidatePlanes(obb, step);
 
@@ -83,7 +79,11 @@ namespace geometry::occt
                 std::vector<Shape> subPieces;
                 try
                 {
-                    subPieces = connectedPieces(splitOnGrid(piece, obb, {candidate}));
+                    auto [firstHalf, secondHalf] = manifold::splitByPlane(piece, obb, candidate);
+                    for (Shape& sub : manifold::decompose(firstHalf))
+                        subPieces.push_back(std::move(sub));
+                    for (Shape& sub : manifold::decompose(secondHalf))
+                        subPieces.push_back(std::move(sub));
                 }
                 catch (const std::runtime_error&)
                 {

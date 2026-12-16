@@ -1,14 +1,12 @@
-#include <BRepBndLib.hxx>
 #include <BRepGProp.hxx>
 #include <Bnd_OBB.hxx>
 #include <GProp_GProps.hxx>
 #include <algorithm>
 #include <cmath>
+#include <geometry/manifold/manifold_split.hpp>
 #include <geometry/occt/beam_search_split.hpp>
 #include <geometry/occt/build_volume_fit.hpp>
 #include <geometry/occt/candidate_planes.hpp>
-#include <geometry/occt/connected_pieces.hpp>
-#include <geometry/occt/grid_split.hpp>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -26,18 +24,15 @@ namespace geometry::occt
             return props.Mass();
         }
 
-        double obbVolumeOf(const TopoDS_Shape& shape)
+        double obbVolumeOf(const Shape& shape)
         {
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(shape, obb, true, true);
+            const Bnd_OBB obb = manifold::meshBoundingBox(shape);
             return 8.0 * obb.XHSize() * obb.YHSize() * obb.ZHSize();
         }
 
         bool fitsPiece(const Shape& piece, double maxX, double maxY, double maxZ)
         {
-            Bnd_OBB obb;
-            BRepBndLib::AddOBB(piece.value(), obb, true, true);
-            return fitsBuildVolume(obb, maxX, maxY, maxZ);
+            return fitsBuildVolume(manifold::meshBoundingBox(piece), maxX, maxY, maxZ);
         }
 
         // One candidate cutting plan, possibly still mid-way through: some
@@ -82,7 +77,7 @@ namespace geometry::occt
             for (const Shape& piece : solution.pieces)
             {
                 totalVolume += volumeOf(piece.value());
-                totalObbVolume += obbVolumeOf(piece.value());
+                totalObbVolume += obbVolumeOf(piece);
             }
             const double utilization = totalObbVolume > 0.0 ? totalVolume / totalObbVolume : 0.0;
             return pieceCountWeight * static_cast<double>(solution.pieces.size()) - utilizationWeight * utilization;
@@ -124,9 +119,8 @@ namespace geometry::occt
             if (!targetIndex)
                 return {solution};
 
-            const Shape& target = solution.pieces[*targetIndex];
-            Bnd_OBB      obb;
-            BRepBndLib::AddOBB(target.value(), obb, true, true);
+            const Shape&  target = solution.pieces[*targetIndex];
+            const Bnd_OBB obb    = manifold::meshBoundingBox(target);
 
             std::vector<PartialSolution> next;
             for (const GridPlane& candidate : candidatePlanes(obb, step))
@@ -134,7 +128,11 @@ namespace geometry::occt
                 std::vector<Shape> subPieces;
                 try
                 {
-                    subPieces = connectedPieces(splitOnGrid(target, obb, {candidate}));
+                    auto [firstHalf, secondHalf] = manifold::splitByPlane(target, obb, candidate);
+                    for (Shape& sub : manifold::decompose(firstHalf))
+                        subPieces.push_back(std::move(sub));
+                    for (Shape& sub : manifold::decompose(secondHalf))
+                        subPieces.push_back(std::move(sub));
                 }
                 catch (const std::runtime_error&)
                 {

@@ -11,12 +11,17 @@ set(OCCT_LIBRARIES
 
 find_package(nlohmann_json CONFIG REQUIRED)
 
+# Fast mesh booleans for the cutting pipeline (geometry/manifold/): OCCT's own
+# BRepAlgoAPI_Splitter is too slow to score hundreds of grid-split candidates
+# per piece (see CUTTING_NOTES.txt's "checking at real scale" section).
+find_package(manifold CONFIG REQUIRED)
+
 # HTTPS for telemetry (platform/networking): Schannel on Windows, OpenSSL elsewhere.
 find_package(CURL CONFIG REQUIRED)
 
 set(GLFW_LINK_TARGET "")
 
-set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json CURL::libcurl)
+set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json CURL::libcurl manifold::manifold)
 
 if(WIN32)
     # Add Windows-specific libraries for nativefiledialog-extended

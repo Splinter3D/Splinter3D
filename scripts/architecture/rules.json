@@ -32,6 +32,12 @@
         "ui/framework/occt"
       ]
     },
+    "Manifold": {
+      "match": "^manifold/",
+      "allowed_in": [
+        "geometry"
+      ]
+    },
     "wxWidgets": {
       "match": "^wx/",
       "allowed_in": [

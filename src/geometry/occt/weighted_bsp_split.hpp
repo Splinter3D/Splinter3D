@@ -33,7 +33,17 @@ namespace geometry::occt
      * Still not the report's real beam search (see scored_bsp_split.hpp's
      * header for the full list of what that needs beyond this).
      *
-     * @param shape A closed solid (see sewToSolid()).
+     * Cuts through geometry::manifold::splitByPlane()/decompose(), not
+     * BRepAlgoAPI_Splitter - OCCT's own booleans confirmed too slow to
+     * evaluate real candidate counts at a realistic part scale (see
+     * CUTTING_NOTES.txt's "checking at real scale" section). This changed
+     * the precondition below from an OCCT solid (sewToSolid()) to a plain
+     * mesh shape.
+     *
+     * @param shape A mesh shape (see Shape::mesh()) that is already a
+     * valid, closed, manifold triangle mesh - checked lazily the first time
+     * a piece actually needs cutting, not up front; a shape that already
+     * fits is never checked at all.
      * @param step How far apart, along each axis, the candidate planes are
      * (mm); see candidatePlanes().
      * @param pieceCountWeight How much one more final piece costs.
@@ -43,8 +53,8 @@ namespace geometry::occt
      * @param maxDepth Same safety net as greedyBspSplit(): how many cuts
      * deep a single branch may go before this gives up on it.
      * @return Every final piece, each already fitting the build volume.
-     * @throws std::invalid_argument if `shape` has no solid, or `maxX`,
-     * `maxY`, `maxZ` or `step` is not strictly positive.
+     * @throws std::invalid_argument if `shape` is not a mesh shape, or
+     * `maxX`, `maxY`, `maxZ` or `step` is not strictly positive.
      * @throws std::runtime_error if no candidate at the root could be
      * completed (every branch either failed to separate or exceeded
      * `maxDepth` somewhere down the line).
