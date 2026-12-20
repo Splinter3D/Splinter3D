@@ -12,10 +12,12 @@
 # Required status check name: "Static analysis gate". It reports success without doing anything
 # when the PR changes no C++ file of src/, .clang-tidy or the gate itself, and on release PRs
 # (whose changes went through the gate on their way into dev).
+# Draft PRs are skipped: the jobs run once the PR is marked ready for review (ready_for_review).
 name: Static analysis gate on PR
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - dev
       - main
@@ -30,7 +32,7 @@ concurrency:
 jobs:
   quality-gate:
     name: Static analysis gate
-    if: ${{ github.head_ref != 'hotfix/release-main' && github.head_ref != 'main' && github.head_ref != 'release/dev' && github.head_ref != 'dev' }}
+    if: ${{ !github.event.pull_request.draft && (github.head_ref != 'hotfix/release-main' && github.head_ref != 'main' && github.head_ref != 'release/dev' && github.head_ref != 'dev') }}
     runs-on: ubuntu-latest
     env:
       WORKSPACE: ${{ github.workspace }}

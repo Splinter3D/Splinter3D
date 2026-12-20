@@ -1,9 +1,11 @@
 # Runs the same checks as `scripts/bootstrap-pre-commit.sh` / .pre-commit-config.yaml
 # against every PR into dev or main, so formatting/lint issues are caught before merge.
+# Draft PRs are skipped: the jobs run once the PR is marked ready for review (ready_for_review).
 name: Pre-commit on PR
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - dev
       - main
@@ -13,7 +15,7 @@ permissions:
 
 jobs:
   pre-commit:
-    if: ${{ github.head_ref != 'hotfix/release-main'  && github.head_ref != 'main' && github.head_ref != 'release/dev' }}
+    if: ${{ !github.event.pull_request.draft && (github.head_ref != 'hotfix/release-main'  && github.head_ref != 'main' && github.head_ref != 'release/dev') }}
     runs-on: ubuntu-22.04
 
     steps:
