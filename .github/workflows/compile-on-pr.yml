@@ -12,10 +12,12 @@
 # against the binary inside that package (.github/workflows/scripts/e2e-package.*).
 # The "Build and test" job sums every platform up in one status check, the one the
 # branch rulesets require; it passes when the builds were skipped (release PRs).
+# Draft PRs are skipped: the jobs run once the PR is marked ready for review (ready_for_review).
 name: Compile on PR (matrix)
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - dev
       - main
@@ -29,7 +31,7 @@ permissions:
 
 jobs:
   prepare:
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ !github.event.pull_request.draft && ((github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main')))) }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -39,7 +41,7 @@ jobs:
 
   build:
     name: build ${{ matrix.os_name }}
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ !github.event.pull_request.draft && ((github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main')))) }}
     needs: prepare
     strategy:
       fail-fast: false
@@ -163,7 +165,7 @@ jobs:
 
   docker-build:
     name: docker ${{ matrix.arch_suffix }}
-    if: ${{ (github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main'))) }}
+    if: ${{ !github.event.pull_request.draft && ((github.base_ref == 'dev' && github.head_ref != 'release/dev' && github.head_ref != 'chore/debt-log') || (github.base_ref == 'main' && (github.head_ref == 'dev' || (startsWith(github.head_ref, 'hotfix/') && github.head_ref != 'hotfix/release-main')))) }}
     needs: prepare
     strategy:
       fail-fast: false
@@ -215,7 +217,7 @@ jobs:
 
   result:
     name: Build and test
-    if: ${{ always() }}
+    if: ${{ always() && !github.event.pull_request.draft }}
     needs: [prepare, build, docker-build]
     runs-on: ubuntu-22.04
     steps:
