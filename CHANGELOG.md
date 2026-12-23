@@ -1,3 +1,15 @@
+## v0.3.0-rc.8 (2026-12-23)
+
+### Feat
+
+- better large stl export, display, and click handling
+
+### Fix
+
+- better measurements of model operation performances
+- linux build under gcc11
+- remaining static analysis errors
+
 ## v0.3.0-rc.7 (2026-12-08)
 
 ### Fix
