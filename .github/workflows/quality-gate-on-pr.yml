@@ -69,7 +69,7 @@ jobs:
       - name: Restore vcpkg packages
         id: vcpkg-cache
         if: steps.changes.outputs.analyse == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
           key: vcpkg-linux-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'overlay-ports/**') }}
@@ -83,7 +83,7 @@ jobs:
       # rebuild every package.
       - name: Save vcpkg packages
         if: steps.changes.outputs.analyse == 'true' && steps.vcpkg-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
           key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}

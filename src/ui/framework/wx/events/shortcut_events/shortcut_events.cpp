@@ -3,6 +3,9 @@
 #include "ui/framework/wx/ids/ids.hpp"
 #include "ui/widgets/key_bind_button/key_bind_button.hpp"
 
+#include <algorithm>
+#include <array>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <wx/accel.h>
@@ -23,7 +26,7 @@ namespace ui::framework::wx::events
             int         command;      // menu command sent; 0: its action (see ShortcutEvents::actions_)
         };
 
-        constexpr Shortcut kShortcuts[] = {
+        constexpr auto kShortcuts = std::to_array<Shortcut>({
             {"keys.new", "Ctrl+N", "settings.keys.new", ids::file::kNew},
             {"keys.open", "Ctrl+O", "settings.keys.open", ids::file::kOpen},
             {"keys.save", "Ctrl+S", "settings.keys.save", ids::file::kSave},
@@ -52,7 +55,7 @@ namespace ui::framework::wx::events
             {"keys.duplicate", "Ctrl+D", "settings.keys.duplicate", 0},
             {"keys.select_all", "Ctrl+A", "settings.keys.select_all", 0},
             {"keys.deselect", "Escape", "settings.keys.deselect", 0},
-        };
+        });
 
         bool parse(const std::string& value, wxAcceleratorEntry& entry)
         {
@@ -89,10 +92,11 @@ namespace ui::framework::wx::events
     {
         using platform::settings::Kind;
         auto& settings = platform::settings::SettingsRegistry::getInstance();
-        for (const auto& shortcut : kShortcuts)
-            subscriptions_.push_back(settings.add(
+        std::ranges::transform(kShortcuts, std::back_inserter(subscriptions_), [&](const Shortcut& shortcut) {
+            return settings.add(
                 {shortcut.key, "settings.section.keys", shortcut.label, "", Kind::KeyBind, shortcut.defaultValue, {}},
-                [this](const std::string&) { syncMenus(); }));
+                [this](const std::string& /*value*/) { syncMenus(); });
+        });
 
         frame_->Bind(wxEVT_CHAR_HOOK, &ShortcutEvents::onKey, this);
         syncMenus();

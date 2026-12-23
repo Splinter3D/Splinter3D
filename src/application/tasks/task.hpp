@@ -15,7 +15,7 @@ namespace application::tasks
     using TaskId = std::uint64_t;
 
     /** @brief Where a task stands. Done and cancelled tasks are simply gone. */
-    enum class TaskState
+    enum class TaskState : std::uint8_t
     {
         Queued,
         Running,

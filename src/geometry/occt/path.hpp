@@ -15,6 +15,6 @@ namespace geometry::occt
     [[nodiscard]] inline std::string toUtf8(const std::filesystem::path& path)
     {
         const std::u8string utf8 = path.u8string();
-        return std::string(utf8.begin(), utf8.end());
+        return {utf8.begin(), utf8.end()};
     }
 } // namespace geometry::occt

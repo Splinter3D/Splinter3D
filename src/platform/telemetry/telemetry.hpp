@@ -27,7 +27,7 @@ namespace platform::telemetry
     inline constexpr const char* kEnabledSetting = "telemetry.enabled";
 
     /** @brief How a send went. */
-    enum class SendResult
+    enum class SendResult : std::uint8_t
     {
         Sent,     // accepted: done with it
         Retry,    // not delivered (offline, server down, rate limited, aborted): try again later
@@ -133,12 +133,13 @@ namespace platform::telemetry
       private:
         Telemetry() = default;
 
-        void startThread();
-        void stopThread();
-        void run(const std::stop_token& stop, std::chrono::seconds interval, bool flushOnStart);
-        void appendLine(const std::string& line);
-        void deleteFiles(const std::filesystem::path& directory);
-        void abortSends(); // under _mutex
+        void           startThread();
+        void           stopThread();
+        void           run(const std::stop_token& stop, std::chrono::seconds interval, bool flushOnStart);
+        void           appendLine(const std::string& line) const;
+        static void    deleteFiles(const std::filesystem::path& directory);
+        nlohmann::json machineJson(); // this machine's profile (collected once)
+        void           abortSends();  // under _mutex
 
         mutable std::mutex _mutex; // config, enabled state, daily count, spool file
         std::mutex         _flushMutex;

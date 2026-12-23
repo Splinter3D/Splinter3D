@@ -110,22 +110,26 @@ namespace platform::logger
         friend class platform::utils::Singleton<Logger>;
     };
 
-/**
- * @brief Defines platform::logger::FNAME(args...), forwarding to the
- * Logger instance's method of the same name.
- */
-#define __S3D_LOGGER_FUNCS_FACTORY(FNAME)                                                                                 \
-    template <typename... Args>                                                                                           \
-    static inline void FNAME(Args&&... args) noexcept(noexcept(Logger::getInstance().FNAME(std::forward<Args>(args)...))) \
-    {                                                                                                                     \
-        Logger::getInstance().FNAME(std::forward<Args>(args)...);                                                         \
+    /** @brief Prints a message to standard output (Logger::cout() of the instance). */
+    template <typename... Args>
+    inline void cout(Args&&... args) noexcept(noexcept(Logger::getInstance().cout(std::forward<Args>(args)...)))
+    {
+        Logger::getInstance().cout(std::forward<Args>(args)...);
     }
 
-    __S3D_LOGGER_FUNCS_FACTORY(cout)
-    __S3D_LOGGER_FUNCS_FACTORY(cerr)
-    __S3D_LOGGER_FUNCS_FACTORY(clog)
+    /** @brief Prints a message to standard error (Logger::cerr() of the instance). */
+    template <typename... Args>
+    inline void cerr(Args&&... args) noexcept(noexcept(Logger::getInstance().cerr(std::forward<Args>(args)...)))
+    {
+        Logger::getInstance().cerr(std::forward<Args>(args)...);
+    }
 
-#undef __S3D_LOGGER_FUNCS_FACTORY
+    /** @brief Prints a debug message (Logger::clog() of the instance). */
+    template <typename... Args>
+    inline void clog(Args&&... args) noexcept(noexcept(Logger::getInstance().clog(std::forward<Args>(args)...)))
+    {
+        Logger::getInstance().clog(std::forward<Args>(args)...);
+    }
 
     /**
      * @brief For a catch block that deliberately goes on after a failure: logs

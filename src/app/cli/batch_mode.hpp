@@ -6,13 +6,10 @@
 
 namespace app::cli
 {
-    /// Exit codes of `splinter3D --batch`.
-    enum BatchExitCode : int
-    {
-        kBatchOk         = 0, ///< Every step succeeded.
-        kBatchStepFailed = 1, ///< A step failed (missing model, export error...).
-        kBatchUsageError = 2, ///< Bad command line, unreadable or invalid script.
-    };
+    // Exit codes of `splinter3D --batch`.
+    inline constexpr int kBatchOk         = 0; ///< Every step succeeded.
+    inline constexpr int kBatchStepFailed = 1; ///< A step failed (missing model, export error...).
+    inline constexpr int kBatchUsageError = 2; ///< Bad command line, unreadable or invalid script.
 
     /**
      * @brief Runs `--batch <script.json>` without starting the GUI, if requested.

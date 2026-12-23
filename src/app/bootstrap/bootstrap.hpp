@@ -24,8 +24,7 @@ namespace app
      * Example:
      *
      * @code{.cpp}
-     * Bootstrap bootstrap;
-     * std::unique_ptr<App> app = bootstrap.build(argc, argv);
+     * std::unique_ptr<App> app = Bootstrap::build(argc, argv);
      * @endcode
      */
     class Bootstrap
@@ -43,6 +42,6 @@ namespace app
          *
          * @return A fully-constructed App, ready to be initialized.
          */
-        std::unique_ptr<App> build(int argc, char** argv);
+        static std::unique_ptr<App> build(int argc, char** argv);
     };
 } // namespace app

@@ -165,6 +165,26 @@ TEST_CASE_METHOD(BatchFixture, "BatchRunner: convert builds the B-Rep of one mod
     CHECK_THAT(run(R"({"steps": [{"convert": true}]})").error, ContainsSubstring("expected an object"));
 }
 
+TEST_CASE_METHOD(BatchFixture, "BatchRunner: pick builds the click index and casts rays", "[application][batch]")
+{
+    const auto result = run(R"({"steps": [
+        {"open": "ascii/cube.stl"},
+        {"pick": {"target": 0, "rays": 16}}
+    ]})");
+
+    REQUIRE(result.ok);
+    CHECK_THAT(log.str(), ContainsSubstring("step 2/2: pick 'cube.stl': index built in "));
+    CHECK_THAT(log.str(), ContainsSubstring(", 16 ray(s) in "));
+    CHECK_THAT(log.str(), ContainsSubstring("(16 hit the model)")); // all straight down through the cube's box
+
+    REQUIRE(run(R"({"steps": [{"pick": {}}]})").ok); // every model, 100 rays
+    CHECK_THAT(log.str(), ContainsSubstring(", 100 ray(s) in "));
+
+    CHECK_THAT(run(R"({"steps": [{"pick": {"rays": 0}}]})").error, ContainsSubstring("\"rays\" must be"));
+    CHECK_THAT(run(R"({"steps": [{"pick": {"target": 5}}]})").error, ContainsSubstring("no such target"));
+    CHECK_THAT(run(R"({"steps": [{"pick": true}]})").error, ContainsSubstring("expected an object"));
+}
+
 TEST_CASE_METHOD(BatchFixture, "BatchRunner: measures every completed step", "[application][batch]")
 {
     const auto result = run(R"({"steps": [

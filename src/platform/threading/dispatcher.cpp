@@ -50,11 +50,11 @@ namespace platform::threading
 
     std::filesystem::path Dispatcher::locateProfiles(const std::filesystem::path& userDir, const std::filesystem::path& dataRoot)
     {
-        const std::filesystem::path legacy = dataRoot / "assets" / kProfilesFile;
         if (auto overridden = overriddenProfiles())
             return *overridden;
         if (userDir.empty())
-            return legacy;
+            return dataRoot / "assets" / kProfilesFile;
+        const std::filesystem::path legacy = dataRoot / "assets" / kProfilesFile;
 
         const std::filesystem::path target = userDir / kProfilesFile;
         std::error_code             ec;
@@ -69,7 +69,7 @@ namespace platform::threading
         return target;
     }
 
-    std::size_t Dispatcher::nproc() const noexcept
+    std::size_t Dispatcher::nproc() noexcept
     {
         const auto& context = ExecutionContext::current();
         return context ? context->budget : 1;

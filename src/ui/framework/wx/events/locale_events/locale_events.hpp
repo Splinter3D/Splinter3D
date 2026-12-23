@@ -29,7 +29,6 @@ namespace ui::framework::wx::events
       private:
         void bindLanguages();
 
-      private:
         std::function<void(const std::string&)> on_language_changed_;
     };
 

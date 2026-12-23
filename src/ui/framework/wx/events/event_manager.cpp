@@ -27,7 +27,7 @@ namespace ui::framework::wx::events
 
     EventManager::EventManager(wxFrame* frame, Callbacks callbacks)
     {
-        if (!frame)
+        if (frame == nullptr)
             return;
 
         binders_.emplace_back(

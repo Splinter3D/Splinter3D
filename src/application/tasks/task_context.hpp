@@ -39,8 +39,8 @@ namespace application::tasks
         /** @brief Sets the completed fraction, clamped to [0, 1]. */
         void setProgress(double fraction) noexcept;
 
-        /** @brief Drops the fraction (the bar animates instead) and shows status. */
-        void setIndeterminate(std::string status);
+        /** @brief Drops the fraction (the bar animates instead) and shows message. */
+        void setIndeterminate(std::string message);
 
         [[nodiscard]] bool cancelled() const noexcept;
         void               cancel() noexcept;
