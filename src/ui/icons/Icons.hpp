@@ -8,13 +8,11 @@ namespace ui::icons
     constexpr int svgIconSize     = 18;
     constexpr int svgIconColWidth = 36;
 
-    enum IconIndex
-    {
-        IconEye    = 0,
-        IconEyeOff = 1,
-        IconTrash  = 2,
-        IconCount
-    };
+    // Indexes of the list icons (see ListIcons()).
+    inline constexpr int IconEye    = 0;
+    inline constexpr int IconEyeOff = 1;
+    inline constexpr int IconTrash  = 2;
+    inline constexpr int IconCount  = 3;
 
     // Standalone icons (not in the image list): pass to MakeIcon().
     inline constexpr const char* modelsSvg =

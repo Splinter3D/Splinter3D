@@ -35,7 +35,7 @@ TEST_CASE("Performance: importing and displaying a large model", "[.][perf]")
 
     const auto start = std::chrono::steady_clock::now();
     REQUIRE(panel->loadFile(file));
-    const bool done = tests::support::pumpUntil([&] { return panel->tasks().idle(); }, std::chrono::minutes(10));
+    const bool done = tests::support::pumpUntil([&] { return panel->tasks().idle() && panel->DisplayReady(); }, std::chrono::minutes(10));
     const auto end  = std::chrono::steady_clock::now();
 
     platform::logger::logger::setDebug(false);

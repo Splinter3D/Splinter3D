@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
@@ -47,7 +48,7 @@ namespace ui::panels
             auto end = static_cast<std::size_t>(start);
             while (end < note.length() && !wxIsspace(note[end]))
                 ++end;
-            while (end > static_cast<std::size_t>(start) && wxString(".,;:)!?").Contains(note[end - 1]))
+            while (std::cmp_greater(end, start) && wxString(".,;:)!?").Contains(note[end - 1]))
                 --end; // the sentence's punctuation is not part of the address
             NoteParts parts;
             parts.before = note.Left(static_cast<std::size_t>(start)).Trim();
@@ -132,115 +133,131 @@ namespace ui::panels
     void SettingsPanel::addSetting(const Setting& setting, wxSizer* sizer, wxFlexGridSizer*& keys)
     {
         auto&             settings = SettingsRegistry::getInstance();
-        const std::string key      = setting.key;
-        const std::string value    = settings.get(key);
+        const std::string value    = settings.get(setting.key);
         Row               row;
-        row.key = key;
+        row.key = setting.key;
 
         switch (setting.kind)
         {
-            case Kind::Toggle: {
-                keys = nullptr;
-                // A checkbox label can't wrap: the label is a text beside it,
-                // which toggles it too.
-                auto* box  = new wxCheckBox(this, wxID_ANY, wxString());
-                auto* text = new wxStaticText(this, wxID_ANY, tr(setting.label));
-                box->SetName(tr(setting.label)); // what screen readers announce
-                box->SetValue(value == "1");
-                text->Wrap(FromDIP(kTextWidth) - box->GetBestSize().GetWidth() - FromDIP(4));
-                box->Bind(wxEVT_CHECKBOX, [key](wxCommandEvent& event) {
-                    SettingsRegistry::getInstance().set(key, event.IsChecked() ? "1" : "0");
-                });
-                text->Bind(wxEVT_LEFT_UP, [key, box](wxMouseEvent&) {
-                    SettingsRegistry::getInstance().set(key, box->GetValue() ? "0" : "1");
-                });
-                row.show   = [box](const std::string& v) { box->SetValue(v == "1"); };
-                auto* line = new wxBoxSizer(wxHORIZONTAL);
-                line->Add(box, 0, wxALIGN_TOP);
-                line->Add(text, 1, wxLEFT | wxALIGN_TOP, FromDIP(4));
-                sizer->Add(line, 0, wxEXPAND | wxTOP, 6);
+            case Kind::Toggle:
+                keys     = nullptr;
+                row.show = addToggle(setting, value, sizer);
                 break;
-            }
-            case Kind::Choice: {
-                keys        = nullptr;
-                auto* label = new wxStaticText(this, wxID_ANY, tr(setting.label));
-                label->Wrap(FromDIP(kTextWidth));
-                sizer->Add(label, 0, wxTOP, 6);
-                auto* choice = new wxChoice(this, wxID_ANY);
-                for (const auto& option : setting.choices)
-                    choice->Append(tr(option.label));
-                choice->SetMinSize(wxSize(FromDIP(kLabelFloor), -1)); // a long option doesn't widen the panel
-                const auto selectionOf = [choices = setting.choices](const std::string& v) {
-                    const auto found = std::ranges::find_if(choices, [&](const auto& c) { return c.value == v; });
-                    return found != choices.end() ? static_cast<int>(found - choices.begin()) : wxNOT_FOUND;
-                };
-                choice->SetSelection(selectionOf(value));
-                choice->Bind(wxEVT_CHOICE, [key, choices = setting.choices](wxCommandEvent& event) {
-                    const int selection = event.GetSelection();
-                    if (selection >= 0 && static_cast<std::size_t>(selection) < choices.size())
-                        SettingsRegistry::getInstance().set(key, choices[static_cast<std::size_t>(selection)].value);
-                });
-                row.show = [choice, selectionOf](const std::string& v) { choice->SetSelection(selectionOf(v)); };
-                sizer->Add(choice, 0, wxEXPAND | wxTOP, 2);
+            case Kind::Choice:
+                keys     = nullptr;
+                row.show = addChoice(setting, value, sizer);
                 break;
-            }
-            case Kind::KeyBind: {
-                // Consecutive key binds share a grid: the recorders and reset
-                // buttons line up, and only the label gives way when narrow.
-                if (keys == nullptr)
-                {
-                    keys = new wxFlexGridSizer(3, FromDIP(4), FromDIP(6));
-                    keys->AddGrowableCol(0, 1);
-                    sizer->Add(keys, 0, wxEXPAND | wxTOP, 4);
-                }
-                auto* label = new wxStaticText(this, wxID_ANY, tr(setting.label), wxDefaultPosition, wxDefaultSize,
-                                               wxST_ELLIPSIZE_END);
-                label->SetToolTip(tr(setting.label));
-                label->SetMinSize(wxSize(FromDIP(kLabelFloor), -1));
-                row.keys    = new ui::widgets::KeyBindButton(this, value, [key](const std::string& v) {
-                    SettingsRegistry::getInstance().set(key, v);
-                });
-                auto* reset = new wxButton(this, wxID_ANY, wxString::FromUTF8("\u21BA"), wxDefaultPosition, wxDefaultSize,
-                                           wxBU_EXACTFIT); // ↺
-                reset->SetToolTip(tr("settings.keys.reset_tooltip"));
-                reset->Bind(wxEVT_BUTTON, [key](wxCommandEvent&) { SettingsRegistry::getInstance().reset(key); });
-                row.show   = [recorder = row.keys](const std::string& v) { recorder->SetValue(v); };
-                auto* cell = new wxBoxSizer(wxHORIZONTAL); // fills the column, centred in the row
-                cell->Add(label, 1, wxALIGN_CENTER_VERTICAL);
-                keys->Add(cell, 1, wxEXPAND);
-                keys->Add(row.keys, 0, wxEXPAND);
-                keys->Add(reset, 0, wxALIGN_CENTER_VERTICAL);
+            case Kind::KeyBind:
+                row.keys = addKeyBind(setting, value, sizer, keys);
+                row.show = [recorder = row.keys](const std::string& v) { recorder->SetValue(v); };
                 if (!setting.note.empty())
                     keys = nullptr; // the note goes below, the next key binds in a new grid
                 break;
-            }
             default:
                 return;
         }
+        addNote(setting, sizer);
 
-        if (!setting.note.empty())
-        {
-            // A web address in the note (e.g. a privacy policy) is shown as a link that opens the browser.
-            const NoteParts parts   = splitAtUrl(tr(setting.note));
-            const auto      addText = [&](const wxString& text) {
-                if (text.empty())
-                    return;
-                auto* note = new wxStaticText(this, wxID_ANY, text);
-                note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
-                note->Wrap(FromDIP(kTextWidth));
-                sizer->Add(note, 0, wxTOP, 2);
-            };
-            addText(parts.before);
-            if (!parts.url.empty())
-                sizer->Add(new wxHyperlinkCtrl(this, wxID_ANY, parts.url, parts.url), 0, wxTOP, 2);
-            addText(parts.after);
-        }
-
-        subscriptions_.push_back(settings.subscribe(key, [this, show = row.show](const std::string& v) {
+        subscriptions_.push_back(settings.subscribe(setting.key, [this, show = row.show](const std::string& v) {
             show(v);
             markConflicts();
         }));
         rows_.push_back(std::move(row));
+    }
+
+    std::function<void(const std::string&)> SettingsPanel::addToggle(const Setting& setting, const std::string& value, wxSizer* sizer)
+    {
+        // A checkbox label can't wrap: the label is a text beside it,
+        // which toggles it too.
+        auto* box  = new wxCheckBox(this, wxID_ANY, wxString());
+        auto* text = new wxStaticText(this, wxID_ANY, tr(setting.label));
+        box->SetName(tr(setting.label)); // what screen readers announce
+        box->SetValue(value == "1");
+        text->Wrap(FromDIP(kTextWidth) - box->GetBestSize().GetWidth() - FromDIP(4));
+        box->Bind(wxEVT_CHECKBOX, [key = setting.key](const wxCommandEvent& event) {
+            SettingsRegistry::getInstance().set(key, event.IsChecked() ? "1" : "0");
+        });
+        text->Bind(wxEVT_LEFT_UP, [key = setting.key, box](const wxMouseEvent& /*event*/) {
+            SettingsRegistry::getInstance().set(key, box->GetValue() ? "0" : "1");
+        });
+        auto* line = new wxBoxSizer(wxHORIZONTAL);
+        line->Add(box, 0, wxALIGN_TOP);
+        line->Add(text, 1, wxLEFT | wxALIGN_TOP, FromDIP(4));
+        sizer->Add(line, 0, wxEXPAND | wxTOP, 6);
+        return [box](const std::string& v) { box->SetValue(v == "1"); };
+    }
+
+    std::function<void(const std::string&)> SettingsPanel::addChoice(const Setting& setting, const std::string& value, wxSizer* sizer)
+    {
+        auto* label = new wxStaticText(this, wxID_ANY, tr(setting.label));
+        label->Wrap(FromDIP(kTextWidth));
+        sizer->Add(label, 0, wxTOP, 6);
+        auto* choice = new wxChoice(this, wxID_ANY);
+        for (const auto& option : setting.choices)
+            choice->Append(tr(option.label));
+        choice->SetMinSize(wxSize(FromDIP(kLabelFloor), -1)); // a long option doesn't widen the panel
+        auto selectionOf = [choices = setting.choices](const std::string& v) {
+            const auto found = std::ranges::find_if(choices, [&](const auto& c) { return c.value == v; });
+            return found != choices.end() ? static_cast<int>(found - choices.begin()) : wxNOT_FOUND;
+        };
+        choice->SetSelection(selectionOf(value));
+        choice->Bind(wxEVT_CHOICE, [key = setting.key, choices = setting.choices](const wxCommandEvent& event) {
+            const int selection = event.GetSelection();
+            if (selection >= 0 && static_cast<std::size_t>(selection) < choices.size())
+                SettingsRegistry::getInstance().set(key, choices[static_cast<std::size_t>(selection)].value);
+        });
+        sizer->Add(choice, 0, wxEXPAND | wxTOP, 2);
+        return [choice, select = std::move(selectionOf)](const std::string& v) { choice->SetSelection(select(v)); };
+    }
+
+    ui::widgets::KeyBindButton* SettingsPanel::addKeyBind(const Setting& setting, const std::string& value, wxSizer* sizer,
+                                                          wxFlexGridSizer*& keys)
+    {
+        // Consecutive key binds share a grid: the recorders and reset
+        // buttons line up, and only the label gives way when narrow.
+        if (keys == nullptr)
+        {
+            keys = new wxFlexGridSizer(3, FromDIP(4), FromDIP(6));
+            keys->AddGrowableCol(0, 1);
+            sizer->Add(keys, 0, wxEXPAND | wxTOP, 4);
+        }
+        auto* label = new wxStaticText(this, wxID_ANY, tr(setting.label), wxDefaultPosition, wxDefaultSize,
+                                       wxST_ELLIPSIZE_END);
+        label->SetToolTip(tr(setting.label));
+        label->SetMinSize(wxSize(FromDIP(kLabelFloor), -1));
+        auto* recorder = new ui::widgets::KeyBindButton(this, value, [key = setting.key](const std::string& v) {
+            SettingsRegistry::getInstance().set(key, v);
+        });
+        auto* reset    = new wxButton(this, wxID_ANY, wxString::FromUTF8("\u21BA"), wxDefaultPosition, wxDefaultSize,
+                                      wxBU_EXACTFIT); // ↺
+        reset->SetToolTip(tr("settings.keys.reset_tooltip"));
+        reset->Bind(wxEVT_BUTTON, [key = setting.key](const wxCommandEvent& /*event*/) { SettingsRegistry::getInstance().reset(key); });
+        auto* cell = new wxBoxSizer(wxHORIZONTAL); // fills the column, centred in the row
+        cell->Add(label, 1, wxALIGN_CENTER_VERTICAL);
+        keys->Add(cell, 1, wxEXPAND);
+        keys->Add(recorder, 0, wxEXPAND);
+        keys->Add(reset, 0, wxALIGN_CENTER_VERTICAL);
+        return recorder;
+    }
+
+    void SettingsPanel::addNote(const Setting& setting, wxSizer* sizer)
+    {
+        if (setting.note.empty())
+            return;
+        // A web address in the note (e.g. a privacy policy) is shown as a link that opens the browser.
+        const NoteParts parts   = splitAtUrl(tr(setting.note));
+        const auto      addText = [&](const wxString& text) {
+            if (text.empty())
+                return;
+            auto* note = new wxStaticText(this, wxID_ANY, text);
+            note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+            note->Wrap(FromDIP(kTextWidth));
+            sizer->Add(note, 0, wxTOP, 2);
+        };
+        addText(parts.before);
+        if (!parts.url.empty())
+            sizer->Add(new wxHyperlinkCtrl(this, wxID_ANY, parts.url, parts.url), 0, wxTOP, 2);
+        addText(parts.after);
     }
 
     void SettingsPanel::markConflicts()

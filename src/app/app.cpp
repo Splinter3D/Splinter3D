@@ -14,18 +14,11 @@ namespace app
 
     bool App::init()
     {
-        if (!main_window_)
+        if (main_window_ == nullptr)
             return false;
 
         main_window_->Show(true);
 
         return true;
-    }
-
-    void App::shutdown()
-    {
-        // Hook point to release high-level services if/when needed.
-        // Do NOT delete main_window_/demo_window_ here - wx already did,
-        // or will, once their respective windows are closed.
     }
 } // namespace app

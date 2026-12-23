@@ -6,6 +6,8 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Face.hxx>
+#include <algorithm>
+#include <cstddef>
 #include <geometry/occt/path.hpp>
 #include <geometry/occt/shape.hpp>
 #include <stdexcept>
@@ -17,8 +19,11 @@ namespace geometry::occt
     namespace
     {
         // mesh with its nodes stored as double or float. Precision can only
-        // be chosen before the nodes are allocated, hence the copy.
-        occ::handle<Poly_Triangulation> inPrecision(const occ::handle<Poly_Triangulation>& mesh, Shape::Precision precision)
+        // be chosen before the nodes are allocated, hence the copy, spread
+        // with parallelFor (Lucy: 14 M nodes, 28 M triangles).
+        occ::handle<Poly_Triangulation> inPrecision(const occ::handle<Poly_Triangulation>& mesh,
+                                                    Shape::Precision                       precision,
+                                                    const ParallelFor&                     parallelFor)
         {
             const bool wantDouble = precision == Shape::Precision::Double;
             if (mesh->IsDoublePrecision() == wantDouble)
@@ -27,10 +32,19 @@ namespace geometry::occt
             copy->SetDoublePrecision(wantDouble);
             copy->ResizeNodes(mesh->NbNodes(), false);
             copy->ResizeTriangles(mesh->NbTriangles(), false);
-            for (int i = 1; i <= mesh->NbNodes(); ++i)
-                copy->SetNode(i, mesh->Node(i));
-            for (int i = 1; i <= mesh->NbTriangles(); ++i)
-                copy->SetTriangle(i, mesh->Triangle(i));
+            constexpr std::size_t kChunk    = 1U << 16U;
+            const auto            nodes     = static_cast<std::size_t>(mesh->NbNodes());
+            const auto            triangles = static_cast<std::size_t>(mesh->NbTriangles());
+            runParallel(parallelFor, 0, (nodes + kChunk - 1) / kChunk, [&](std::size_t chunk) {
+                const std::size_t end = std::min(nodes, (chunk + 1) * kChunk);
+                for (std::size_t i = chunk * kChunk; i < end; ++i)
+                    copy->SetNode(static_cast<int>(i) + 1, mesh->Node(static_cast<int>(i) + 1));
+            });
+            runParallel(parallelFor, 0, (triangles + kChunk - 1) / kChunk, [&](std::size_t chunk) {
+                const std::size_t end = std::min(triangles, (chunk + 1) * kChunk);
+                for (std::size_t i = chunk * kChunk; i < end; ++i)
+                    copy->SetTriangle(static_cast<int>(i) + 1, mesh->Triangle(static_cast<int>(i) + 1));
+            });
             return copy;
         }
     } // namespace
@@ -44,16 +58,16 @@ namespace geometry::occt
         if (filename.empty())
             throw std::invalid_argument("Cannot import an STL shape from an empty path");
         if (isBinarySTL(path))
-            return fromMesh(inPrecision(readBinarySTL(path, progress, parallelFor), precision));
+            return fromMesh(readBinarySTL(path, progress, parallelFor, precision == Precision::Double));
 
         Message_ProgressScope                 scope(progress, "Import STL", 1);
-        const occ::handle<Poly_Triangulation> mesh = RWStl::ReadFile(filename.c_str(), scope.Next());
+        const occ::handle<Poly_Triangulation> read = RWStl::ReadFile(filename.c_str(), scope.Next());
         if (scope.UserBreak())
             throw std::runtime_error("STL import cancelled: " + filename);
-        if (mesh.IsNull())
+        if (read.IsNull())
             throw std::runtime_error("Failed to import STL shape: " + filename);
 
-        return fromMesh(inPrecision(mesh, precision));
+        return fromMesh(inPrecision(read, precision, parallelFor));
     }
 
     std::optional<Shape::Precision> Shape::precision() const
@@ -64,12 +78,12 @@ namespace geometry::occt
         return triangulation->IsDoublePrecision() ? Precision::Double : Precision::Single;
     }
 
-    Shape Shape::withPrecision(const Shape& shape, Precision precision)
+    Shape Shape::withPrecision(const Shape& shape, Precision precision, const ParallelFor& parallelFor)
     {
         const auto triangulation = shape.mesh();
         if (triangulation.IsNull() || shape.precision() == precision)
             return shape;
-        return fromMesh(inPrecision(triangulation, precision));
+        return fromMesh(inPrecision(triangulation, precision, parallelFor));
     }
 
     Shape Shape::fromMesh(const occ::handle<Poly_Triangulation>& mesh)

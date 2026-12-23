@@ -19,7 +19,7 @@ namespace platform::settings
                     return std::ranges::any_of(setting.choices,
                                                [&](const Choice& choice) { return choice.value == value; });
                 case Kind::KeyBind:
-                    return value.find('\n') == std::string::npos;
+                    return !value.contains('\n');
                 default:
                     return false;
             }
@@ -85,7 +85,7 @@ namespace platform::settings
     {
         const std::size_t id = next_id_++;
         subscribers_.emplace(id, std::make_pair(key, std::move(onChange)));
-        return Subscription(this, id);
+        return {this, id};
     }
 
     void SettingsRegistry::unsubscribe(std::size_t id)
@@ -107,9 +107,9 @@ namespace platform::settings
     std::string SettingsRegistry::get(const std::string& key) const
     {
         const Setting* setting = find(key);
-        if (const auto value = values_.find(key); value != values_.end())
-            if (setting == nullptr || accepts(*setting, value->second))
-                return value->second;
+        if (const auto value = values_.find(key);
+            value != values_.end() && (setting == nullptr || accepts(*setting, value->second)))
+            return value->second;
         return setting != nullptr ? setting->defaultValue : std::string();
     }
 

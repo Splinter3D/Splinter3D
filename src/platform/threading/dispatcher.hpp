@@ -121,7 +121,7 @@ namespace platform::threading
         [[nodiscard]] std::size_t freeWorkers() const noexcept;
 
         /** @brief The current thread's worker budget; 1 outside any run(). */
-        [[nodiscard]] std::size_t nproc() const noexcept;
+        [[nodiscard]] static std::size_t nproc() noexcept;
 
         /** @brief Most workers a budget can hold: the pool plus the calling thread. */
         [[nodiscard]] std::size_t total() const noexcept;
@@ -254,4 +254,4 @@ namespace platform::threading
 } // namespace platform::threading
 
 /** @brief The worker budget of the operation the calling thread works for (1 outside any). */
-#define NPROC (::platform::threading::Dispatcher::getInstance().nproc())
+#define NPROC (::platform::threading::Dispatcher::nproc())

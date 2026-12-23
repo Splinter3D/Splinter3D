@@ -82,6 +82,16 @@ TEST_CASE("readBinarySTL: matches RWStl node for node", "[geometry][stl]")
             "test.stl", [&] { mesh = readBinarySTL(kBinary / file, {}, dispatcherParallelFor); });
         requireSameAsRWStl(mesh, kBinary / file);
     }
+    SECTION("in double precision, filled directly")
+    {
+        occ::handle<Poly_Triangulation> mesh;
+        platform::threading::Dispatcher::getInstance().run(
+            "test.stl", [&] { mesh = readBinarySTL(kBinary / file, {}, dispatcherParallelFor, /*doublePrecision=*/true); });
+        CHECK(mesh->IsDoublePrecision());
+        requireSameAsRWStl(mesh, kBinary / file);
+        CHECK(geometry::occt::Shape::fromSTL(kBinary / file, {}, {}, geometry::occt::Shape::Precision::Double).precision() ==
+              geometry::occt::Shape::Precision::Double);
+    }
 }
 
 TEST_CASE("isBinarySTL: by size, as the header's count implies", "[geometry][stl]")

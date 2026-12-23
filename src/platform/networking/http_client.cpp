@@ -28,14 +28,15 @@ namespace platform::networking
             return ok;
         }
 
-        // Called by curl during the transfer (at least once a second): non-zero stops it.
-        int abortCheck(const void* abort, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+        // Called by curl during the transfer (at least once a second): non-zero
+        // stops it. data points at the const std::atomic<bool>* to watch.
+        int abortCheck(const void* data, curl_off_t /*dltotal*/, curl_off_t /*dlnow*/, curl_off_t /*ultotal*/, curl_off_t /*ulnow*/)
         {
-            return static_cast<const std::atomic<bool>*>(abort)->load() ? 1 : 0;
+            return (*static_cast<const std::atomic<bool>* const*>(data))->load() ? 1 : 0;
         }
 
         // The response body is not used: drop it.
-        std::size_t discard(char*, std::size_t size, std::size_t count, void*)
+        std::size_t discard(char* /*data*/, std::size_t size, std::size_t count, void* /*user*/)
         {
             return size * count;
         }
@@ -107,10 +108,13 @@ namespace platform::networking
             // behind corporate proxies); still check revocation when it can.
             curl_easy_setopt(handle, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_REVOKE_BEST_EFFORT));
 #endif
-            if (abort)
+            // curl wants a void*: it gets the address of this pointer, which
+            // outlives the transfer, rather than abort with its const cast away.
+            const std::atomic<bool>* watched = abort;
+            if (abort != nullptr)
             {
                 curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, &abortCheck);
-                curl_easy_setopt(handle, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool>*>(abort));
+                curl_easy_setopt(handle, CURLOPT_XFERINFODATA, static_cast<void*>(&watched));
                 curl_easy_setopt(handle, CURLOPT_NOPROGRESS, 0L);
             }
 #if defined(__linux__)
@@ -132,8 +136,9 @@ namespace platform::networking
         }
         catch (...)
         {
-            result.ok    = false;
-            result.error = "out of memory";
+            // Out of memory: no room for a message either (see HttpResult::error).
+            result.ok = false;
+            result.error.clear();
         }
         return result;
     }

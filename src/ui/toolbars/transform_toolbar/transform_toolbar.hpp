@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <wx/combobox.h>
 #include <wx/spinctrl.h>
@@ -103,7 +104,7 @@ namespace ui::toolbars
          * @brief Which tool's fields are currently shown, if any. The two
          * panels are mutually exclusive: showing one hides the other.
          */
-        enum class ActiveTool
+        enum class ActiveTool : std::uint8_t
         {
             None,
             Move,
@@ -175,19 +176,28 @@ namespace ui::toolbars
         // A button shaped like the toggles, sending command `id` (Undo / Redo).
         wxToggleButton* MakeHistoryButton(int id, const char* iconSvg, const wxString& label, const wxString& tooltip);
 
+        // What one tool's fields accept.
+        struct FieldsRange
+        {
+            wxString unit;
+            double   min       = 0.0;
+            double   max       = 0.0;
+            double   increment = 1.0;
+            int      digits    = 0;
+        };
+
+        // The controls of one tool's fields panel.
+        struct FieldsControls
+        {
+            wxComboBox*       target = nullptr;
+            wxSpinCtrlDouble* x      = nullptr;
+            wxSpinCtrlDouble* y      = nullptr;
+            wxSpinCtrlDouble* z      = nullptr;
+        };
+
         // Builds the embedded panel with the "target" dropdown and the
-        // "X/Y/Z fields + unit" for one tool. outTarget receives the
-        // created target combo, outX/outY/outZ the created spin controls.
-        // The panel is added to `fields_sizer_`, initially hidden.
-        wxPanel* MakeFieldsPanel(const wxString&    unit,
-                                 double             min_range,
-                                 double             max_range,
-                                 double             increment,
-                                 int                digits,
-                                 wxComboBox*&       outTarget,
-                                 wxSpinCtrlDouble*& outX,
-                                 wxSpinCtrlDouble*& outY,
-                                 wxSpinCtrlDouble*& outZ);
+        // "X/Y/Z fields + unit" for one tool; out receives its controls.
+        wxPanel* MakeFieldsPanel(const FieldsRange& range, FieldsControls& out);
 
         // Keeps both panels' target dropdowns in sync with `source`, then
         // notifies on_target_changed_.
@@ -195,7 +205,7 @@ namespace ui::toolbars
 
         // Shows `panel` (hiding the other one) and re-layouts the toolbar
         // and its parent so the new height takes effect immediately.
-        void ShowFieldsPanel(wxPanel* panel);
+        void ShowFieldsPanel(const wxPanel* panel);
 
         // Hides both panels and re-layouts, without touching button state.
         void HideFieldsPanels();

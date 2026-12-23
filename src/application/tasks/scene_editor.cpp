@@ -5,7 +5,7 @@
 namespace application::tasks
 {
     SceneServiceEditor::SceneServiceEditor(service::SceneService& scene)
-        : _scene(scene)
+        : _scene(&scene)
     { }
 
     void SceneServiceEditor::addModel(service::ModelId              id,
@@ -13,31 +13,31 @@ namespace application::tasks
                                       geometry::occt::Shape         shape,
                                       platform::benchmark::Duration loadDuration)
     {
-        _scene.add(baseName, std::move(shape), id, loadDuration);
+        _scene->add(baseName, std::move(shape), id, loadDuration);
     }
 
     void SceneServiceEditor::removeModel(service::ModelId id)
     {
-        _scene.removeById(id);
+        _scene->removeById(id);
     }
 
     void SceneServiceEditor::setTransform(service::ModelId id, const geometry::occt::Transform& transform)
     {
-        _scene.setTransformById(id, transform);
+        _scene->setTransformById(id, transform);
     }
 
     void SceneServiceEditor::setBRep(service::ModelId id, geometry::occt::Shape brep)
     {
-        _scene.setBRep(id, std::move(brep));
+        _scene->setBRep(id, std::move(brep));
     }
 
     void SceneServiceEditor::setShape(service::ModelId id, geometry::occt::Shape shape)
     {
-        _scene.setShape(id, std::move(shape));
+        _scene->setShape(id, std::move(shape));
     }
 
     void SceneServiceEditor::clear()
     {
-        _scene.clear();
+        _scene->clear();
     }
 } // namespace application::tasks

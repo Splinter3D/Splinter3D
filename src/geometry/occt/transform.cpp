@@ -1,5 +1,6 @@
 #include "transform.hpp"
 
+#include <array>
 #include <gp.hxx>
 #include <gp_Ax1.hxx>
 #include <gp_Dir.hxx>
@@ -67,10 +68,11 @@ namespace geometry::occt
         if (!delta.GetRotation(axis, angleRad))
             return start;
 
-        const gp_Dir expected = axisIndex == 0 ? gp::DX() : axisIndex == 1 ? gp::DY()
-                                                                           : gp::DZ();
-        const double sign     = axis.Dot(expected.XYZ()) >= 0.0 ? 1.0 : -1.0;
-        const double deltaDeg = angleRad * kRadToDeg * sign;
+        const std::array<gp_Dir, 3> axes{gp::DX(), gp::DY(), gp::DZ()};
+        const std::size_t           which    = axisIndex == 0 || axisIndex == 1 ? static_cast<std::size_t>(axisIndex) : 2; // else Z
+        const gp_Dir&               expected = axes.at(which);
+        const double                sign     = axis.Dot(expected.XYZ()) >= 0.0 ? 1.0 : -1.0;
+        const double                deltaDeg = angleRad * kRadToDeg * sign;
 
         if (axisIndex == 0)
             start.rotateX += deltaDeg;

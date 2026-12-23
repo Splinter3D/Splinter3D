@@ -1,6 +1,7 @@
 #include "selection.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 namespace application::service
@@ -13,12 +14,12 @@ namespace application::service
         notify();
     }
 
-    void Selection::set(const std::vector<ModelId>& ids)
+    void Selection::set(const std::vector<ModelId>& selected)
     {
+        // Each id once, in its first place.
         std::vector<ModelId> unique;
-        for (const ModelId id : ids)
-            if (std::ranges::find(unique, id) == unique.end())
-                unique.push_back(id);
+        std::ranges::copy_if(selected, std::back_inserter(unique),
+                             [&](ModelId id) { return std::ranges::find(unique, id) == unique.end(); });
         if (unique == ids_)
             return;
         ids_ = std::move(unique);
