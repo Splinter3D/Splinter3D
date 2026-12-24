@@ -8,6 +8,9 @@
 #include <atomic>
 #include <chrono>
 #include <exception>
+#include <functional>
+#include <optional>
+#include <string>
 #include <utility>
 
 namespace application::tasks
@@ -26,6 +29,59 @@ namespace application::tasks
             return std::chrono::duration_cast<std::chrono::milliseconds>(
                        std::chrono::steady_clock::now().time_since_epoch())
                 .count();
+        }
+
+        // Sets a flag for its lifetime: reset even if a step throws.
+        class ScopedFlag
+        {
+          public:
+            explicit ScopedFlag(bool& flag) noexcept : flag_(&flag)
+            {
+                *flag_ = true;
+            }
+
+            ~ScopedFlag()
+            {
+                *flag_ = false;
+            }
+
+            ScopedFlag(const ScopedFlag&)            = delete;
+            ScopedFlag& operator=(const ScopedFlag&) = delete;
+            ScopedFlag(ScopedFlag&&)                 = delete;
+            ScopedFlag& operator=(ScopedFlag&&)      = delete;
+
+          private:
+            bool* flag_;
+        };
+
+        // Posts fn; out of memory, it is dropped (the caller says what then).
+        void tryPost(const TaskManager::Poster& poster, std::function<void()> fn) noexcept
+        {
+            try
+            {
+                poster(std::move(fn));
+            }
+            catch (...) // NOLINT(bugprone-empty-catch): out of memory, see the callers
+            {
+            }
+        }
+
+        // Runs a task's work; its error, if it throws.
+        std::optional<std::string> runWork(const std::function<void(TaskContext&)>& work, TaskContext& context)
+        {
+            try
+            {
+                work(context);
+                return std::nullopt;
+            }
+            catch (const std::exception& exception)
+            {
+                return exception.what();
+            }
+            catch (...)
+            {
+                return "unknown error";
+            }
         }
     } // namespace
 
@@ -182,10 +238,8 @@ namespace application::tasks
 
     std::vector<TaskSnapshot> TaskManager::snapshots() const
     {
-        std::vector<TaskSnapshot> result;
-        result.reserve(_entries.size());
-        for (const auto& entry : _entries)
-            result.push_back(_snapshot(entry));
+        std::vector<TaskSnapshot> result(_entries.size());
+        std::ranges::transform(_entries, result.begin(), &TaskManager::_snapshot);
         return result;
     }
 
@@ -227,97 +281,86 @@ namespace application::tasks
         return nullptr;
     }
 
-    TaskSnapshot TaskManager::_snapshot(const Entry& entry) const
+    TaskSnapshot TaskManager::_snapshot(const Entry& entry)
     {
-        TaskSnapshot snapshot;
-        snapshot.id    = entry.id;
-        snapshot.name  = entry.task.name;
-        snapshot.state = entry.state;
+        TaskSnapshot result;
+        result.id    = entry.id;
+        result.name  = entry.task.name;
+        result.state = entry.state;
         switch (entry.state)
         {
             case TaskState::Queued:
-                snapshot.status = entry.waitingFor.empty() ? platform::locale::tr("tasks.status.queued")
-                                                           : platform::locale::tr("tasks.status.queued_waiting", {{"reason", entry.waitingFor}});
+                result.status = entry.waitingFor.empty() ? platform::locale::tr("tasks.status.queued")
+                                                         : platform::locale::tr("tasks.status.queued_waiting", {{"reason", entry.waitingFor}});
                 break;
             case TaskState::Running:
                 if (entry.context)
                 {
-                    snapshot.progress = entry.context->progress();
-                    snapshot.status   = entry.context->status();
+                    result.progress = entry.context->progress();
+                    result.status   = entry.context->status();
                 }
                 break;
             case TaskState::Cancelling:
-                snapshot.status = platform::locale::tr("tasks.status.cancelling");
+                result.status = platform::locale::tr("tasks.status.cancelling");
                 break;
             case TaskState::Failed:
-                snapshot.error = entry.error;
+                result.error = entry.error;
                 break;
             default:
                 break;
         }
-        return snapshot;
+        return result;
+    }
+
+    // Why a queued task cannot start yet; empty if it can.
+    std::string TaskManager::_waitReason(const Entry& entry) const
+    {
+        if (const Entry* blocker = _blocker(entry))
+            return platform::locale::tr("tasks.status.waiting_for_task", {{"name", blocker->task.name}});
+        // Until a launched task holds its workers, freeWorkers() still
+        // counts them: wait for it (it reschedules once it has them).
+        if (entry.task.work &&
+            (_shared->launching.load() > 0 || platform::threading::Dispatcher::getInstance().freeWorkers() == 0))
+            return platform::locale::tr("tasks.status.waiting_for_workers");
+        return {};
     }
 
     void TaskManager::_schedule()
     {
         if (_scheduling || _shared->stopped)
             return;
-        _scheduling = true;
-
-        // Reset even if a step throws, or no task would ever start again.
-        struct Reset
-        {
-            bool& flag;
-
-            explicit Reset(bool& reset) : flag(reset)
-            {
-            }
-
-            ~Reset()
-            {
-                flag = false;
-            }
-
-            Reset(const Reset&)            = delete;
-            Reset& operator=(const Reset&) = delete;
-            Reset(Reset&&)                 = delete;
-            Reset& operator=(Reset&&)      = delete;
-        } const reset{_scheduling};
+        const ScopedFlag scheduling(_scheduling);
 
         // Starting a task can change _entries (an instant edit is removed), so
         // rescan from the top after each start.
-        for (bool started = true; started;)
+        while (_startNext())
         {
-            started = false;
-            for (auto& entry : _entries)
-            {
-                if (entry.state != TaskState::Queued)
-                    continue;
-
-                std::string waitingFor;
-                if (const Entry* blocker = _blocker(entry))
-                    waitingFor = platform::locale::tr("tasks.status.waiting_for_task", {{"name", blocker->task.name}});
-                // Until a launched task holds its workers, freeWorkers() still
-                // counts them: wait for it (it reschedules once it has them).
-                else if (entry.task.work && (_shared->launching.load() > 0 ||
-                                             platform::threading::Dispatcher::getInstance().freeWorkers() == 0))
-                    waitingFor = platform::locale::tr("tasks.status.waiting_for_workers");
-
-                if (!waitingFor.empty())
-                {
-                    if (waitingFor != entry.waitingFor)
-                    {
-                        entry.waitingFor = std::move(waitingFor);
-                        _notify(entry);
-                    }
-                    continue;
-                }
-
-                _start(entry);
-                started = true;
-                break;
-            }
         }
+    }
+
+    bool TaskManager::_startNext()
+    {
+        for (auto& entry : _entries)
+        {
+            if (entry.state != TaskState::Queued || !_ready(entry))
+                continue;
+            _start(entry);
+            return true;
+        }
+        return false;
+    }
+
+    bool TaskManager::_ready(Entry& entry)
+    {
+        std::string waitingFor = _waitReason(entry);
+        if (waitingFor.empty())
+            return true;
+        if (waitingFor != entry.waitingFor)
+        {
+            entry.waitingFor = std::move(waitingFor);
+            _notify(entry);
+        }
+        return false;
     }
 
     void TaskManager::_start(Entry& entry)
@@ -337,33 +380,30 @@ namespace application::tasks
                 return;
             }
         }
-
-        if (!hasWork)
+        if (hasWork)
         {
-            if (apply)
-            {
-                if (auto error = _guarded([&] {
-                        apply();
-                        return std::optional<std::string>();
-                    }))
-                {
-                    _fail(*_find(id), std::move(*error));
-                    return;
-                }
-            }
-            _remove(id);
+            _launch(*_find(id));
             return;
         }
+        if (apply)
+        {
+            if (auto error = _guarded([&] {
+                    apply();
+                    return std::optional<std::string>();
+                }))
+            {
+                _fail(*_find(id), std::move(*error));
+                return;
+            }
+        }
+        _remove(id);
+    }
 
-        Entry& started = *_find(id);
-
-        started.context   = std::make_shared<TaskContext>();
-        const auto shared = _shared;
-        const auto poster = _poster;
-
-        // Progress: at most one notification per kProgressInterval.
+    void TaskManager::_watchProgress(Entry& entry)
+    {
+        // At most one notification per kProgressInterval.
         const auto lastPost = std::make_shared<std::atomic<std::int64_t>>(0);
-        started.context->setOnChange([this, shared, poster, id, lastPost] {
+        entry.context->setOnChange([this, shared = _shared, poster = _poster, id = entry.id, lastPost] {
             const std::int64_t now = nowMs();
             if (now - lastPost->load() < kProgressInterval.count())
                 return;
@@ -373,72 +413,57 @@ namespace application::tasks
                     _progressed(id);
             });
         });
+    }
 
+    void TaskManager::_launch(Entry& entry)
+    {
+        const TaskId id = entry.id;
+        entry.context   = std::make_shared<TaskContext>();
+        _watchProgress(entry);
+
+        const auto shared  = _shared;
+        const auto poster  = _poster;
         const auto error   = std::make_shared<std::optional<std::string>>();
         const auto began   = std::make_shared<std::atomic<bool>>(false);
-        const auto work    = started.task.work;
-        const auto context = started.context;
-        _notify(started); // before the counters: nothing can leak them from here
+        const auto work    = entry.task.work;
+        const auto context = entry.context;
+        _notify(entry); // before the counters: nothing can leak them from here
         {
             const std::scoped_lock lock(shared->mutex);
             ++shared->inFlight;
         }
         ++shared->launching;
 
+        // Out of memory, a reschedule is not posted (the next finish
+        // reschedules), nor a finish (the card stays until cancelAllAndWait()).
+        const auto run = [this, shared, poster, work, context, error, began] {
+            *began = true;
+            --shared->launching; // the run holds its workers now: let the next one launch
+            tryPost(poster, [this, shared] {
+                if (!shared->stopped)
+                    _schedule();
+            });
+            *error = runWork(work, *context);
+        };
+        // After the budget is released, so _finish() sees the freed workers.
+        const auto done = [this, shared, poster, id, error, began] {
+            if (!*began) // run() failed before calling us
+                --shared->launching;
+            // Posted before inFlight drops: cancelAllAndWait() can't return
+            // (and the poster's owner go away) before this.
+            tryPost(poster, [this, shared, id, error] {
+                if (!shared->stopped)
+                    _finish(id, *error);
+            });
+            {
+                const std::scoped_lock lock(shared->mutex);
+                --shared->inFlight;
+            }
+            shared->settled.notify_all();
+        };
         try
         {
-            platform::threading::Dispatcher::getInstance().submit(
-                started.task.operation,
-                [this, shared, poster, work, context, error, began] {
-                    *began = true;
-                    --shared->launching; // the run holds its workers now: let the next one launch
-                    try
-                    {
-                        poster([this, shared] {
-                            if (!shared->stopped)
-                                _schedule();
-                        });
-                    }
-                    catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
-                    {
-                        // Out of memory: the next finish reschedules.
-                    }
-                    try
-                    {
-                        work(*context);
-                    }
-                    catch (const std::exception& exception)
-                    {
-                        *error = exception.what();
-                    }
-                    catch (...)
-                    {
-                        *error = "unknown error";
-                    }
-                },
-                // After the budget is released, so _finish() sees the freed workers.
-                [this, shared, poster, id, error, began] {
-                    if (!*began) // run() failed before calling us
-                        --shared->launching;
-                    try
-                    {
-                        // Posted before inFlight drops: cancelAllAndWait() can't
-                        // return (and the poster's owner go away) before this.
-                        poster([this, shared, id, error] {
-                            if (!shared->stopped)
-                                _finish(id, *error);
-                        });
-                    }
-                    catch (...) // NOLINT(bugprone-empty-catch): out of memory, see below
-                    {
-                        // Out of memory: the card stays until cancelAllAndWait().
-                    }
-                    {
-                        const std::scoped_lock lock(shared->mutex);
-                        --shared->inFlight;
-                    }
-                    shared->settled.notify_all();
-                });
+            platform::threading::Dispatcher::getInstance().submit(entry.task.operation, run, done);
         }
         catch (const std::exception& exception)
         {
@@ -516,11 +541,11 @@ namespace application::tasks
             _tell(_snapshot(entry), removed);
     }
 
-    void TaskManager::_tell(const TaskSnapshot& snapshot, bool removed) noexcept
+    void TaskManager::_tell(const TaskSnapshot& shown, bool removed) noexcept
     {
         try
         {
-            _listener(snapshot, removed);
+            _listener(shown, removed);
         }
         catch (...)
         {
@@ -561,7 +586,7 @@ namespace application::tasks
         }
     }
 
-    void TaskManager::_runInline(Entry& entry)
+    void TaskManager::_runInline(const Entry& entry)
     {
         const TaskId id   = entry.id;
         const Task   task = entry.task; // callbacks may submit more tasks and move entries

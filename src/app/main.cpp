@@ -12,10 +12,35 @@
 #include "cli/batch_mode.hpp"
 #include "wx/wx_app.hpp"
 
+#include <cstdlib>
+#include <exception>
+#include <iostream>
 #include <string>
 #include <vector>
 
 wxIMPLEMENT_APP_NO_MAIN(app::WxApp);
+
+namespace
+{
+    // An exception nothing caught: reported, and the process fails, rather
+    // than std::terminate() (no message, a crash report on some systems).
+    int reportUncaught() noexcept
+    {
+        try
+        {
+            throw;
+        }
+        catch (const std::exception& error)
+        {
+            std::cerr << "splinter3D: unexpected error: " << error.what() << "\n";
+        }
+        catch (...)
+        {
+            std::cerr << "splinter3D: unexpected error\n";
+        }
+        return EXIT_FAILURE;
+    }
+} // namespace
 
 #if defined(_WIN32)
 
@@ -52,22 +77,36 @@ namespace
 // Same as the WinMain wxIMPLEMENT_APP generates (wx/msw/app.h), plus batch mode.
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, wxCmdLineArgType, int nCmdShow)
 {
-    if (const auto exitCode = app::cli::runBatchIfRequested(utf8CommandLine()))
-        return *exitCode;
+    try
+    {
+        if (const auto exitCode = app::cli::runBatchIfRequested(utf8CommandLine()))
+            return *exitCode;
 
-    wxDISABLE_DEBUG_SUPPORT();
-    return wxEntry(hInstance, hPrevInstance, nullptr, nCmdShow);
+        wxDISABLE_DEBUG_SUPPORT();
+        return wxEntry(hInstance, hPrevInstance, nullptr, nCmdShow);
+    }
+    catch (...)
+    {
+        return reportUncaught();
+    }
 }
 
 #else
 
 int main(int argc, char** argv)
 {
-    if (const auto exitCode = app::cli::runBatchIfRequested(std::vector<std::string>(argv, argv + argc)))
-        return *exitCode;
+    try
+    {
+        if (const auto exitCode = app::cli::runBatchIfRequested(std::vector<std::string>(argv, argv + argc)))
+            return *exitCode;
 
-    wxDISABLE_DEBUG_SUPPORT();
-    return wxEntry(argc, argv);
+        wxDISABLE_DEBUG_SUPPORT();
+        return wxEntry(argc, argv);
+    }
+    catch (...)
+    {
+        return reportUncaught();
+    }
 }
 
 #endif

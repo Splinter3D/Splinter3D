@@ -17,7 +17,7 @@ series**: add steps at the end of a scenario, or add a new scenario.
 
 | File | What it exercises |
 |---|---|
-| `large-mesh.json` | Parallel STL import of a 1.4 GB mesh, transform, export |
+| `large-mesh.json` | Parallel STL import of a 1.4 GB mesh, transform, export, then clicking on it: the click index build and 1000 picks (`pick`) |
 | `brep-conversion.json` | B-Rep conversion of several meshes |
 | `many-models.json` | Many small imports, transform of all models, export, clear |
 

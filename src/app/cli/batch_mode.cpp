@@ -100,6 +100,6 @@ namespace app::cli
 
         std::cerr << "[batch] failed: " << result.error << "\n";
         // Nothing ran at all: the script itself is unusable.
-        return result.stepsRun == 0 && result.error.rfind("step ", 0) != 0 ? kBatchUsageError : kBatchStepFailed;
+        return result.stepsRun == 0 && !result.error.starts_with("step ") ? kBatchUsageError : kBatchStepFailed;
     }
 } // namespace app::cli

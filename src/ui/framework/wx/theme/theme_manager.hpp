@@ -34,11 +34,11 @@ namespace ui::framework::wx::theme
         /**
          * @brief Applies theme recursively to a window tree.
          */
-        void apply(wxWindow* window);
+        void apply(wxWindow* window) const;
         /**
          * @brief Changes font size recursively.
          */
-        void applyFontSize(wxWindow* window, int points);
+        static void applyFontSize(wxWindow* window, int points);
 
       private:
         ThemeManager()  = default;

@@ -55,7 +55,7 @@ namespace ui::panels
             show(page, false);
     }
 
-    void SideDock::ReleaseOpen(wxWindow* page)
+    void SideDock::ReleaseOpen(const wxWindow* page)
     {
         if (current_ == page && !manual_)
             show(nullptr, false);

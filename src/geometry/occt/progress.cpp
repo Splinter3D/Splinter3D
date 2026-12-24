@@ -13,12 +13,13 @@ namespace geometry::occt
             : _onProgress(std::move(onProgress)), _cancelled(std::move(cancelled))
         { }
 
+      protected:
         bool UserBreak() override
         {
             return _cancelled && _cancelled();
         }
 
-        void Show(const Message_ProgressScope&, const bool) override
+        void Show(const Message_ProgressScope& /*scope*/, const bool /*force*/) override
         {
             if (_onProgress)
                 _onProgress(GetPosition());

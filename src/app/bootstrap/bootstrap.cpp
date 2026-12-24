@@ -37,7 +37,7 @@ namespace app
         std::filesystem::path resolveExecutablePath()
         {
             const wxString exe = wxStandardPaths::Get().GetExecutablePath();
-            return std::filesystem::path(exe.ToStdString(wxConvUTF8));
+            return {exe.ToStdString(wxConvUTF8)};
         }
 
         /** @brief Where telemetry reports go unless $SPLINTER3D_TELEMETRY_URL says otherwise (a local server). */

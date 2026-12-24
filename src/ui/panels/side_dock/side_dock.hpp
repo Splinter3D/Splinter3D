@@ -40,7 +40,7 @@ namespace ui::panels
         /** @brief Opens page unless the dock already shows a page or the user closed it. */
         void RequestOpen(wxWindow* page);
         /** @brief Closes page if RequestOpen opened it and the user did not take it over since. */
-        void ReleaseOpen(wxWindow* page);
+        void ReleaseOpen(const wxWindow* page);
 
         /** @brief The open page, or nullptr. */
         [[nodiscard]] wxWindow* CurrentPage() const noexcept;

@@ -1,6 +1,7 @@
 #include "sample.hpp"
 
 #include <algorithm>
+#include <array>
 #include <ctime>
 
 namespace platform::telemetry
@@ -18,9 +19,9 @@ namespace platform::telemetry
 #else
             gmtime_r(&seconds, &utc);
 #endif
-            char buffer[32]{};
-            std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &utc);
-            return buffer;
+            std::array<char, 32> buffer{};
+            const std::size_t    length = std::strftime(buffer.data(), buffer.size(), "%Y-%m-%dT%H:%M:%SZ", &utc);
+            return {buffer.data(), length};
         }
     } // namespace
 
@@ -83,7 +84,7 @@ namespace platform::telemetry
         if (key.empty() || key.size() > 32 || !std::ranges::all_of(key, valid))
             return;
         AnnotationScope* scope = t_innermost;
-        if (!scope)
+        if (scope == nullptr)
             return;
         try
         {

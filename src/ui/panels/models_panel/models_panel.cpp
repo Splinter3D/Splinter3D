@@ -36,7 +36,7 @@ namespace ui::panels
 
         list_->SetSmallImages(ui::icons::ListIcons());
 
-        list_->Bind(wxEVT_LIST_ITEM_ACTIVATED, &ModelsPanel::OnItemActivated, this);
+        list_->Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](const wxListEvent& event) { actions_.focus(static_cast<int>(event.GetIndex())); });
         list_->Bind(wxEVT_LEFT_DOWN, &ModelsPanel::OnListLeftDown, this);
         list_->Bind(wxEVT_LEFT_DCLICK, &ModelsPanel::OnListDoubleClick, this);
 
@@ -201,11 +201,6 @@ namespace ui::panels
         if (anchor_ >= list_->GetItemCount())
             anchor_ = -1;
         ShowSelection();
-    }
-
-    void ModelsPanel::OnItemActivated(wxListEvent& event)
-    {
-        actions_.focus(static_cast<int>(event.GetIndex()));
     }
 
     void ModelsPanel::ResizeColumns()

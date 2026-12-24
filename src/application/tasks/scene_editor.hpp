@@ -55,6 +55,6 @@ namespace application::tasks
         void setShape(service::ModelId id, geometry::occt::Shape shape) override;
 
       private:
-        service::SceneService& _scene;
+        service::SceneService* _scene;
     };
 } // namespace application::tasks

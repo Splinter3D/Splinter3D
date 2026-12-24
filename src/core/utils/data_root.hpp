@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <filesystem>
 #include <vector>
 
@@ -39,12 +40,10 @@ namespace core::utils
                 candidates.push_back(exePath.parent_path().parent_path() / "Resources");
             }
         }
-        for (const auto& c : candidates)
-        {
-            if (std::filesystem::exists(c / "locale") || std::filesystem::exists(c / "assets"))
-                return c;
-        }
-        return std::filesystem::path();
+        const auto found = std::ranges::find_if(candidates, [](const std::filesystem::path& c) {
+            return std::filesystem::exists(c / "locale") || std::filesystem::exists(c / "assets");
+        });
+        return found != candidates.end() ? *found : std::filesystem::path{};
     }
 
     /**
@@ -88,7 +87,7 @@ namespace core::utils
             if (std::filesystem::exists(candidate))
                 return candidate;
         }
-        return std::filesystem::path();
+        return {};
     }
 
 } // namespace core::utils
