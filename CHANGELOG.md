@@ -1,4 +1,6 @@
-## v0.3.0-rc.8 (2026-12-23)
+## v0.3.0-rc.9 (2026-12-24)
+
+## v0.3.0-rc.8 (2026-12-24)
 
 ### Feat
 
@@ -6,6 +8,7 @@
 
 ### Fix
 
+- **build**: pin cairo version
 - better measurements of model operation performances
 - linux build under gcc11
 - remaining static analysis errors
