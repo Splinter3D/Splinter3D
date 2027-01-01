@@ -30,7 +30,18 @@ It takes about 10 seconds and never builds anything. It writes `docs/quality/rep
 | `findings.json` | Every finding: tool, file, line, check, severity, message |
 | `clang-tidy.txt`, `cppcheck.xml` | Raw tool output |
 
-Needs `clang-tidy` and `cppcheck` (macOS: `brew install llvm cppcheck`; Debian/Ubuntu: `apt install clang-tidy cppcheck`). Set `$CLANG_TIDY` or `$CPPCHECK` to use a specific binary. `--jobs N` limits parallelism, `--output DIR` writes elsewhere.
+Needs `clang-tidy` and `cppcheck` (macOS: `brew install llvm cppcheck`; Debian/Ubuntu: `apt install clang-tidy cppcheck`; Windows: below). Set `$CLANG_TIDY` or `$CPPCHECK` to use a specific binary. `--jobs N` limits parallelism, `--output DIR` writes elsewhere.
+
+#### On Windows
+
+`winget install Cppcheck.Cppcheck` installs cppcheck, and the *C++ Clang tools for Windows* component of the Visual Studio installer brings clang-tidy. Neither is added to the `PATH`: say where they are, for the gate below too, which skips when it does not find them. With the Visual Studio 2022 Build Tools, in PowerShell:
+
+```powershell
+$env:CPPCHECK = "$env:ProgramFiles\Cppcheck\cppcheck.exe"
+$env:CLANG_TIDY = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\x64\bin\clang-tidy.exe"
+```
+
+The system's headers make clang-tidy slower there: count a few minutes for a whole report.
 
 ### Reading a comparison
 

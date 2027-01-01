@@ -6,17 +6,18 @@ finding moved by an unrelated edit is still the same finding when two reports ar
 
 from __future__ import annotations
 
+import os
 import re
 import xml.etree.ElementTree as ElementTree
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable, List, Optional, Tuple
+from typing import Iterable, List, Optional, Pattern, Tuple
 
-# /abs/path/file.cpp:12:5: warning: message [check-a,check-b]
 # file:line:column inside a message, e.g. '(lambda at src/x.cpp:105:24)'
 _POSITION_IN_MESSAGE = re.compile(r":\d+(?::\d+)?")
+# /abs/path/file.cpp:12:5: warning: message [check-a,check-b]; on Windows, C:\abs\path\file.cpp:12:5...
 _CLANG_TIDY_LINE = re.compile(
-    r"^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+): "
+    r"^(?P<file>(?:[A-Za-z]:(?=[\\/]))?[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+): "
     r"(?P<severity>warning|error): (?P<message>.*) \[(?P<checks>[A-Za-z0-9.,_-]+)\]$"
 )
 
@@ -49,6 +50,13 @@ class Finding:
         return asdict(self)
 
 
+def path_pattern(path: Path, followed_by: str = "") -> Pattern[str]:
+    """Finds `path`, then the expression `followed_by`, in what a tool wrote: on Windows a path
+    comes with either separator, sometimes doubled (escaped), and in any case."""
+    spelled = re.escape(path.as_posix()).replace("/", r"[\\/]+")
+    return re.compile(spelled + followed_by, re.IGNORECASE if os.name == "nt" else 0)
+
+
 def relative_path(path: str, root: Path) -> Optional[str]:
     """`path` relative to `root` with '/' separators, or None when it is outside."""
     candidate = Path(path)
@@ -66,6 +74,7 @@ def parse_clang_tidy(text: str, root: Path) -> List[Finding]:
     A diagnostic raised by aliased checks ('[a,b]') is kept once, under its first check.
     """
     findings = []
+    root_folder = path_pattern(root.resolve(), r"[\\/]")
     for line in text.splitlines():
         match = _CLANG_TIDY_LINE.match(line.rstrip())
         if not match:
@@ -80,7 +89,7 @@ def parse_clang_tidy(text: str, root: Path) -> List[Finding]:
                 line=int(match["line"]),
                 check=match["checks"].split(",")[0],
                 severity=match["severity"],
-                message=match["message"].replace(str(root.resolve()) + "/", ""),
+                message=root_folder.sub("", match["message"]),
             )
         )
     return findings

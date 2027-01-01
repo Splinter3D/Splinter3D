@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Sequence, Tuple
 
-from .findings import Finding
+from .findings import Finding, path_pattern
 
 SOURCE_SUFFIXES = (".cpp", ".hpp", ".h")
 _INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
@@ -99,7 +99,7 @@ def rebase_database(entries: Iterable[dict], root: Path, base_root: Path) -> Lis
     the database spells it (resolved, like CMake writes it).
     """
     # root/src itself (-I<root>/src) or anything under it, but not e.g. <root>/src-extra
-    old = re.compile(re.escape(str(root / "src")) + r"(?=[/\\\s\"']|$)")
+    old = path_pattern(root / "src", r"(?=[/\\\s\"']|$)")
     new = str(base_root / "src").replace("\\", "\\\\")
     rebased = []
     for entry in entries:
