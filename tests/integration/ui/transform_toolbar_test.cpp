@@ -12,19 +12,6 @@ using ActiveTool = TransformToolbar::ActiveTool;
 
 namespace
 {
-    std::vector<wxWindow*> childrenOfType(wxWindow* root, const wxClassInfo* type)
-    {
-        std::vector<wxWindow*> found;
-        for (wxWindow* child : root->GetChildren())
-        {
-            if (child->IsKindOf(type))
-                found.push_back(child);
-            const auto nested = childrenOfType(child, type);
-            found.insert(found.end(), nested.begin(), nested.end());
-        }
-        return found;
-    }
-
     class ToolbarFixture
     {
       public:
@@ -32,14 +19,17 @@ namespace
             : frame(nullptr, wxID_ANY, "TransformToolbar test")
             , toolbar(new TransformToolbar(frame.get()))
         {
-            const auto toggles = childrenOfType(toolbar, wxCLASSINFO(wxToggleButton));
-            const auto combos  = childrenOfType(toolbar, wxCLASSINFO(wxComboBox));
-            REQUIRE(toggles.size() == 4); // Move, Rotate, then Undo and Redo
-            REQUIRE(combos.size() == 2);
-            moveButton   = static_cast<wxToggleButton*>(toggles[0]);
-            rotateButton = static_cast<wxToggleButton*>(toggles[1]);
-            moveCombo    = static_cast<wxComboBox*>(combos[0]);
-            rotateCombo  = static_cast<wxComboBox*>(combos[1]);
+            std::vector<wxComboBox*> combos;
+            for (wxWindow* child : tests::support::descendants(toolbar))
+                if (auto* combo = dynamic_cast<wxComboBox*>(child); combo != nullptr)
+                    combos.push_back(combo);
+            REQUIRE(combos.size() == 3); // of Move, Rotate and Scale: Paint acts on what is clicked
+            moveButton   = toolbar->GetButton(ActiveTool::Move);
+            rotateButton = toolbar->GetButton(ActiveTool::Rotate);
+            REQUIRE(moveButton != nullptr);
+            REQUIRE(rotateButton != nullptr);
+            moveCombo   = combos[0];
+            rotateCombo = combos[1];
 
             toolbar->SetOnActiveToolChanged([this](ActiveTool tool) { tools.push_back(tool); });
             toolbar->SetOnTargetChanged([this](int index) { targets.push_back(index); });
