@@ -37,9 +37,10 @@ namespace ui::framework::wx::events
         /**
          * @param frame Window whose key presses are watched.
          * @param actions What the shortcuts that are not menu commands do,
-         * by setting key ("keys.model_management", "keys.tasks_panel",
-         * "keys.settings_panel", "keys.delete_model", "keys.hide_selection",
-         * "keys.duplicate", "keys.select_all", "keys.deselect");
+         * by setting key ("keys.model_management", "keys.section_panel",
+         * "keys.tasks_panel", "keys.settings_panel", "keys.delete_model",
+         * "keys.hide_selection", "keys.duplicate", "keys.unite",
+         * "keys.select_all", "keys.deselect");
          * false when there was nothing to do: the key then goes on to the
          * focused control.
          */
