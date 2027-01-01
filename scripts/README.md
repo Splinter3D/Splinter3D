@@ -18,6 +18,7 @@ Developer tooling: building the project, formatting code, checking versions/loca
 - `check-architecture.py` - fails when a file in `src/` includes a layer or a library its layer may not use (rules: `architecture/rules.json`).
 - `generate-architecture.py` - writes the architecture diagram (`.excalidraw`) from `src/` and `architecture/rules.json`.
 - `architecture/` - the layer rules (`rules.json`), the include scanner (`scan.py`) and diagram builder (`diagram.py`) behind both scripts, and their tests.
+- `run-benchmarks.py` - runs the scenarios of `benchmarks/` several times and prints the time of each step, on the processor, on each GPU, or on several builds side by side (see `benchmarks/README.md`).
 - `bootstrap-pre-commit.sh` - installs `pre-commit` if missing, registers the `pre-commit`/`pre-push` git hooks, and runs all hooks once against the repo.
 
 ## Usage

@@ -1,6 +1,6 @@
 # Splinter3D
 
-**Prepare large 3D models for printing: open them, inspect them, and (soon) split them into parts that fit your printer.**
+**Prepare large 3D models for printing: open them, inspect them, and split them into parts that fit your printer.**
 
 [Website](https://splinter3d.com) · [Download](https://github.com/Splinter3D/Splinter3D/releases) · [Discussions](https://github.com/Splinter3D/Splinter3D/discussions) · [Contributing](.github/CONTRIBUTING.md)
 
@@ -14,12 +14,22 @@ What works today:
 
 - Import and export STL files (ASCII and binary), including very large meshes (tens of millions of triangles), loaded in parallel.
 - Convert a mesh to an exact B-Rep solid, on demand.
-- 3D viewer: orbit, pan, zoom, selection and multi-selection, show/hide, move and rotate gizmo.
+- Split a model into parts that fit your printer (60+ in the catalog, or any size), joined by pegs, tenons, dovetails, dowels or magnets, or whichever suits each cut best, each turned to need the least support: [how it works](docs/SECTIONING.md).
+- Cut a model along a plane you place yourself, with the same joints, and unite several models into one.
+- [Shape and assemble by hand](docs/EDITING.md): put parts together with two clicks, place joints that match in both, subtract and intersect models, add simple shapes, drill, mirror, lay flat and measure.
+- Put forces on a model to see where it is strained, and have its joints made to hold them.
+- Write a step-by-step assembly guide for the parts, as a PDF file, or [watch them go back together](docs/SECTIONING.md#the-assembly-animation) in the 3D view, with a timeline to go back and forth.
+- See models at their real size, in a [workshop](docs/WORKSHOP.md): on the plate of your printer, a desk, a pedestal or the floor.
+- Give a model the size you want, in millimeters, centimeters, meters, inches or feet.
+- Paint models, and save them as [3MF files](docs/PRINTING.md) with their colours and print settings, for PrusaSlicer, Bambu Studio, OrcaSlicer and others.
+- [Slice](docs/PRINTING.md#slicing-here) them without another program, to G-code for Marlin, Klipper and RepRap printers, with seven types of infill, and look at every layer first, of every object or of those you pick.
+- 3D viewer: orbit, pan, zoom, selection and multi-selection, move and rotate gizmo.
+- [Click a model](docs/EDITING.md#clicking-a-model) to hide it, show others again, move, split, copy or delete it.
 - Undo/redo of scene edits.
-- Settings panel, interface in English, French, German and Spanish.
+- Dark and light themes, settings panel, interface in English, French, German and Spanish.
 - Windows, macOS and Linux, on x64 and arm64.
 
-Coming next: splitting a model into printable parts, assembly guides and part optimisation (see [splinter3d.com](https://splinter3d.com)).
+Coming next: part optimisation (see [splinter3d.com](https://splinter3d.com)).
 
 ## Install
 

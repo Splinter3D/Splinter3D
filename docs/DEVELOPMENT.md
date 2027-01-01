@@ -4,7 +4,7 @@ Everything you need to build Splinter3D, run its tests and find your way in the 
 
 ## Prerequisites
 
-The build script checks for these tools and stops with a clear message if one is missing. The C++ libraries (wxWidgets, OpenCASCADE, libcurl, nlohmann-json, Catch2...) are **not** prerequisites: vcpkg downloads and builds them on the first run. That first build takes a long time (OpenCASCADE is large); later builds reuse them.
+The build script checks for these tools and stops with a clear message if one is missing. The C++ libraries (wxWidgets, OpenCASCADE, libcurl, nlohmann-json, Clipper2, Catch2...) are **not** prerequisites: vcpkg downloads and builds them on the first run. That first build takes a long time (OpenCASCADE is large); later builds reuse them.
 
 | Platform | Install |
 | --- | --- |
@@ -73,6 +73,11 @@ Start with [`src/README.md`](../src/README.md): it explains the layers (`app/`, 
 | See how the app starts and is wired | `src/app/bootstrap/` |
 | Add a window, panel, menu or toolbar | [`src/ui/`](../src/ui/README.md) and its sub-READMEs |
 | Add an operation on models (import, export, convert...) | `src/application/tasks/`, run through the Dispatcher |
+| Change how models are split, or add a joint type | [`docs/SECTIONING.md`](SECTIONING.md#adding-a-joint-type) |
+| Change the room models are shown in, or add furniture | [`docs/WORKSHOP.md`](WORKSHOP.md#changing-it) |
+| Change painting or 3MF files, or add a slicer | [`docs/PRINTING.md`](PRINTING.md#what-is-in-the-files) |
+| Change the look of the app | [`src/ui/README.md`](../src/ui/README.md#the-look) |
+| Add a printer | `assets/printers/catalog.json` ([format](SECTIONING.md#the-printer-catalog)) |
 | Run heavy work in parallel | [`src/platform/threading/README.md`](../src/platform/threading/README.md) |
 | Measure what an operation costs | `src/platform/benchmark/benchmark.hpp` (`measure()`) |
 | Add a setting | `platform::settings::SettingsRegistry` ([`src/platform/README.md`](../src/platform/README.md)) |
