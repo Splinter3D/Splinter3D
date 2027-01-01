@@ -22,3 +22,10 @@ set(INCLUDE_SPLINTER3D
 message(STATUS "INFO: found ${CMAKE_CURRENT_LIST_DIR}/../src/*.cpp sources")
 
 #######################################
+
+# Must round as the GPU's program does (see direction_scan.hpp). On processors with fused
+# multiply-add, all ARM ones included, these compilers would use it, which rounds once instead of twice.
+if(NOT MSVC)
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/geometry/section/direction_scan.cpp"
+        PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
