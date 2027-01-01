@@ -1,5 +1,6 @@
 #include "platform/benchmark/benchmark.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -272,6 +273,39 @@ TEST_CASE("Benchmark: measure() samples CPU time and resident memory", "[platfor
     CHECK(*report->cpuCores >= 0.0);
     CHECK(report->ramBytes.has_value());
     CHECK_FALSE(report->longestFrame.has_value());
+}
+
+TEST_CASE("Benchmark: short runs report the CPU time they used", "[platform][benchmark]")
+{
+    // The scheduler learns how well an operation scales from runs of 20 ms:
+    // Windows' usual clock sees a quarter of what short-lived threads do.
+    constexpr int  kThreads = 4;
+    constexpr auto kBusy    = std::chrono::milliseconds(12);
+    if (std::thread::hardware_concurrency() < 2 * kThreads)
+        SKIP("needs cores to spare");
+
+    double best = 0.0; // of a few: other programs may keep the cores busy
+    for (int attempt = 0; attempt < 5; ++attempt)
+    {
+        std::optional<Report> report;
+        measure(&report, platform::benchmark::Metrics::CPUTime, [&] {
+            std::vector<std::thread> threads;
+            for (int i = 0; i < kThreads; ++i)
+                threads.emplace_back([&] {
+                    const auto end = std::chrono::steady_clock::now() + kBusy;
+                    while (std::chrono::steady_clock::now() < end)
+                    {
+                    }
+                });
+            for (auto& thread : threads)
+                thread.join();
+        });
+        REQUIRE(report);
+        REQUIRE(report->cpuTime);
+        CHECK(report->cpuTime->count() < 12.0 * kThreads * 3.0); // other threads of the process may work a little
+        best = std::max(best, report->cpuTime->count());
+    }
+    CHECK(best > 12.0 * kThreads * 0.8);
 }
 
 TEST_CASE("Benchmark: a report formats its set fields", "[platform][benchmark]")

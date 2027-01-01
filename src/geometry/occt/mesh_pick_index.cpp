@@ -52,6 +52,27 @@ namespace geometry::occt
             value = (value | (value << 2U)) & 0x09249249U;
             return value;
         }
+
+        // The point of a triangle nearest to p.
+        gp_XYZ nearestPoint(const gp_XYZ& p, const gp_XYZ& a, const gp_XYZ& b, const gp_XYZ& c)
+        {
+            const auto onEdge = [&p](const gp_XYZ& from, const gp_XYZ& to) {
+                const gp_XYZ along  = to - from;
+                const double length = along.SquareModulus();
+                return length > 0.0 ? from + along * std::clamp((p - from).Dot(along) / length, 0.0, 1.0) : from;
+            };
+            const gp_XYZ normal = (b - a).Crossed(c - a);
+            const double area   = normal.SquareModulus();
+            if (area > 0.0)
+            {
+                const auto   inside = [&](const gp_XYZ& from, const gp_XYZ& to) { return (to - from).Crossed(p - from).Dot(normal) >= 0.0; };
+                const gp_XYZ foot   = p - normal * ((p - a).Dot(normal) / area);
+                if (inside(a, b) && inside(b, c) && inside(c, a))
+                    return foot;
+            }
+            const std::array<gp_XYZ, 3> points{onEdge(a, b), onEdge(b, c), onEdge(c, a)};
+            return *std::ranges::min_element(points, {}, [&p](const gp_XYZ& point) { return (point - p).SquareModulus(); });
+        }
     } // namespace
 
     // Builds an index's triangle order and tree (see the class comment).
@@ -414,24 +435,127 @@ namespace geometry::occt
         return tMin;
     }
 
-    void MeshPickIndex::hitLeaf(const Node& leaf, const gp_XYZ& origin, const gp_XYZ& direction, std::optional<double>& best) const
+    void MeshPickIndex::hitLeaf(const Node& leaf, const gp_XYZ& origin, const gp_XYZ& direction, std::optional<Nearest>& best) const
     {
         for (std::uint32_t i = leaf.start; i < leaf.start + leaf.count; ++i)
         {
             bool         hit = false;
             const double t   = hitTriangle(triangles_[i], origin, direction, hit);
-            if (hit && (!best || t < *best))
-                best = t;
+            if (hit && (!best || t < best->along))
+                best = Nearest{t, triangles_[i]};
         }
     }
 
     std::optional<double> MeshPickIndex::intersect(const gp_Lin& ray) const
     {
+        const auto found = nearest(ray.Location().XYZ(), ray.Direction().XYZ());
+        return found ? std::optional(found->along) : std::nullopt;
+    }
+
+    std::optional<MeshPickIndex::Hit> MeshPickIndex::findHit(const gp_Lin& ray) const
+    {
+        const auto found = nearest(ray.Location().XYZ(), ray.Direction().XYZ());
+        if (!found)
+            return std::nullopt;
+        gp_XYZ a;
+        gp_XYZ b;
+        gp_XYZ c;
+        corners(found->triangle, a, b, c);
+        gp_XYZ normal = (b - a).Crossed(c - a); // not null: the line crosses the triangle
+        normal /= normal.Dot(ray.Direction().XYZ()) > 0.0 ? -normal.Modulus() : normal.Modulus();
+        return Hit{found->along, {normal.X(), normal.Y(), normal.Z()}, found->triangle};
+    }
+
+    double MeshPickIndex::awayFrom(const Node& node, const gp_XYZ& point)
+    {
+        double sum = 0.0;
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            const double at     = point.Coord(static_cast<int>(axis) + 1);
+            const double beside = std::max({static_cast<double>(node.min.at(axis)) - at, at - static_cast<double>(node.max.at(axis)), 0.0});
+            sum += beside * beside;
+        }
+        return sum;
+    }
+
+    void MeshPickIndex::visitNear(const std::array<double, 3>& point, double within, const std::function<void(std::uint32_t triangle)>& visit) const
+    {
+        const gp_XYZ               at(point[0], point[1], point[2]);
+        std::vector<std::uint32_t> stack{0};
+        while (!stack.empty())
+        {
+            const std::uint32_t self = stack.back();
+            const Node&         node = nodes_[self];
+            stack.pop_back();
+            if (awayFrom(node, at) > within * within)
+                continue;
+            if (node.count > 0)
+            {
+                for (std::uint32_t i = node.start; i < node.start + node.count; ++i)
+                    visit(triangles_[i]);
+                continue;
+            }
+            stack.push_back(node.right);
+            stack.push_back(self + 1);
+        }
+    }
+
+    std::array<std::array<double, 3>, 3> MeshPickIndex::cornersOf(std::uint32_t triangle) const
+    {
+        gp_XYZ a;
+        gp_XYZ b;
+        gp_XYZ c;
+        corners(triangle, a, b, c);
+        return {{{a.X(), a.Y(), a.Z()}, {b.X(), b.Y(), b.Z()}, {c.X(), c.Y(), c.Z()}}};
+    }
+
+    std::optional<std::uint32_t> MeshPickIndex::closest(const std::array<double, 3>& point, const std::array<double, 3>& normal, double within) const
+    {
+        const gp_XYZ                 at(point[0], point[1], point[2]);
+        const gp_XYZ                 out(normal[0], normal[1], normal[2]);
+        const bool                   isFacing = out.SquareModulus() > 0.0;
+        double                       best     = within * within;
+        std::optional<std::uint32_t> found;
+        const auto                   look = [&](std::uint32_t triangle) {
+            gp_XYZ a;
+            gp_XYZ b;
+            gp_XYZ c;
+            corners(triangle, a, b, c);
+            if (isFacing && (b - a).Crossed(c - a).Dot(out) <= 0.0)
+                return; // the other side of something thin
+            if (const double away = (nearestPoint(at, a, b, c) - at).SquareModulus(); away <= best)
+            {
+                best  = away;
+                found = triangle;
+            }
+        };
+        std::array<std::uint32_t, 64> stack{}; // the tree is balanced: two for each level at most
+        std::size_t                   height = 1;
+        while (height > 0)
+        {
+            const std::uint32_t self = stack.at(--height);
+            const Node&         node = nodes_[self];
+            if (awayFrom(node, at) > best)
+                continue;
+            if (node.count > 0)
+            {
+                for (std::uint32_t i = node.start; i < node.start + node.count; ++i)
+                    look(triangles_[i]);
+                continue;
+            }
+            // The nearer one first: it may leave nothing to find in the other.
+            const bool leftFirst = awayFrom(nodes_[self + 1], at) <= awayFrom(nodes_[node.right], at);
+            stack.at(height++)   = leftFirst ? node.right : self + 1;
+            stack.at(height++)   = leftFirst ? self + 1 : node.right;
+        }
+        return found;
+    }
+
+    std::optional<MeshPickIndex::Nearest> MeshPickIndex::nearest(const gp_XYZ& origin, const gp_XYZ& direction) const
+    {
         if (nodes_.empty())
             return std::nullopt;
-        const gp_XYZ          origin    = ray.Location().XYZ();
-        const gp_XYZ          direction = ray.Direction().XYZ();
-        std::optional<double> best;
+        std::optional<Nearest> best;
 
         std::vector<std::uint32_t> stack{0};
         while (!stack.empty())
@@ -440,7 +564,7 @@ namespace geometry::occt
             const Node&         node = nodes_[self];
             stack.pop_back();
             const auto entry = enter(node, origin, direction);
-            if (!entry || (best && *entry > *best))
+            if (!entry || (best && *entry > best->along))
                 continue;
             if (node.count > 0)
             {

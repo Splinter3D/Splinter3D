@@ -67,6 +67,20 @@ TEST_CASE("MeshPickIndex: a ray down onto a cube hits its top face", "[geometry]
     CHECK_THAT(*hit, WithinAbs(9.0, 1e-9)); // from z=10 to the top at z=1
 }
 
+TEST_CASE("MeshPickIndex: tells which way the surface faces where it is hit", "[geometry][pick]")
+{
+    const auto index = MeshPickIndex::build(Shape::fromSTL(kCube));
+    REQUIRE(index != nullptr);
+    const auto top = index->findHit(down(0.5, 0.4));
+    REQUIRE(top.has_value());
+    CHECK_THAT(top->along, WithinAbs(9.0, 1e-9));
+    CHECK_THAT(top->normal[2], WithinAbs(1.0, 1e-9));
+    const auto side = index->findHit(gp_Lin(gp_Pnt(-5, 0.4, 0.6), gp_Dir(1, 0, 0)));
+    REQUIRE(side.has_value());
+    CHECK_THAT(side->normal[0], WithinAbs(-1.0, 1e-9));
+    CHECK_FALSE(index->findHit(down(5, 5)).has_value());
+}
+
 TEST_CASE("MeshPickIndex: a ray beside the model misses", "[geometry][pick]")
 {
     const auto index = MeshPickIndex::build(Shape::fromSTL(kCube));
