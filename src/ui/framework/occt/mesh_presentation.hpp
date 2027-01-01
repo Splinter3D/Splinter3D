@@ -1,13 +1,16 @@
 #pragma once
 
+#include "application/service/paint.hpp"
 #include "application/service/scene_geometry.hpp"
 
 #include <AIS_Shape.hxx>
 #include <Graphic3d_Buffer.hxx>
 #include <Graphic3d_IndexBuffer.hxx>
+#include <Quantity_Color.hxx>
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace ui::framework::occt
 {
@@ -34,10 +37,23 @@ namespace ui::framework::occt
      * as through AIS_Shape. Triangles are kept as they are (OCCT drops the
      * degenerate ones: they draw nothing either way).
      *
+     * @param shades A value from 0 to 1 for each node, drawn from blue (0)
+     * through yellow to red (1), on a white model; ignored if there are not as
+     * many as nodes.
+     *
+     * @param paint The colour of each triangle, drawn in them, or in that of
+     * what is not painted for those without; ignored with shades, or if there
+     * are not as many as triangles. Nodes between colours are drawn several
+     * times, so they stay sharp. The normals stay smooth across them.
+     *
      * @return null if shape is not a mesh shape (with no location of its
      * own, not reversed), has no triangle, or memory ran out.
      */
-    [[nodiscard]] std::shared_ptr<const PreparedMesh> prepareMesh(const application::service::Shape& shape);
+    [[nodiscard]] std::shared_ptr<const PreparedMesh> prepareMesh(const application::service::Shape& shape, const std::vector<float>* shades = nullptr,
+                                                                  const application::service::Paint* paint = nullptr);
+
+    /** @brief Makes a presentation look like printed plastic of that colour; `glow` (0 to 1) brightens it, for what is selected. */
+    void paintPlastic(AIS_Shape& drawn, const Quantity_Color& colour, double glow = 0.0);
 
     /**
      * @brief An AIS_Shape whose shaded mode is drawn from a PreparedMesh, so
