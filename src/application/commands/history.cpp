@@ -1,5 +1,8 @@
 #include "history.hpp"
 
+#include <algorithm>
+#include <iterator>
+#include <set>
 #include <utility>
 
 namespace application::commands
@@ -58,6 +61,18 @@ namespace application::commands
         redo_.pop_back();
         undo_.push_back(withoutBReps(std::move(current)));
         return next;
+    }
+
+    std::vector<service::ModelId> History::models() const
+    {
+        std::set<service::ModelId> ids;
+        const auto                 collect = [&](const auto& states) {
+            for (const State& state : states)
+                std::ranges::transform(state.models, std::inserter(ids, ids.end()), [](const auto& model) { return model.id; });
+        };
+        collect(undo_);
+        collect(redo_);
+        return {ids.begin(), ids.end()};
     }
 
     void History::clear() noexcept

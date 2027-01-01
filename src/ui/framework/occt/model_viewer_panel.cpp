@@ -272,6 +272,26 @@ namespace ui::framework::occt
             view_->Redraw();
         }
 
+        void setForm(application::service::ModelId id, application::service::SceneService::Form form) override
+        {
+            const auto index = scene_->indexOf(id);
+            if (!index)
+                return;
+            const auto& model        = scene_->models()[*index];
+            const auto& presentation = presentations_[*index].shape;
+            const bool  reshaped     = !model.shape.value().IsSame(form.shape.value());
+            scene_->setForm(id, std::move(form));
+            context_->SetLocation(presentation, TopLoc_Location(application::service::toTrsf(model.transform)));
+            if (reshaped)
+            {
+                pickIndices_.erase(id);
+                presentation->SetShape(model.shape.value());
+                present(id, Show::Redisplay);
+            }
+            repositionGizmoIfVisible();
+            view_->Redraw();
+        }
+
         void setSmoothShading(bool enabled)
         {
             if (smoothShading_ == enabled)

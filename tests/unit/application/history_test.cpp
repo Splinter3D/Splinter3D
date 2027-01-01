@@ -163,6 +163,18 @@ TEST_CASE("History: states keep no B-Rep, and a visibility per model", "[applica
     CHECK(back->visibility == std::vector<bool>{true, true});
 }
 
+TEST_CASE("History: tells which models can come back", "[application][history]")
+{
+    History history;
+    CHECK(history.models().empty());
+    history.record(state({1}));
+    history.record(state({1, 2}));
+    REQUIRE(history.undo(state({3})));
+    CHECK(history.models() == std::vector<application::service::ModelId>{1, 3}); // one step to undo, one to redo
+    history.record(state({1, 2}));                                               // 3 can't be redone any more
+    CHECK(history.models() == std::vector<application::service::ModelId>{1, 2});
+}
+
 TEST_CASE("History: clear forgets everything", "[application][history]")
 {
     History history;

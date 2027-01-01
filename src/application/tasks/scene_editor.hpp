@@ -29,6 +29,8 @@ namespace application::tasks
         virtual void setBRep(service::ModelId id, geometry::occt::Shape brep) = 0;
         // Replaces a model's shape with the same geometry stored differently (see SceneService::setShape).
         virtual void setShape(service::ModelId id, geometry::occt::Shape shape) = 0;
+        // Gives a model another size or other colours (see SceneService::setForm).
+        virtual void setForm(service::ModelId id, service::SceneService::Form form) = 0;
 
       protected:
         SceneEditor()                              = default;
@@ -53,6 +55,7 @@ namespace application::tasks
         void clear() override;
         void setBRep(service::ModelId id, geometry::occt::Shape brep) override;
         void setShape(service::ModelId id, geometry::occt::Shape shape) override;
+        void setForm(service::ModelId id, service::SceneService::Form form) override;
 
       private:
         service::SceneService* _scene;
