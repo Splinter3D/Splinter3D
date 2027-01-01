@@ -1,0 +1,12 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "section": {
+        "printer": "prusa-mini-plus"
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "cut": {
+        "plane": {
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0.3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "transform": {
+        "target": 1,
+        "move": [
+          30,
+          20,
+          10
+        ],
+        "rotate": [
+          0,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "union": {
+        "target": "all"
+      }
+    },
+    {
+      "clear": true
+    }
+  ]
+}

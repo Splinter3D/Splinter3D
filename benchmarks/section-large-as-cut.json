@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "section": {
+        "printer": "prusa-mk4s",
+        "orient": false
+      }
+    }
+  ]
+}
