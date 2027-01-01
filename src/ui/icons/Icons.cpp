@@ -1,9 +1,10 @@
 #include "ui/icons/Icons.hpp"
 
+#include "ui/framework/wx/theme/theme_manager.hpp"
+
 #include <algorithm>
 #include <array>
 #include <string>
-#include <wx/settings.h>
 
 namespace ui::icons
 {
@@ -36,7 +37,7 @@ namespace ui::icons
 
     wxBitmapBundle MakeIcon(const char* pathsSvg, int size)
     {
-        const wxColour    c = wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXTEXT);
+        const wxColour&   c = ui::framework::wx::theme::ThemeManager::get().palette().text;
         const std::string svg =
             std::string("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' "
                         "fill='none' stroke='") +

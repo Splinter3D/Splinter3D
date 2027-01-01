@@ -60,6 +60,7 @@ namespace
             actions.removeMany = record("delete");
             actions.showOnly   = record("show only");
             actions.duplicate  = record("duplicate");
+            actions.unite      = record("unite");
             actions.showAll    = [this] { calls.emplace_back("show all"); };
             panel              = new ModelsPanel(frame.get(), std::move(actions));
             auto* sizer        = new wxBoxSizer(wxHORIZONTAL);
@@ -204,6 +205,8 @@ TEST_CASE_METHOD(ModelsFixture, "ModelsPanel: Hide, Delete and Show only act on 
     auto* remove   = button("Delete");
     auto* showOnly = button("Show only");
     auto* copy     = button("Duplicate");
+    auto* unite    = button("Unite");
+    REQUIRE(unite != nullptr);
     REQUIRE(copy != nullptr);
     REQUIRE(hide != nullptr);
     REQUIRE(remove != nullptr);
@@ -213,20 +216,24 @@ TEST_CASE_METHOD(ModelsFixture, "ModelsPanel: Hide, Delete and Show only act on 
     CHECK_FALSE(showOnly->IsEnabled());
 
     click(2);
-    click(0, true);
     CHECK(hide->IsEnabled());
+    CHECK_FALSE(unite->IsEnabled()); // it takes two
+    click(0, true);
+    CHECK(unite->IsEnabled());
     CHECK(remove->IsEnabled());
     CHECK(showOnly->IsEnabled());
     press(hide);
     press(remove);
     press(showOnly);
     press(copy);
-    CHECK(calls == std::vector<std::string>{"hide 2 0", "delete 2 0", "show only 2 0", "duplicate 2 0"});
+    press(unite);
+    CHECK(calls == std::vector<std::string>{"hide 2 0", "delete 2 0", "show only 2 0", "duplicate 2 0", "unite 2 0"});
 
     selected.clear(); // cleared elsewhere
     panel->ShowSelection();
     CHECK_FALSE(hide->IsEnabled());
     CHECK_FALSE(copy->IsEnabled());
+    CHECK_FALSE(unite->IsEnabled());
 }
 
 TEST_CASE_METHOD(ModelsFixture, "ModelsPanel: hidden models can be clicked, but ranges skip them", "[integration][ui][models][selection]")

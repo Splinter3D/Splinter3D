@@ -2,33 +2,39 @@
 
 #include "app/app.hpp"
 #include "app/bootstrap/bootstrap.hpp"
-#include "core/utils/data_root.hpp"
 #include "core/utils/os_compatibility.hpp"
 #include "platform/benchmark/benchmark.hpp"
 #include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
+#include "ui/framework/wx/assets/assets.hpp"
+#include "ui/framework/wx/theme/palette.hpp"
 
 #include <chrono>
-#include <filesystem>
 #include <vector>
+#include <wx/dcmemory.h>
 #include <wx/image.h>
-#include <wx/stdpaths.h>
 
 namespace app
 {
     namespace
     {
-        // Wide strings so non-ASCII install paths survive on Windows.
-        std::filesystem::path findWordmark()
+        // The brand on the website's background, as the window that follows.
+        wxBitmap splashOf(const wxImage& wordmark)
         {
-            const std::filesystem::path executable(
-                wxStandardPaths::Get().GetExecutablePath().ToStdWstring());
-            return core::utils::findAssetFile(executable, "icons/logo_full_no_bg.png");
+            constexpr int kWidth  = 640;
+            constexpr int kHeight = 260;
+            constexpr int kInset  = 60;
+            const int     width   = kWidth - 2 * kInset;
+            wxBitmap      splash(kWidth, kHeight);
+            wxMemoryDC    dc(splash);
+            dc.SetBackground(wxBrush(ui::framework::wx::theme::paletteOf(ui::framework::wx::theme::Mode::Dark).window));
+            dc.Clear();
+            const wxBitmap shown(wordmark.Scale(width, width * wordmark.GetHeight() / wordmark.GetWidth(), wxIMAGE_QUALITY_HIGH));
+            dc.DrawBitmap(shown, kInset, (kHeight - shown.GetHeight()) / 2, true);
+            dc.SelectObject(wxNullBitmap);
+            return splash;
         }
-    } // namespace
 
-    namespace
-    {
         constexpr int kSignalPollMs = 100;
         constexpr int kFrameTickMs  = 16; // ~60 Hz
     } // namespace
@@ -48,25 +54,19 @@ namespace app
 
         wxInitAllImageHandlers();
 
-        const auto wordmarkPath = findWordmark();
-        if (!wordmarkPath.empty())
+        if (const wxImage wordmark = ui::framework::wx::assets::picture("icons/logo_full_no_bg.png"); wordmark.IsOk())
         {
-            wxImage wordmark(wxString(wordmarkPath.wstring()), wxBITMAP_TYPE_PNG);
-            if (wordmark.IsOk())
-            {
-                wordmark.Rescale(520, 150, wxIMAGE_QUALITY_HIGH);
-                splash_screen_ = new wxSplashScreen(
-                    wxBitmap(wordmark),
-                    wxSPLASH_CENTRE_ON_SCREEN | wxSPLASH_NO_TIMEOUT,
-                    0,
-                    nullptr,
-                    wxID_ANY,
-                    wxDefaultPosition,
-                    wxDefaultSize,
-                    wxSIMPLE_BORDER | wxSTAY_ON_TOP);
-                splash_screen_->Show();
-                wxYield();
-            }
+            splash_screen_ = new wxSplashScreen(
+                splashOf(wordmark),
+                wxSPLASH_CENTRE_ON_SCREEN | wxSPLASH_NO_TIMEOUT,
+                0,
+                nullptr,
+                wxID_ANY,
+                wxDefaultPosition,
+                wxDefaultSize,
+                wxBORDER_NONE | wxSTAY_ON_TOP);
+            splash_screen_->Show();
+            wxYield();
         }
 
         application_ = Bootstrap::build(this->argc, this->argv);

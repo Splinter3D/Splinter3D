@@ -2,6 +2,7 @@
 
 #include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
+#include "ui/framework/wx/theme/theme_manager.hpp"
 #include "ui/icons/Icons.hpp"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 #include <wx/wrapsizer.h>
+#include <wx/wupdlock.h>
 
 using ui::framework::wx::locale::tr;
 
@@ -16,7 +18,7 @@ namespace ui::panels
 {
     namespace
     {
-        constexpr int kWidth = 260;
+        constexpr int kWidth = 300;
     } // namespace
 
     ModelsPanel::ModelsPanel(wxWindow* parent, Actions actions)
@@ -25,14 +27,17 @@ namespace ui::panels
         SetMinSize(wxSize(kWidth, -1));
 
         auto* title = new wxStaticText(this, wxID_ANY, tr("models.title"));
-        title->SetFont(title->GetFont().Bold());
+        ui::framework::wx::theme::ThemeManager::setRole(title, ui::framework::wx::theme::Role::Heading);
 
         list_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                wxLC_REPORT | wxLC_NO_HEADER);
         list_->InsertColumn(0, tr("models.column"), wxLIST_FORMAT_LEFT, kWidth);
         list_->InsertColumn(1, "", wxLIST_FORMAT_CENTER, ui::icons::svgIconColWidth); // eye
         list_->InsertColumn(2, "", wxLIST_FORMAT_CENTER, ui::icons::svgIconColWidth); // trash
-        list_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) { ResizeColumns(); e.Skip(); });
+        list_->Bind(wxEVT_SIZE, [this](wxSizeEvent& event) {
+            CallAfter([this] { ResizeColumns(); }); // once it has its new size: else it keeps a scroll bar
+            event.Skip();
+        });
 
         list_->SetSmallImages(ui::icons::ListIcons());
 
@@ -51,12 +56,15 @@ namespace ui::panels
                     (actions_.*action)(selected);
             });
             buttons->Add(button, 0, wxRIGHT | wxBOTTOM, 4);
-            selection_buttons_.push_back(button);
+            return button;
         };
-        addButton("models.hide", "models.hide_tooltip", &Actions::hide);
-        addButton("models.delete", "models.delete_tooltip", &Actions::removeMany);
-        addButton("models.show_only", "models.show_only_tooltip", &Actions::showOnly);
-        addButton("models.duplicate", "models.duplicate_tooltip", &Actions::duplicate);
+        selection_buttons_ = {
+            addButton("models.hide", "models.hide_tooltip", &Actions::hide),
+            addButton("models.delete", "models.delete_tooltip", &Actions::removeMany),
+            addButton("models.show_only", "models.show_only_tooltip", &Actions::showOnly),
+            addButton("models.duplicate", "models.duplicate_tooltip", &Actions::duplicate),
+        };
+        unite_        = addButton("models.unite", "models.unite_tooltip", &Actions::unite);
         auto* showAll = new wxButton(this, wxID_ANY, tr("models.show_all"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
         showAll->SetToolTip(tr("models.show_all_tooltip"));
         showAll->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -178,6 +186,7 @@ namespace ui::panels
         const auto selected = actions_.selected();
         for (auto* button : selection_buttons_)
             button->Enable(!selected.empty());
+        unite_->Enable(selected.size() >= 2);
         for (int row = 0; row < list_->GetItemCount(); ++row)
         {
             const bool on = std::ranges::find(selected, row) != selected.end();
@@ -187,6 +196,7 @@ namespace ui::panels
 
     void ModelsPanel::RefreshModelRows()
     {
+        const wxWindowUpdateLocker locker(list_); // drawn once, not for each row
         list_->DeleteAllItems();
         const auto names      = actions_.names();
         const auto visibility = actions_.visibility();
@@ -206,7 +216,7 @@ namespace ui::panels
     void ModelsPanel::ResizeColumns()
     {
         const int total     = list_->GetClientSize().GetWidth();
-        const int nameWidth = std::max(100, total - 2 * ui::icons::svgIconColWidth - 4); // -4: safety margin
+        const int nameWidth = std::max(100, total - list_->GetColumnWidth(1) - list_->GetColumnWidth(2) - 4); // -4: safety margin
         list_->SetColumnWidth(0, nameWidth);
     }
 } // namespace ui::panels

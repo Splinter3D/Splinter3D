@@ -2,6 +2,7 @@
 
 #include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
+#include "ui/framework/wx/theme/theme_manager.hpp"
 #include "ui/widgets/key_bind_button/key_bind_button.hpp"
 
 #include <algorithm>
@@ -16,6 +17,8 @@
 #include <wx/stattext.h>
 
 using ui::framework::wx::locale::tr;
+using ui::framework::wx::theme::Role;
+using ui::framework::wx::theme::ThemeManager;
 
 namespace ui::panels
 {
@@ -99,7 +102,7 @@ namespace ui::panels
         // Every text wraps to the panel: one wider line would widen the whole
         // panel past the dock and push the controls on the right out of view.
         auto* title = new wxStaticText(this, wxID_ANY, tr("settings.title"));
-        title->SetFont(title->GetFont().Bold());
+        ThemeManager::setRole(title, Role::Heading);
         title->Wrap(FromDIP(kTextWidth));
         root->Add(title, 0, wxALL, kMargin);
 
@@ -126,6 +129,7 @@ namespace ui::panels
 
         SetSizer(root); // deletes the previous one
         FitInside();
+        ThemeManager::get().apply(this); // it is built again when settings are added
         markConflicts();
         Layout();
     }
@@ -250,7 +254,7 @@ namespace ui::panels
             if (text.empty())
                 return;
             auto* note = new wxStaticText(this, wxID_ANY, text);
-            note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+            ThemeManager::setRole(note, Role::Muted);
             note->Wrap(FromDIP(kTextWidth));
             sizer->Add(note, 0, wxTOP, 2);
         };
@@ -266,12 +270,15 @@ namespace ui::panels
         for (const auto& row : rows_)
             if (row.keys != nullptr && !row.keys->GetValue().empty())
                 ++uses[row.keys->GetValue()];
+        const auto& theme = framework::wx::theme::ThemeManager::get();
         for (const auto& row : rows_)
         {
             if (row.keys == nullptr)
                 continue;
             const bool conflict = !row.keys->GetValue().empty() && uses[row.keys->GetValue()] > 1;
-            row.keys->SetForegroundColour(conflict ? wxColour(200, 40, 40) : wxNullColour);
+            row.keys->SetForegroundColour(conflict ? theme.palette().error : wxNullColour);
+            if (!conflict)
+                theme.apply(row.keys);
             row.keys->SetToolTip(conflict ? tr("settings.keys.conflict") : wxString());
             row.keys->Refresh();
         }

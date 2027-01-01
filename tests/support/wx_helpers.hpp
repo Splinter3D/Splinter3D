@@ -3,7 +3,9 @@
 #include <chrono>
 #include <functional>
 #include <thread>
+#include <vector>
 #include <wx/app.h>
+#include <wx/evtloop.h>
 #include <wx/frame.h>
 #include <wx/utils.h>
 #include <wx/window.h>
@@ -18,6 +20,23 @@ namespace tests::support
     {
         wxTheApp->ProcessPendingEvents();
         wxYield();
+        wxTheApp->ProcessIdle();
+    }
+
+    /**
+     * @brief As pumpEvents(), but timers ring too: wxYield() leaves them
+     * waiting when no event loop runs.
+     *
+     * For a moment at most: a timer that rings again before what it does is
+     * done, as that of an animation may, would otherwise never let go.
+     */
+    inline void pumpTimers()
+    {
+        const auto                 deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+        wxGUIEventLoop             loop;
+        const wxEventLoopActivator active(&loop);
+        while (loop.Pending() && std::chrono::steady_clock::now() < deadline)
+            loop.Dispatch();
         wxTheApp->ProcessIdle();
     }
 
@@ -88,6 +107,30 @@ namespace tests::support
                 return match;
         }
         return nullptr;
+    }
+
+    /** @brief Every window under root, depth first: each before what it holds. */
+    inline std::vector<wxWindow*> descendants(const wxWindow* root)
+    {
+        std::vector<wxWindow*> found;
+        for (wxWindow* child : root->GetChildren())
+        {
+            found.push_back(child);
+            const auto under = descendants(child);
+            found.insert(found.end(), under.begin(), under.end());
+        }
+        return found;
+    }
+
+    /** @brief Those of a kind, in the same order. */
+    template <typename T>
+    std::vector<T*> findDescendants(const wxWindow* root)
+    {
+        std::vector<T*> found;
+        for (wxWindow* child : descendants(root))
+            if (auto* match = dynamic_cast<T*>(child))
+                found.push_back(match);
+        return found;
     }
 
     /**

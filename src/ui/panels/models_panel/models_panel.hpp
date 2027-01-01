@@ -23,7 +23,8 @@ namespace ui::panels
      * models are left out unless "Include hidden" is ticked, though a click
      * selects one); a click below the rows clears it. Below the list, Hide,
      * Delete, Show only and Duplicate act on the selected models (disabled
-     * while none is); Show all shows every model.
+     * while none is), and Unite makes one of them (from two on); Show all
+     * shows every model.
      *
      * Rows are read through the actions, again on each RefreshModelRows().
      */
@@ -44,6 +45,7 @@ namespace ui::panels
             std::function<void(std::vector<int>)>  removeMany; // these models
             std::function<void(std::vector<int>)>  showOnly;   // these models, hiding the others
             std::function<void(std::vector<int>)>  duplicate;  // these models
+            std::function<void(std::vector<int>)>  unite;      // these models, at least two
             std::function<void()>                  showAll;
         };
 
@@ -64,6 +66,7 @@ namespace ui::panels
         wxListCtrl* list_ = nullptr;
         // Act on the selection, enabled while there is one.
         std::vector<wxButton*> selection_buttons_;
+        wxButton*              unite_ = nullptr; // enabled from two models on
         Actions                actions_;
         int                    anchor_ = -1; // where a Shift-click range starts: the last row clicked
         // Keeps the "Include hidden" checkbox on kIncludeHiddenSetting.
