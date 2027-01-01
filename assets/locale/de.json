@@ -5,6 +5,7 @@
     "section": {
       "general": "Allgemein",
       "import": "Import",
+      "split": "Zerteilen",
       "viewer": "Ansicht",
       "keys": "Tastenk\u00fcrzel",
       "privacy": "Datenschutz"
@@ -34,8 +35,18 @@
       "compute_brep": "B-Reps beim Import berechnen",
       "compute_brep_note": "Konvertiert jedes importierte Modell im Hintergrund; bei gro\u00dfen Netzen langsam und speicherintensiv."
     },
+    "split": {
+      "gpu": "Grafikkarte zum Zerteilen gro\u00dfer Modelle verwenden",
+      "gpu_note": "Ohne Grafikkarte wird die integrierte Grafik verwendet, wenn sie schneller als der Prozessor ist. Die Teile sind in jedem Fall dieselben."
+    },
     "viewer": {
-      "smooth_shading": "Glatte Schattierung"
+      "smooth_shading": "Glatte Schattierung",
+      "workshop": "Modelle in einer Werkstatt zeigen",
+      "workshop_note": "Auf dem, was zu ihrer echten Gr\u00f6\u00dfe passt: Druckplatte, Schreibtisch, Sockel oder Boden.",
+      "animations": "Animationen",
+      "animations_note": "Zeigt beim Zerlegen eines Modells die Schnitte, sobald sie gemacht sind; danach gleiten die Teile auf ihre Druckplatten.",
+      "click_menu": "Men\u00fc beim Klick auf ein Modell",
+      "click_menu_note": "Ausblenden, andere wieder zeigen, verschieben, zerteilen ... Ohne das Men\u00fc w\u00e4hlt ein Klick nur aus."
     },
     "keys": {
       "new": "Neu",
@@ -44,6 +55,7 @@
       "undo": "R\u00fckg\u00e4ngig",
       "redo": "Wiederholen",
       "model_management": "Modellbereich",
+      "section_panel": "Zerteilen-Bereich",
       "tasks_panel": "Aufgabenbereich",
       "settings_panel": "Einstellungsbereich",
       "fullscreen": "Vollbild",
@@ -51,16 +63,25 @@
       "delete_model": "Modell l\u00f6schen",
       "hide_selection": "Ausgew\u00e4hlte Modelle ausblenden",
       "duplicate": "Ausgew\u00e4hlte Modelle duplizieren",
+      "unite": "Ausgew\u00e4hlte Modelle vereinigen",
       "select_all": "Alle Modelle ausw\u00e4hlen",
       "deselect": "Werkzeug schlie\u00dfen und Auswahl aufheben",
       "press": "Tasten dr\u00fccken\u2026",
       "none": "Keine",
       "reset_tooltip": "Zur\u00fcck zum Standardk\u00fcrzel",
-      "conflict": "Dieses K\u00fcrzel wird auch von einer anderen Aktion verwendet."
+      "conflict": "Dieses K\u00fcrzel wird auch von einer anderen Aktion verwendet.",
+      "print_panel": "Druckbereich",
+      "edit_panel": "Formen-Seite"
     },
     "telemetry": {
       "enabled": "Anonyme Leistungsdaten senden",
       "note": "Sendet, wie lange Vorg\u00e4nge dauern, und Ihre Hardware (Betriebssystem, CPU, RAM), um Splinter3D zu verbessern. Keine Dateinamen oder pers\u00f6nlichen Daten. Details: https://perf.splinter3d.com/privacy"
+    },
+    "appearance": {
+      "theme": "Design",
+      "dark": "Dunkel",
+      "light": "Hell",
+      "system": "Wie das System"
     }
   },
   "quit": "Beenden",
@@ -101,6 +122,10 @@
       "reload": "Jetzt neu laden",
       "later": "Sp\u00e4ter",
       "busy": "{count} Aufgabe(n) laufen noch oder warten: Die neue Sprache wird beim n\u00e4chsten Start wirksam."
+    },
+    "theme": {
+      "title": "Design",
+      "next_start": "Dieses Design wird beim n\u00e4chsten Start von Splinter3D verwendet."
     }
   },
   "toolbar": {
@@ -108,13 +133,55 @@
       "move": "Verschieben",
       "rotate": "Drehen",
       "all_models": "Alle Modelle",
-      "selected": "{count} ausgew\u00e4hlt"
+      "selected": "{count} ausgew\u00e4hlt",
+      "move_tooltip": "Ein Modell verschieben",
+      "rotate_tooltip": "Ein Modell drehen",
+      "scale": "Skalieren",
+      "scale_tooltip": "Einem Modell die gew\u00fcnschte Gr\u00f6\u00dfe geben",
+      "paint": "Malen",
+      "paint_tooltip": "Modelle einf\u00e4rben, um mehrfarbig zu drucken"
     },
     "history": {
       "undo": "R\u00fckg\u00e4ngig",
       "redo": "Wiederholen",
       "undo_tooltip": "Die letzte \u00c4nderung an den Modellen r\u00fcckg\u00e4ngig machen",
       "redo_tooltip": "Die zuletzt r\u00fcckg\u00e4ngig gemachte \u00c4nderung wiederholen"
+    },
+    "scene": {
+      "workshop": "Werkstatt",
+      "workshop_tooltip": "Die Modelle in einer Werkstatt zeigen, in ihrer echten Gr\u00f6\u00dfe"
+    },
+    "scale": {
+      "size_tooltip": "Die gew\u00fcnschte Gr\u00f6\u00dfe entlang dieser Achse",
+      "unit_tooltip": "Die Einheit der Gr\u00f6\u00dfen",
+      "percent_tooltip": "Die gew\u00fcnschte Gr\u00f6\u00dfe im Verh\u00e4ltnis zur urspr\u00fcnglichen",
+      "keep": "Proportionen beibehalten",
+      "keep_tooltip": "Eine Gr\u00f6\u00dfe zu \u00e4ndern \u00e4ndert die anderen ebenso"
+    },
+    "paint": {
+      "other": "Andere Farbe\u2026",
+      "other_tooltip": "Eine beliebige Farbe w\u00e4hlen",
+      "eraser": "Radierer",
+      "eraser_tooltip": "Die Farbe entfernen",
+      "brush": "Pinsel",
+      "face": "Bis zu den Kanten",
+      "model": "Ganzes Modell",
+      "reach_tooltip": "Was ein Klick einf\u00e4rbt",
+      "diameter": "Gr\u00f6\u00dfe",
+      "diameter_tooltip": "Wie breit der Pinsel ist",
+      "clear": "Alle Farbe entfernen",
+      "clear_tooltip": "Die Farbe von den ausgew\u00e4hlten Modellen entfernen, oder von allen"
+    },
+    "printer": {
+      "title": "Drucker",
+      "tooltip": "Der Drucker, f\u00fcr den alles gemacht wird: Zerteilen, 3MF-Dateien und Slicen",
+      "custom": "Eigene Gr\u00f6\u00dfe",
+      "size_tooltip": "Seine Gr\u00f6\u00dfe \u00e4ndern",
+      "volume": "Bauraum (mm)",
+      "round_bed": "Rundes Druckbett",
+      "round_bed_tooltip": "X ist sein Durchmesser",
+      "used": "F\u00fcr den {name} ({size}). Einen anderen Drucker w\u00e4hlst du oben im Fenster.",
+      "used_custom": "F\u00fcr einen Drucker mit {size}. Deinen w\u00e4hlst du oben im Fenster."
     }
   },
   "tasks": {
@@ -127,12 +194,34 @@
     "name": {
       "import": "{name} importieren",
       "export": "{name} exportieren",
+      "export_parts": "{count} Teil(e) exportieren",
+      "guide": "{name} schreiben",
       "move": "{name} verschieben",
       "remove": "{name} entfernen",
       "clear": "Szene leeren",
       "convert": "{name} konvertieren",
       "precision_double": "{name} in doppelte Genauigkeit konvertieren",
-      "precision_single": "{name} in einfache Genauigkeit konvertieren"
+      "precision_single": "{name} in einfache Genauigkeit konvertieren",
+      "section": "{name} zerteilen",
+      "cut": "{name} schneiden",
+      "union": "{count} Modelle vereinigen",
+      "strain": "Belastung von {name}",
+      "scale": "{name} skalieren",
+      "scale_many": "{count} Modelle skalieren",
+      "paint": "{name} bemalen",
+      "print": "{name} exportieren",
+      "slice": "{name} slicen",
+      "slice_many": "{count} Modelle",
+      "solid": "{name} hinzuf\u00fcgen",
+      "subtract": "Von {name} abziehen",
+      "intersect": "Schnittmenge von {name}",
+      "drill": "{name} bohren",
+      "ground": "{name} flach hinlegen",
+      "turn": "{name} drehen",
+      "fit": "{name} an {other} anlegen",
+      "hand_joint": "{name} und {other} verbinden",
+      "mirror": "{name} spiegeln",
+      "mirror_many": "{count} Modelle spiegeln"
     },
     "status": {
       "queued": "In Warteschlange",
@@ -147,7 +236,24 @@
       "model_not_converted": "Modell \u201e{name}\u201c konnte nicht konvertiert werden",
       "export_cancelled": "Export abgebrochen",
       "export_failed": "Export nach {path} nicht m\u00f6glich",
-      "unknown": "unbekannter Fehler"
+      "section_volume": "der Drucker ist zu klein, um dieses Modell daf\u00fcr zu zerteilen",
+      "section_parts": "es w\u00e4ren mehr als 500 Teile n\u00f6tig: Gr\u00f6\u00dfe des Modells und Drucker pr\u00fcfen",
+      "section_mesh": "nur ein Netz aus Dreiecken kann zerteilt werden",
+      "cut_misses": "die Ebene geht nicht durch dieses Modell",
+      "union_few": "zum Vereinigen braucht es mindestens zwei Modelle",
+      "union_open": "\u201e{name}\u201c hat L\u00f6cher in der Oberfl\u00e4che und kann nicht vereinigt werden",
+      "union_mesh": "nur Netze aus Dreiecken k\u00f6nnen vereinigt werden",
+      "unknown": "unbekannter Fehler",
+      "print_too_large": "{path} w\u00e4re gr\u00f6\u00dfer als 4 GB, mehr kann eine 3MF-Datei nicht sein",
+      "slice_layer": "Schichten d\u00fcrfen h\u00f6chstens 80 % des D\u00fcsendurchmessers hoch sein",
+      "slice_size": "ein Modell ist zu gro\u00df f\u00fcr den Drucker; die Seite zum Teilen kann es in Teile zerlegen",
+      "edit_open": "\u201e{name}\u201c hat L\u00f6cher in der Oberfl\u00e4che und kann nicht ge\u00e4ndert werden",
+      "edit_mesh": "nur Netze aus Dreiecken k\u00f6nnen ge\u00e4ndert werden",
+      "edit_nothing_left": "von \u201e{name}\u201c bliebe nichts \u00fcbrig",
+      "edit_nothing_common": "diese Modelle haben nichts gemeinsam",
+      "edit_apart": "die anderen ragen nicht in \u201e{name}\u201c hinein: es gibt nichts abzuziehen",
+      "edit_solid": "eine Form dieser Gr\u00f6\u00dfe gibt es nicht",
+      "edit_no_room": "f\u00fcr diese Verbindung ist dort kein Platz: beide Teile m\u00fcssen sich ber\u00fchren, mit genug Material darum. Weiter weg vom Rand oder kleiner versuchen"
     }
   },
   "models": {
@@ -157,14 +263,171 @@
     "delete": "L\u00f6schen",
     "show_only": "Nur diese zeigen",
     "duplicate": "Duplizieren",
+    "unite": "Vereinigen",
     "show_all": "Alle zeigen",
     "hide_tooltip": "Die ausgew\u00e4hlten Modelle ausblenden",
     "delete_tooltip": "Die ausgew\u00e4hlten Modelle l\u00f6schen",
     "show_only_tooltip": "Die ausgew\u00e4hlten Modelle zeigen und die anderen ausblenden",
     "duplicate_tooltip": "Die ausgew\u00e4hlten Modelle an Ort und Stelle kopieren",
+    "unite_tooltip": "Aus den ausgew\u00e4hlten Modellen eines machen",
     "show_all_tooltip": "Alle Modelle zeigen",
     "include_hidden": "Ausgeblendete einbeziehen",
-    "include_hidden_tooltip": "Umschalt-Klick-Bereiche und Alles ausw\u00e4hlen w\u00e4hlen auch ausgeblendete Modelle aus"
+    "include_hidden_tooltip": "Umschalt-Klick-Bereiche und Alles ausw\u00e4hlen w\u00e4hlen auch ausgeblendete Modelle aus",
+    "show": "Zeigen",
+    "focus": "Heranzoomen"
+  },
+  "section": {
+    "title": "Zum Drucken zerteilen",
+    "note": "Zerteilt die ausgew\u00e4hlten Modelle, oder alle sichtbaren, wenn keines ausgew\u00e4hlt ist.",
+    "joint": "Verbindungen",
+    "joint_type": {
+      "pegs": "Zapfen und L\u00f6cher",
+      "tenons": "L\u00e4ngliche Zapfen (stabil)",
+      "dovetails": "Schwalbenschw\u00e4nze (verriegelt)",
+      "dowels": "Lose D\u00fcbel",
+      "magnets": "Magnete (zu kaufen)",
+      "none": "Keine (flache Schnitte, zum Kleben)",
+      "auto": "Automatisch (die beste f\u00fcr jeden Schnitt)"
+    },
+    "clearance": "Spiel (mm)",
+    "clearance_tooltip": "Abstand um jede Verbindung: mehr, wenn die Teile nicht ineinanderpassen, weniger, wenn sie wackeln",
+    "orient": "Teile drehen, um St\u00fctzen zu sparen",
+    "assembled": "Teile zusammengesetzt lassen",
+    "assembled_tooltip": "Die Teile an ihrem Platz im Modell lassen, statt sie auf dem Druckbett auszulegen",
+    "split": "Zerteilen",
+    "split_tooltip": "Die Modelle in Teile schneiden, die in den Drucker passen",
+    "export_parts": "Teile exportieren\u2026",
+    "export_parts_tooltip": "Jedes Modell in einer eigenen STL-Datei speichern",
+    "choose_folder": "Ordner f\u00fcr die Teile",
+    "guide": "Bauanleitung\u2026",
+    "guide_tooltip": "Eine PDF-Datei speichern, die Schritt f\u00fcr Schritt zeigt, wie die Teile zusammengesetzt werden",
+    "guide_dialog": "Bauanleitung speichern",
+    "guide_file": "{name} - Bauanleitung.pdf",
+    "guide_filter": "PDF-Dateien (*.pdf)|*.pdf",
+    "part_name": "{name} Teil {number}",
+    "dowels_name": "{name} D\u00fcbel",
+    "running": "Wird zerteilt\u2026",
+    "failed": "Ein Modell wurde nicht zerteilt: siehe Aufgaben.",
+    "result": "{name}: {parts} Teile, {joints} Verbindungen, {plates} Druckplatte(n), etwa {support} cm\u00b3 St\u00fctzmaterial.",
+    "result_fits": "{name} passt schon in den Drucker: nichts wurde geschnitten.",
+    "result_cut": "{name}: in {parts} Teile geschnitten, von {joints} Verbindungen gehalten.",
+    "pieces": {
+      "dowels": "{count} D\u00fcbel, {size} mm, mit den Teilen gedruckt.",
+      "magnets": "{count} Magnete, {size} mm, zu kaufen."
+    },
+    "warning": {
+      "open_surface": "Die Oberfl\u00e4che des Modells hat L\u00f6cher: Teile im Slicer pr\u00fcfen.",
+      "no_joint": "Zu d\u00fcnn f\u00fcr Verbindungen, zu kleben: {parts}.",
+      "small_part": "Sehr kleine Teile: {parts}.",
+      "too_large": "Zu gro\u00df f\u00fcr den Drucker: {parts}.",
+      "weak_joint": "Verbindungen zu schwach f\u00fcr diese Kr\u00e4fte, zus\u00e4tzlich kleben: {parts}.",
+      "overloaded": "Diese Kr\u00e4fte sind mehr, als das Modell selbst in einem St\u00fcck sicher aush\u00e4lt.",
+      "loose_load": "Ein Teil des Modells h\u00e4ngt nicht mit dem zusammen, was es h\u00e4lt: Kr\u00e4fte dort wurden ausgelassen.",
+      "unsure_load": "Das Modell ist zu d\u00fcnn oder zu wenig gehalten, um das gut zu berechnen: Auf diese Zahlen ist kein Verlass."
+    },
+    "joint_types": "Verwendete Verbindungen: {types}.",
+    "joints_of_type": "{type}: {count}",
+    "result_safety": "Bei diesen Kr\u00e4ften h\u00e4lt die schw\u00e4chste Verbindung das {times}-Fache der Last.",
+    "result_safe": "Bei diesen Kr\u00e4ften h\u00e4lt jede Verbindung mehr als das {times}-Fache der Last.",
+    "loads": {
+      "title": "Kr\u00e4fte",
+      "note": "Optional. Was das Modell aushalten muss, hier eintragen: Die Verbindungen werden daf\u00fcr ausgelegt.",
+      "direction": "Richtung",
+      "directions": {
+        "down": "Nach unten",
+        "up": "Nach oben",
+        "into": "Dr\u00fccken",
+        "out_of": "Ziehen",
+        "left": "Nach links",
+        "right": "Nach rechts",
+        "front": "Nach vorn",
+        "back": "Nach hinten"
+      },
+      "newtons": "St\u00e4rke (N)",
+      "newtons_tooltip": "In Newton: 10 N ist das Gewicht von etwa 1 kg. \u00c4ndert die in der Liste gew\u00e4hlte Kraft, falls vorhanden",
+      "add_force": "Kr\u00e4fte setzen",
+      "add_force_tooltip": "Dann auf das Modell klicken, wo etwas dr\u00fcckt oder zieht",
+      "add_hold": "Haltepunkte setzen",
+      "add_hold_tooltip": "Dann auf das Modell klicken, wo es gehalten wird. Ohne Haltepunkt steht es auf seiner Unterseite",
+      "hold": "Haltepunkt",
+      "list_tooltip": "Zum Bearbeiten doppelklicken",
+      "moving": "Auf {name} dorthin klicken, wo es hin soll. Esc: nichts verschieben.",
+      "remove": "Entfernen",
+      "weight": "Eigengewicht mitrechnen",
+      "weight_tooltip": "Mit den W\u00e4nden und der F\u00fcllung der Seite Drucken",
+      "show_strain": "Belastung zeigen",
+      "show_strain_tooltip": "Das Modell danach einf\u00e4rben, wie stark die Kr\u00e4fte es beanspruchen",
+      "legend": "Blau: kaum belastet. Rot: am st\u00e4rksten belastet. Mit den W\u00e4nden und der F\u00fcllung der Seite Drucken.",
+      "strained": "{name}: Rot ist {percent} % dessen, was sicher ist.",
+      "too_strained": "{name}: Wo es rot ist, nicht sicher, im schlimmsten Fall {percent} % dessen, was sicher ist.",
+      "edit": {
+        "title": "Kraft bearbeiten",
+        "as_is": "Wie bisher",
+        "newtons_tooltip": "In Newton: 10 N ist das Gewicht von etwa 1 kg",
+        "move": "Verschieben\u2026",
+        "move_tooltip": "Dann auf das Modell klicken, wo sie hin soll",
+        "apply": "\u00dcbernehmen",
+        "cancel": "Abbrechen"
+      }
+    },
+    "cut": {
+      "title": "Von Hand schneiden",
+      "note": "Schneiden, wo Sie wollen, mit den Verbindungen oben. Die Teile bleiben, wo sie sind.",
+      "show": "Schnittebene zeigen",
+      "show_tooltip": "Dann ihren Pfeil in der Ansicht ziehen oder eingeben, wo sie liegt",
+      "across": "Quer zu",
+      "axes": {
+        "x": "X (links nach rechts)",
+        "y": "Y (vorne nach hinten)",
+        "z": "Z (unten nach oben)"
+      },
+      "position": "Position (mm)",
+      "tilt": "Neigung um {axis} (\u00b0)",
+      "cut": "Schneiden",
+      "cut_tooltip": "Die Modelle schneiden, durch die die Ebene geht",
+      "misses": "Die Ebene geht durch keines der Modelle."
+    },
+    "stage": {
+      "searching": "Suche nach Schnittstellen\u2026",
+      "cutting": "Schneiden: bisher {count}",
+      "joining": "Verbindungen werden erstellt\u2026",
+      "finishing": "Teile werden gedreht und angeordnet ({count} Verbindungen)\u2026"
+    },
+    "assemble": "Zusammenbau zeigen",
+    "assemble_tooltip": "Die Teile in der 3D-Ansicht Schritt f\u00fcr Schritt wieder zusammenfinden sehen",
+    "assemble_none": "Diese Teile passen nicht mehr zusammen: Sie wurden skaliert, oder es fehlen welche."
+  },
+  "union": {
+    "model_name": "{name} Vereinigung",
+    "running": "{count} Modelle werden vereinigt\u2026",
+    "result": "{name}: {count} Modelle sind jetzt eines.",
+    "result_apart": "{name}: {count} Modelle sind jetzt eines, aus {solids} St\u00fccken, die sich nicht ber\u00fchren.",
+    "failed": "Die Modelle wurden nicht vereinigt: siehe Aufgabenseite."
+  },
+  "guide": {
+    "title": "Bauanleitung",
+    "fact": {
+      "parts": "Teile: {count}",
+      "plates": "Druckplatten: {count}",
+      "steps": "Schritte: {count}"
+    },
+    "plates": "Druckplatten",
+    "plate": "Platte {number}",
+    "parts": "Teile",
+    "step": "Schritt {number}",
+    "dowel": "D\u00fcbel {size} mm",
+    "magnet": "Magnet {size} mm",
+    "printed": "gedruckt",
+    "to_buy": "zu kaufen",
+    "note": {
+      "push": "Zusammenstecken.",
+      "dovetails": "Ansetzen (1), dann bis zum Anschlag schieben (2).",
+      "dowels": "In jedes Loch einen D\u00fcbel stecken, dann zusammenstecken.",
+      "magnets": "In jedes Loch einen Magneten kleben. Vorher pr\u00fcfen, dass sie sich anziehen.",
+      "glue": "Keine Verbindung: die Fl\u00e4chen kleben.",
+      "glue_some": "Teile ohne Verbindung kleben.",
+      "some_dowels": "Wo beide Seiten ein Loch haben, einen D\u00fcbel einsetzen. Dann zusammenstecken."
+    }
   },
   "dialogs": {
     "info": "Info",
@@ -189,6 +452,12 @@
       "title_many": "Modelle duplizieren",
       "message": "Wie viele Kopien?",
       "prompt": "Kopien:"
+    },
+    "overwrite_parts": {
+      "title": "Dateien ersetzen",
+      "message": "{count} Datei(en) in diesem Ordner werden ersetzt. Fortfahren?",
+      "confirm": "Ersetzen",
+      "cancel": "Abbrechen"
     }
   },
   "viewer": {
@@ -199,7 +468,8 @@
       "title": "3D-Modell exportieren"
     },
     "filter": {
-      "stl": "STL-Dateien (*.stl)|*.stl|Alle Dateien (*.*)|*.*"
+      "stl": "STL-Dateien (*.stl)|*.stl|Alle Dateien (*.*)|*.*",
+      "export": "STL-Dateien (*.stl)|*.stl|3MF-Dateien, zum Drucken (*.3mf)|*.3mf|Alle Dateien (*.*)|*.*"
     },
     "error": {
       "create": "Neues Modell konnte nicht erstellt werden: {error}",
@@ -234,5 +504,188 @@
     "text_hint": "Hier eingeben",
     "toggle_button": "Umschalter",
     "example": "ExamplePanel - Registry-Pipeline OK"
+  },
+  "print": {
+    "plate_file": "{name} - Platte {number}",
+    "title": "Drucken",
+    "note": "Speichert die ausgew\u00e4hlten Modelle, oder alle sichtbaren, als 3MF-Dateien mit ihren Farben f\u00fcr deinen Slicer, oder slict sie hier: eine Datei f\u00fcr jede Platte.",
+    "slicer": {
+      "title": "Slicer",
+      "prusaslicer": "PrusaSlicer",
+      "bambustudio": "Bambu Studio, OrcaSlicer",
+      "any": "Anderer (nur Farben)",
+      "splinter3d": "Splinter3D (G-Code, druckfertig)"
+    },
+    "quality": {
+      "title": "Qualit\u00e4t",
+      "layer": "Schichth\u00f6he (mm)",
+      "walls": "W\u00e4nde",
+      "infill": "F\u00fcllung (%)",
+      "infill_tooltip": "Wie voll das Innere ist",
+      "pattern": "F\u00fcllmuster",
+      "pattern_tooltip": "Die Linien im Inneren. Dreiecke, Kubisch und Gyroid sind bei gleich viel Kunststoff rundum am steifsten",
+      "patterns": {
+        "line": "Linien",
+        "grid": "Gitter",
+        "triangles": "Dreiecke",
+        "cubic": "Kubisch",
+        "honeycomb": "Waben",
+        "gyroid": "Gyroid",
+        "concentric": "Konzentrisch"
+      },
+      "supports": "St\u00fctzen",
+      "supports_tooltip": "St\u00fctzt, was sonst in der Luft gedruckt w\u00fcrde",
+      "brim": "Rand",
+      "brim_tooltip": "Ein flacher Rand um jedes Modell, damit es besser auf der Platte haftet"
+    },
+    "machine": {
+      "title": "Drucker und Filament",
+      "set_up": "Auch einstellen",
+      "set_up_tooltip": "Ersetzt die Einstellungen des Slicers daf\u00fcr, samt dem Code, mit dem er Drucke startet",
+      "note": "Aus lassen, wenn der Slicer den Drucker schon kennt.",
+      "material": "Filament",
+      "nozzle": "D\u00fcse (mm)",
+      "temperature": "D\u00fcse (\u00b0C)",
+      "bed": "Platte (\u00b0C)"
+    },
+    "save": "3MF speichern\u2026",
+    "save_gcode": "Slicen und G-Code speichern\u2026",
+    "save_tooltip": "Eine Datei f\u00fcr jede Platte",
+    "preview": "Schichtvorschau",
+    "preview_tooltip": "Die Modelle slicen und Schicht f\u00fcr Schicht ansehen, was gedruckt w\u00fcrde, bevor es gespeichert wird",
+    "slicing": "Wird geslict\u2026",
+    "not_sliced": "Nicht geslict: {reason}.",
+    "obstacle": {
+      "resin": "Der {printer} druckt mit Harz: G-Code n\u00fctzt ihm nichts. Speichere stattdessen eine 3MF-Datei f\u00fcr seinen eigenen Slicer.",
+      "own_files": "Der {printer} erwartet Dateien aus seiner eigenen Software und nimmt diesen G-Code vielleicht nicht an. Speichere stattdessen eine 3MF-Datei f\u00fcr diese Software."
+    },
+    "saved": "{models} Modell(e) auf {plates} Platte(n) gespeichert:",
+    "sliced": "Etwa {hours} h {minutes} min, {grams} g Filament, h\u00f6chstens {layers} Schichten.",
+    "too_thin": "Achtung: {percent} % davon sind d\u00fcnner als eine Kunststofflinie und werden fehlen.",
+    "dialog": "Zum Drucken speichern",
+    "filter": "3MF-Dateien (*.3mf)|*.3mf",
+    "filter_gcode": "G-Code-Dateien (*.gcode)|*.gcode"
+  },
+  "assembly": {
+    "step": "Schritt {number} von {count}: {above} \u2192 {below}",
+    "done": "{name} ist wieder ganz",
+    "slide": "dann bis zum Anschlag schieben",
+    "glue": "mit Kleber",
+    "play": "Abspielen",
+    "pause": "Anhalten",
+    "previous": "Vorheriger Schritt",
+    "next": "N\u00e4chster Schritt",
+    "speed": "Geschwindigkeit",
+    "loop": "Wiederholen",
+    "close": "Schlie\u00dfen: Die Teile kehren an ihren Platz zur\u00fcck",
+    "timeline": "Zeitleiste des Zusammenbaus"
+  },
+  "layers": {
+    "at": "Schicht {number} von {count}, {height} mm hoch",
+    "plate": "Platte {number} von {count}",
+    "plate_tooltip": "Welche Platte gezeigt wird",
+    "all_models": "Alle Objekte",
+    "some_models": "{number} von {count} Objekten",
+    "models_tooltip": "Welche Objekte der Platte gezeigt werden. Gespeichert werden alle",
+    "slider": "Gezeigte Schicht",
+    "save": "G-Code speichern\u2026",
+    "save_tooltip": "Den ganzen Druck speichern: jede Platte mit allem, was darauf ist",
+    "close": "Schlie\u00dfen: zur\u00fcck zu den Modellen",
+    "kind": {
+      "brim": "Skirt und Rand",
+      "support": "St\u00fctzen",
+      "inner_wall": "Innere W\u00e4nde",
+      "outer_wall": "\u00c4u\u00dfere W\u00e4nde",
+      "bridge": "Br\u00fccken",
+      "solid": "Oben und unten",
+      "infill": "F\u00fcllung"
+    }
+  },
+  "edit": {
+    "title": "Formen und zusammensetzen",
+    "note": "Jede \u00c4nderung l\u00e4sst sich r\u00fcckg\u00e4ngig machen.",
+    "dowel_name": "{name} D\u00fcbel",
+    "failed": "Das ging nicht: {problem}.",
+    "working": "In Arbeit\u2026",
+    "fit": {
+      "title": "Teile zusammensetzen",
+      "note": "Legt eine Seite eines Teils flach an die eines anderen. Zwei H\u00e4lften eines Schnitts passen genau aufeinander.",
+      "tool": "Zwei Seiten zusammenlegen",
+      "first": "Auf eine Seite des Teils klicken, das bewegt werden soll.",
+      "second": "Jetzt auf die Seite des anderen Teils klicken, an die es geh\u00f6rt.",
+      "done": "Fertig. Beide sind ausgew\u00e4hlt, bereit f\u00fcr Verbindungen unten. Zum Weitermachen auf ein anderes Teil klicken.",
+      "turn": "Um 90\u00b0 drehen",
+      "turn_tooltip": "Dreht das zuletzt bewegte Teil an Ort und Stelle, an derselben Seite"
+    },
+    "joint": {
+      "title": "Verbindungen von Hand",
+      "note": "Jeder Klick macht eine Verbindung in beiden Teilen zugleich: sie passen immer zusammen.",
+      "select": "Zuerst die beiden Teile ausw\u00e4hlen, die verbunden werden sollen.",
+      "kind": "Art",
+      "kinds": {
+        "peg": "Runder Zapfen und Loch",
+        "square_peg": "Vierkantzapfen (dreht sich nicht)",
+        "dowel": "Loser D\u00fcbel",
+        "magnet": "Magnete"
+      },
+      "on": "Klicken auf",
+      "on_tooltip": "Das Teil, das den Zapfen bekommt. Das andere wird beim Setzen nicht gezeichnet, damit die Ber\u00fchrungsfl\u00e4che zu sehen ist.",
+      "size": "Breite (mm)",
+      "length": "L\u00e4nge (mm)",
+      "length_tooltip": "Wie tief es ins andere Teil geht; beim D\u00fcbel in jedes; beim Magneten seine Dicke",
+      "clearance": "Spiel (mm)",
+      "tool": "Verbindungen setzen",
+      "click": "Auf {name} klicken, wo die Verbindung hin soll.",
+      "done": "{count} Verbindung(en) in beiden Teilen. F\u00fcr eine weitere klicken."
+    },
+    "solids": {
+      "title": "Form hinzuf\u00fcgen",
+      "box": "Quader",
+      "cylinder": "Zylinder",
+      "cone": "Kegel",
+      "sphere": "Kugel",
+      "tube": "Rohr",
+      "along_x": "Entlang X (mm)",
+      "along_y": "Entlang Y (mm)",
+      "height": "H\u00f6he (mm)",
+      "diameter": "Durchmesser (mm)",
+      "top": "Oben (mm)",
+      "hole": "Loch (mm)",
+      "add": "Hinzuf\u00fcgen",
+      "add_tooltip": "F\u00fcgt sie neben den anderen Modellen hinzu"
+    },
+    "drill": {
+      "title": "Bohren und hinlegen",
+      "depth": "Tiefe (mm)",
+      "through": "Ganz hindurch",
+      "tool": "L\u00f6cher bohren",
+      "click": "Klicken, wo das Loch hin soll.",
+      "done": "Gebohrt. F\u00fcr ein weiteres Loch klicken."
+    },
+    "ground": {
+      "tool": "Auf eine Seite legen",
+      "click": "Auf die Seite klicken, die auf den Boden soll.",
+      "done": "Fertig. Zum Weitermachen auf eine andere Seite klicken."
+    },
+    "mirror": "Spiegeln {axis}",
+    "mirror_tooltip": "Macht aus den ausgew\u00e4hlten Modellen ihr Spiegelbild quer zu {axis}",
+    "combine": {
+      "title": "Abziehen und schneiden",
+      "select": "Zuerst mindestens zwei Modelle ausw\u00e4hlen.",
+      "change": "\u00c4ndern",
+      "keep": "Die anderen behalten",
+      "subtract": "Die anderen abziehen",
+      "subtract_tooltip": "Nimmt die anderen ausgew\u00e4hlten Modelle heraus",
+      "intersect": "Gemeinsames behalten",
+      "intersect_tooltip": "L\u00e4sst nur \u00fcbrig, was in allen ausgew\u00e4hlten Modellen liegt",
+      "done": "\u201e{name}\u201c wurde ge\u00e4ndert."
+    },
+    "measure": {
+      "title": "Messen",
+      "tool": "Zwischen zwei Punkten messen",
+      "first": "Auf einen Punkt klicken.",
+      "second": "Auf einen anderen Punkt klicken.",
+      "result": "{distance} mm\nX {x}   Y {y}   Z {z}\nZwischen den Seiten: {angle}\u00b0"
+    }
   }
 }
