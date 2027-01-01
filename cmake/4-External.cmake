@@ -14,9 +14,12 @@ find_package(nlohmann_json CONFIG REQUIRED)
 # HTTPS for telemetry (platform/networking): Schannel on Windows, OpenSSL elsewhere.
 find_package(CURL CONFIG REQUIRED)
 
+# Polygon operations for slicing (geometry/slicing), under the Boost licence.
+find_package(clipper2 CONFIG REQUIRED)
+
 set(GLFW_LINK_TARGET "")
 
-set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json CURL::libcurl)
+set(THIRD_PARTY_LIBS wx::core wx::base wx::gl ${OCCT_LIBRARIES} nlohmann_json::nlohmann_json CURL::libcurl Clipper2::Clipper2)
 
 if(WIN32)
     # Add Windows-specific libraries for nativefiledialog-extended
