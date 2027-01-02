@@ -499,6 +499,7 @@ TEST_CASE_METHOD(MainWindowFixture, "MainWindow: the split page replaces the sel
         REQUIRE(bar != nullptr);
         REQUIRE(play != nullptr);
         CHECK_FALSE(bar->IsShown());
+        platform::settings::SettingsRegistry::getInstance().set("viewer.animations", "1");
         wxCommandEvent event(wxEVT_BUTTON, play->GetId());
         event.SetEventObject(play);
         play->ProcessWindowEvent(event);
@@ -510,6 +511,26 @@ TEST_CASE_METHOD(MainWindowFixture, "MainWindow: the split page replaces the sel
         REQUIRE(viewer->Undo());
         CHECK_FALSE(bar->IsShown());
         CHECK_FALSE(play->IsEnabled());
+    }
+    SECTION("which are shown put together, until something changes")
+    {
+        wxToggleButton* whole = nullptr;
+        for (auto* const button : tests::support::findDescendants<wxToggleButton>(window.get()))
+            if (button->GetLabel() == "Assembled view")
+                whole = button;
+        REQUIRE(whole != nullptr);
+        REQUIRE(whole->IsEnabled());
+        whole->SetValue(true);
+        wxCommandEvent event(wxEVT_TOGGLEBUTTON, whole->GetId());
+        event.SetEventObject(whole);
+        event.SetInt(1);
+        whole->ProcessWindowEvent(event);
+        CHECK(viewer->IsAssembledShown());
+        CHECK(whole->GetValue());
+        REQUIRE(viewer->Undo());
+        CHECK_FALSE(viewer->IsAssembledShown());
+        CHECK_FALSE(whole->GetValue());
+        CHECK_FALSE(whole->IsEnabled());
     }
     SECTION("whose assembly guide goes with the scene")
     {

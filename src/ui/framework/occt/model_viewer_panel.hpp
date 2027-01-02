@@ -119,6 +119,7 @@ namespace ui::framework::occt
             std::vector<application::service::ModelId>             selected; // in the order picked
             std::optional<CameraState>                             camera;   // none before the viewport exists
             application::service::ModelLoads                       loads;
+            application::tasks::SplitHistory                       splits;
         };
 
         // Copies the open models (shapes are shared, not duplicated).
@@ -180,6 +181,17 @@ namespace ui::framework::occt
         // what was split is there with something to put together; parts that
         // were scaled since don't count.
         bool PlayAssembly(const application::tasks::SplitHistory& history);
+        // With few animations (see kAnimationsSetting), it waits for the user
+        // to go from one step to the next, and nothing moves in between.
+        // Shows split models put together, with nothing to play, until
+        // EndAssembly() or any edit. Parts can be clicked on there: forces and
+        // holds are put on them as they are seen. With ShowStrain(), each
+        // joint is drawn through them in the colour of its own strain. False
+        // as PlayAssembly() is.
+        bool               ShowAssembled(const application::tasks::SplitHistory& history);
+        [[nodiscard]] bool IsAssembledShown() const;
+        // Of how many models the joints are drawn now.
+        [[nodiscard]] std::size_t ShownJoints() const;
         // The one under way; null if none is.
         [[nodiscard]] const application::service::AssemblyShow* GetAssembly() const;
         void                                                    ChangeAssembly(const std::function<void(application::service::AssemblyShow&)>& change);
@@ -291,8 +303,10 @@ namespace ui::framework::occt
 
         // Draws models in the colours of how strained their loads make them
         // (see application::tasks::strainTask()), worked out in the
-        // background, again when something changes; parts of a split model as
-        // they are strained once assembled. Their own weight counts if asked.
+        // background, again when something changes. The parts of a split model
+        // bear their forces together, as they do once assembled, and so do its
+        // joints (see application::tasks::assemblyStrainTask()), unless one is
+        // gone or was scaled. Their own weight counts if asked.
         // Until HideStrain().
         void ShowStrain(bool weight, StrainCallback done = {});
         void HideStrain();
@@ -480,7 +494,17 @@ namespace ui::framework::occt
         // The scene as undo/redo keeps it, each model where it is headed (see latestTransform()).
         [[nodiscard]] application::commands::History::State captureState() const;
         void                                                endAssembly(bool glides);
-        void                                                tellLayersChanged();
+        void                                                onShowChanged();
+        // Split models going back together from where their parts are; nothing if none can.
+        [[nodiscard]] std::optional<application::service::AssemblyShow> showOf(const application::tasks::SplitHistory& history) const;
+        [[nodiscard]] std::vector<application::service::ModelId>        unscaledModels() const;
+        // The split models every part of which is there, as it was cut.
+        [[nodiscard]] std::vector<application::service::Assembly> wholeAssemblies() const;
+        // What a split told of the strain of its model need not be worked out again, for the same loads.
+        void rememberStrain(const application::tasks::SectionReport& report, bool weight, const geometry::section::Core& core);
+        void cancelStrainOf(application::service::ModelId id);
+        void updateStrainOf(const application::service::Assembly& whole);
+        void tellLayersChanged();
         // Records the scene before an edit (see History::record()).
         void recordEdit(std::string mergeKey = {});
         // Puts the scene in a state undo/redo handed back: removes the models
@@ -537,7 +561,7 @@ namespace ui::framework::occt
         // No longer shown as being split.
         void endSplitting(application::service::ModelId id, bool isDone);
 
-        // Whether the user wants animations (see kAnimationsSetting).
+        // Whether the user wants all animations, or few (see kAnimationsSetting).
         [[nodiscard]] static bool isAnimated();
         void                      startAnimating();
         void                      onIdle(wxIdleEvent& event);
@@ -646,6 +670,17 @@ namespace ui::framework::occt
             std::set<application::service::ModelId>                                   known;    // the models there were last time
             std::map<application::service::ModelId, application::tasks::TaskId>       running;
             std::map<application::service::ModelId, application::tasks::StrainShades> ofParts; // from splits, as assembled; kept for redo
+
+            // The last of each split model, and what it was for.
+            struct Whole
+            {
+                std::vector<application::service::ModelId> parts;
+                application::service::Loads                loads;
+                geometry::section::Core                    core;
+                application::tasks::StrainReport           report;
+            };
+
+            std::map<application::service::ModelId, Whole> wholes; // by their first part
         };
 
         struct Splitting
@@ -673,6 +708,7 @@ namespace ui::framework::occt
         std::function<application::service::PrintSettings()>          print_settings_;
         Painting                                                      painting_;
         StrainState                                                   strain_;
+        application::tasks::SplitHistory                              splits_; // those whose parts are there, or may be again
         wxTimer                                                       strain_timer_;
         std::function<void()>                                         on_loads_changed_;
         std::function<void(const application::service::Vec3&)>        on_cut_plane_dragged_;

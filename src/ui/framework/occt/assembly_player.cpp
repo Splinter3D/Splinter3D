@@ -93,6 +93,18 @@ namespace ui::framework::occt
         return places;
     }
 
+    std::optional<application::service::Transform> AssemblyPlayer::placeOf(ModelId model) const
+    {
+        for (std::size_t i = 0; i < show_.motions().size(); ++i)
+        {
+            const auto& motion = show_.motions()[i];
+            const auto& parts  = motion.assembly().parts;
+            if (const auto part = std::ranges::find(parts, model, &application::service::Assembly::Part::model); part != parts.end())
+                return toTransform(motion.partAt(static_cast<std::size_t>(std::distance(parts.begin(), part)), show_.timeOf(i)));
+        }
+        return std::nullopt;
+    }
+
     void AssemblyPlayer::placeLoose()
     {
         for (auto& piece : pieces_)

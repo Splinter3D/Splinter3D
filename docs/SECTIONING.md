@@ -179,6 +179,13 @@ Forces belong to their model: they move and turn with it. They are not undo step
 - The page tells how many times the load the weakest joint would hold, and names the parts to glue as well if it is less than three.
 - If *Show strain* is ticked, the parts keep the colours of the assembled model: it is where the plastic itself has the most to bear, and where more walls or infill help the most.
 
+**Once it is split, the parts bear their forces together**, and so do their joints:
+
+- Forces and holds go on with the parts they are on. Add, change or remove them, and the strain of all the parts follows, as if they were assembled, wherever their plates are. The page also tells which joint is the most strained, and how much of what is safe that is.
+- **Assembled view** shows the parts put together as the whole model, without playing anything. Click there to add forces and holds as on any model. With *Show strain*, each joint is drawn as a ball seen through the parts, in the colour of its own strain: from blue for none to red for all that is safe, or more. Click the button again to go back to the plates; changing the parts themselves does too.
+- Splitting one of the parts again keeps its forces, on the parts it gives. Its new joints are made without them, since what goes through a part depends on the others, but their strain is worked out: look at it.
+- If a part is removed or scaled, they no longer make the model: each is then taken on its own, standing on its base.
+
 How it is worked out, and how far to trust it, is under [Strain and the strength of joints](#strain-and-the-strength-of-joints).
 
 ## The assembly guide
@@ -204,6 +211,8 @@ It is drawn on the processor, without the 3D viewer, so batch mode can write it 
 - A **timeline** to drag back and forth, with a gap where each step is over. With the keyboard: the arrows for a second, Page Up and Page Down for a step, Home and End, and the space bar to play.
 - The step in words: which parts go on which, whether to slide them then, whether to glue them.
 
+With *Settings > Viewer > Animations* on *Low*, nothing moves: it opens paused on the first step, *next* and *previous* go straight from one to another, and *play* shows each in turn.
+
 The parts have the colours and the numbers of the PDF guide, and the steps are its own. The view can be turned and zoomed while it plays. Closing the bar, undoing, or changing anything in the scene puts the parts back where they were: nothing was ever moved for real.
 
 - At each step, parts that were not used yet leave where they lie and come over the others; dowels and magnets go in; the two sides close along the line they were cut apart on, then slide if their joints lock so. One movement starts before the last one ends, so it never stops on the way. In the end the model comes down in the middle of where its parts were.
@@ -224,7 +233,7 @@ Only places change while it plays, never meshes: each picture of the 28-million-
 
 ## Watching a split
 
-While a model is split, a sheet of light sweeps it, looking for where to cut; the outline of each cut is drawn as soon as it is made, seen through the model; then the joints show. Once it is done, the parts glide from where they were in the model to their plates. *Settings > Viewer > Animations* turns all of it off.
+While a model is split, a sheet of light sweeps it, looking for where to cut; the outline of each cut is drawn as soon as it is made, seen through the model; then the joints show. Once it is done, the parts glide from where they were in the model to their plates. Set *Settings > Viewer > Animations* to *Low* for none of it: for slower computers, or to save time.
 
 What is shown is what happens, not a film of the right length: the threads that split tell a `Watcher` (`watcher.hpp`) each cut and each joint, where it is in the model, and the view picks up what came since its last picture. The result is the same to the last byte with a watcher or without. All of it is in layers of their own over the model, which is not drawn again for it, so it takes next to nothing from the split, even on models of millions of triangles.
 
@@ -338,6 +347,12 @@ Then, for each contact (`strength.hpp`):
 - If two parts touch in several places, all of their joints are taken together. Where they only touch on a sliver with no room for a joint, and hardly press or pull on each other there, the joints around hold them: nothing is said about it.
 - As long as they hold less than three times the load, joints are designed again with 2, then 4 times the usual section (`JointSettings::reinforcement`).
 
+**Once split**, the same is worked out again whenever the forces change (`joint_strain.hpp`, `assemblyStrainTask()`): the model as it was before the cuts is simulated, each cube goes to the part that fills it the most, and what goes from part to part is shared by the joints each cut has. Cubes that no part fills, in the gap around a peg or the hole of a magnet, go to the part next to them: otherwise what goes through them would be lost. A joint at 100 % bears a third of what breaks it, as the plastic does. `section_joint_strain_test.cpp` checks that:
+
+- it gives what the split itself found, for each type of joint, to 1 %;
+- all of a force at the end of an arm goes through each of its cuts, to 1 %, and bends each joint as the formulas say, to 2 %: the closer to what holds the arm, the more;
+- three times the force is three times the strain, and parts pressed together hardly strain their joints.
+
 **How accurate it is**, against the formulas of mechanics books, at the usual 160,000 cubes. `section_stress_test.cpp` checks most of these:
 
 | | Off by |
@@ -365,7 +380,7 @@ In a sharp inner corner, there is no right value to compare with: in theory the 
 - Some models are too thin everywhere, or stand on too little, such as a flower on the tip of a petal. When no balance is found, or the model would move by more than a tenth of its size before it breaks, you are told not to rely on the numbers.
 - Walls thinner than about two cubes are not reliable. A cube is about a fiftieth of the size of a compact model.
 - It was compared with formulas, not with parts printed and broken.
-- The cuts are not in the simulation: parts are taken to hold together as the model did, which is what the joints are made for.
+- The cuts are not in the simulation: parts are taken to hold together as firmly as the model did, which is what the joints are made for. Real joints have some play and give a little, so a model held in several places may share its load otherwise between them.
 
 Never rely on it for anything that could hurt someone if it broke.
 
@@ -592,13 +607,14 @@ The other steps stay on the processor. Cutting and planning are mostly spent mov
 | `src/geometry/section/joint.hpp`, `joints/` | What a joint is; each type, the automatic choice, and what they share (`arrange.hpp`) |
 | `src/geometry/section/loads.hpp`, `strain.hpp`, `stress.hpp`, `cube_element.hpp`, `voxels.hpp`, `cube_grid.hpp`, `multigrid.hpp` | What the model bears and is made of; how strained that makes it; the simulation, one of its cubes, what the model fills of them, their numbers, and the coarser grids that solve it quickly |
 | `src/geometry/section/strength.hpp` | What joints hold, and tougher ones where they have to be |
+| `src/geometry/section/joint_strain.hpp` | How strained each joint is, once the parts are assembled |
 | `src/geometry/section/assembly.hpp` | In which order the parts go back together |
 | `src/geometry/section/orientation.hpp`, `layout.hpp` | Which way up, on which plate |
 | `src/geometry/section/direction_scan.hpp` | The quick estimate of every way up, and `Accelerator`, what may do it instead of the processor |
 | `src/geometry/section/build_volume.hpp` | What fits a printer |
 | `src/geometry/section/watcher.hpp` | Who is told of each cut and joint as it is made |
 | `src/geometry/section/mesh.hpp`, `polygon.hpp`, `math.hpp`, `placement.hpp`, `monitor.hpp`, `parallel.hpp`, `numbered.hpp`, `error.hpp` | The mesh it works on, triangulation, vectors, placements, progress and cancellation, loops, runs of numbers, failures |
-| `src/application/tasks/section_tasks.hpp`, `strain_tasks.hpp` | `sectionTask()` and `exportPartsTask()`; `strainTask()` |
+| `src/application/tasks/section_tasks.hpp`, `strain_tasks.hpp` | `sectionTask()` and `exportPartsTask()`; `strainTask()` and `assemblyStrainTask()` |
 | `src/application/tasks/union_tasks.hpp`, `split_history.hpp` | `unionTask()`; which splits the guide is about, whatever is undone or cut again |
 | `src/application/service/cut_placement.hpp` | Where the cutting plane is, as it is set on the page and drawn |
 | `src/application/service/model_loads.hpp` | The forces put on models, and their arrows |

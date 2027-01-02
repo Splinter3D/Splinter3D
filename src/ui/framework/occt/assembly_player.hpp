@@ -44,6 +44,8 @@ namespace ui::framework::occt
         [[nodiscard]] std::optional<application::service::Rgb> colourOf(ModelId model) const;
         /** @brief Every part, where it is now. */
         [[nodiscard]] std::vector<std::pair<ModelId, application::service::Transform>> places() const;
+        /** @brief Where one of them is now; nothing for what is no part. */
+        [[nodiscard]] std::optional<application::service::Transform> placeOf(ModelId model) const;
         /** @brief Draws the dowels and the magnets where they are now, with the next drawing. */
         void placeLoose();
 

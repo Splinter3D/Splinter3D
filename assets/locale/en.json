@@ -44,7 +44,9 @@
       "workshop": "Show models in a workshop",
       "workshop_note": "On what suits their real size: a print plate, a desk, a pedestal or the floor.",
       "animations": "Animations",
-      "animations_note": "While a model is split, show the cuts as they are made, then have the parts glide to their plates.",
+      "animations_note": "Full: cuts show while a model is split, parts glide to their plates, and the assembly plays. Low: none of that moves, and the assembly goes from step to step when you ask. For slower computers, or to save time.",
+      "animations_full": "Full",
+      "animations_low": "Low",
       "click_menu": "Menu when a model is clicked",
       "click_menu_note": "Hide it, show others again, move it, split it... Without it, a click only selects."
     },
@@ -360,6 +362,9 @@
       "legend": "Blue: hardly strained. Red: the most strained. With the walls and infill of the Print page.",
       "strained": "{name}: red is {percent} % of what is safe.",
       "too_strained": "{name}: not safe where it is red, {percent} % of what is at worst.",
+      "joint_strained": "Joints: the most strained, between {below} and {above}, bears {percent} % of what is safe.",
+      "joint_too_strained": "Joints: not safe between {below} and {above}, {percent} % of what is at worst.",
+      "bare_joint": "Some parts bear a load with no joint between them: glue them.",
       "edit": {
         "title": "Edit force",
         "as_is": "As it is now",
@@ -395,6 +400,8 @@
     },
     "assemble": "Show assembly",
     "assemble_tooltip": "Watch the parts go back together in the 3D view, step by step",
+    "view_assembled": "Assembled view",
+    "view_assembled_tooltip": "See the parts put together as the whole model, and put forces on it. With Show strain, each joint is drawn in the colour of its own strain",
     "assemble_none": "These parts no longer fit together: they were scaled, or some are gone."
   },
   "union": {

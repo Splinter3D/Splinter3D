@@ -149,7 +149,7 @@ namespace ui::framework::occt
             settings.add({kMeshPrecisionSetting, "settings.section.import", "settings.import.precision", "settings.import.precision_note", Kind::Choice, "single", {{"single", "settings.import.precision_single"}, {"double", "settings.import.precision_double"}}});
             settings.add({kComputeBRepSetting, "settings.section.import", "settings.import.compute_brep", "settings.import.compute_brep_note", Kind::Toggle, "0", {}});
             settings.add({kWorkshopSetting, "settings.section.viewer", "settings.viewer.workshop", "settings.viewer.workshop_note", Kind::Toggle, "1", {}});
-            settings.add({kAnimationsSetting, "settings.section.viewer", "settings.viewer.animations", "settings.viewer.animations_note", Kind::Toggle, "1", {}});
+            settings.add({kAnimationsSetting, "settings.section.viewer", "settings.viewer.animations", "settings.viewer.animations_note", Kind::Choice, "1", {{"1", "settings.viewer.animations_full"}, {"0", "settings.viewer.animations_low"}}});
             settings.add({kClickMenuSetting, "settings.section.viewer", "settings.viewer.click_menu", "settings.viewer.click_menu_note", Kind::Toggle, "1", {}});
             settings.add({kSmoothShadingSetting, "settings.section.viewer", "settings.viewer.smooth_shading", "", Kind::Toggle, "0", {}});
         }
@@ -467,6 +467,8 @@ namespace ui::framework::occt
         // (built at once for small models: one just changed can be again).
         [[nodiscard]] std::optional<Touch> touch(const wxPoint& point)
         {
+            if (player_)
+                return std::nullopt; // the brush is for models where they are
             const int picked = pick(point);
             if (picked < 0)
                 return std::nullopt;
@@ -529,21 +531,21 @@ namespace ui::framework::occt
         // is hit by its bounding box meanwhile.
         [[nodiscard]] int pick(const wxPoint& point) const
         {
-            if (player_ || layers_)
-                return -1; // nothing is where the scene has it
+            if (layers_ || (player_ && !isWhole_))
+                return -1; // nothing is where the scene has it, or it moves
             const gp_Lin ray   = rayAt(point);
             int          found = -1;
             double       best  = std::numeric_limits<double>::infinity();
             for (std::size_t i = 0; i < presentations_.size(); ++i)
             {
-                if (!presentations_[i].isShown())
+                if (!presentations_[i].isShown() || (player_ && player_->replaces(scene_->models()[i].id)))
                     continue;
                 const auto&           model = scene_->models()[i];
                 std::optional<double> hit;
                 if (const auto index = pickIndices_.find(model.id); index != pickIndices_.end() && index->second)
                 {
                     // Into the model's own coordinates (a rigid move keeps distances).
-                    hit = index->second->intersect(ray.Transformed(application::service::toTrsf(model.transform).Inverted()));
+                    hit = index->second->intersect(ray.Transformed(application::service::toTrsf(shownAt(model.id).value_or(model.transform)).Inverted()));
                 }
                 else
                 {
@@ -576,7 +578,7 @@ namespace ui::framework::occt
             if (index == pickIndices_.end() || !index->second)
                 return std::nullopt;
             const gp_Lin  ray   = rayAt(point);
-            const gp_Trsf place = application::service::toTrsf(model.transform);
+            const gp_Trsf place = application::service::toTrsf(shownAt(model.id).value_or(model.transform));
             const auto    hit   = index->second->findHit(ray.Transformed(place.Inverted()));
             if (!hit)
                 return std::nullopt;
@@ -1295,12 +1297,14 @@ namespace ui::framework::occt
         }
 
         // Has split models go back together over where their parts lie (see AssemblyPlayer), until endShow().
-        void beginShow(application::service::AssemblyShow show)
+        // isWhole: only to see them put together, which is then all there is of it.
+        void beginShow(application::service::AssemblyShow show, bool isWhole)
         {
             finishGlide();
             endLayers();
             dropShow();
             player_.emplace(context_, std::move(show));
+            isWhole_ = isWhole;
             std::vector<AssemblyPlayer::Model> others;
             for (std::size_t i = 0; i < presentations_.size(); ++i)
             {
@@ -1334,10 +1338,57 @@ namespace ui::framework::occt
             redraw();
         }
 
-        // Null unless one is on.
+        // Null unless one is on, to be played.
         [[nodiscard]] const application::service::AssemblyShow* assemblyShow() const
         {
-            return player_ ? &player_->show() : nullptr;
+            return player_ && !isWhole_ ? &player_->show() : nullptr;
+        }
+
+        [[nodiscard]] bool isOnShow() const
+        {
+            return player_.has_value();
+        }
+
+        // Whether split models are shown put together, without a show.
+        [[nodiscard]] bool isWholeShown() const
+        {
+            return player_ && isWhole_;
+        }
+
+        // Where a part is drawn while its model is shown put together; nothing for what is where the scene has it.
+        [[nodiscard]] std::optional<application::service::Transform> shownAt(application::service::ModelId id) const
+        {
+            return player_ && isWhole_ ? player_->placeOf(id) : std::nullopt;
+        }
+
+        // What to draw over a split model for each of its joints, once it is put together; null for nothing any more.
+        void setJoints(const application::service::Assembly& assembly, const application::tasks::StrainShades& balls)
+        {
+            if (assembly.parts.empty())
+                return;
+            const auto& part = assembly.parts.front();
+            if (const auto known = joints_.find(part.model); known != joints_.end())
+            {
+                context_->Remove(known->second.drawn, false);
+                joints_.erase(known);
+            }
+            if (balls)
+            {
+                const occ::handle<MeshPresentation> drawn = new MeshPresentation(balls->shape.value());
+                drawn->setPending(1);
+                drawn->setPrepared(1, prepareMesh(balls->shape, &balls->shades));
+                drawn->SetZLayer(Graphic3d_ZLayerId_Topmost); // seen through the parts
+                paintPlastic(*drawn, Quantity_Color(1.0, 1.0, 1.0, Quantity_TOC_RGB));
+                joints_[part.model] = {part, drawn};
+            }
+            placeJoints();
+            redraw();
+        }
+
+        // How many models have their joints drawn.
+        [[nodiscard]] std::size_t jointsShown() const
+        {
+            return static_cast<std::size_t>(std::ranges::count_if(joints_, [&](const auto& one) { return context_->IsDisplayed(one.second.drawn); }));
         }
 
         // Goes somewhere else in it, or plays it otherwise.
@@ -1430,9 +1481,14 @@ namespace ui::framework::occt
             bool       isShown  = split_->advance(seconds);
             if (player_ && player_->show().isPlaying())
             {
-                isShown = player_->show().advance(seconds) || isShown;
-                placeShow();
-                draw();
+                auto&        show   = player_->show();
+                const double before = show.shown();
+                isShown             = show.advance(seconds) || isShown;
+                if (show.shown() != before) // step by step, there is mostly nothing new to draw
+                {
+                    placeShow();
+                    draw();
+                }
                 return isShown;
             }
             if (!gliders_.empty())
@@ -1882,6 +1938,18 @@ namespace ui::framework::occt
                     all.Update(box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z);
                 return all;
             }
+            if (player_ && isWhole_)
+            {
+                // Around the models as they are, not all the way the parts came.
+                for (std::size_t i = 0; i < presentations_.size(); ++i)
+                    if (presentations_[i].visible && !player_->replaces(scene_->models()[i].id))
+                    {
+                        Bnd_Box box;
+                        presentations_[i].shape->BoundingBox(box);
+                        all.Add(box);
+                    }
+                return all;
+            }
             if (player_)
                 if (const auto box = player_->bounds(); !box.empty())
                     all.Update(box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z);
@@ -1992,6 +2060,24 @@ namespace ui::framework::occt
                 if (const auto index = scene_->indexOf(id))
                     locate(presentations_[*index], TopLoc_Location(application::service::toTrsf(at)));
             player_->placeLoose();
+            placeJoints();
+        }
+
+        // Shows the joints of the models that are shown put together, where they are, and no others.
+        void placeJoints()
+        {
+            for (const auto& [id, joints] : joints_)
+            {
+                const auto at = shownAt(id);
+                if (!at)
+                {
+                    context_->Erase(joints.drawn, false);
+                    continue;
+                }
+                const auto model = modelPlacement(joints.part, application::service::placementOf(*at));
+                context_->SetLocation(joints.drawn, TopLoc_Location(application::service::toTrsf(toTransform(model))));
+                context_->Display(joints.drawn, AIS_Shaded, kNoSelection, false);
+            }
         }
 
         // Draws the models as the scene has them again.
@@ -2005,6 +2091,7 @@ namespace ui::framework::occt
                 if (player_->replaces(scene_->models()[i].id))
                     hidden.push_back(i);
             player_.reset();
+            placeJoints();
             for (const auto i : hidden)
                 setShown(presentations_[i], presentations_[i].isShown());
             for (const auto& [id, at] : parts)
@@ -2219,10 +2306,20 @@ namespace ui::framework::occt
         mutable std::map<application::service::ModelId, Measured> measured_;
         std::vector<Glider>                                       gliders_; // in the order they leave
         double                                                    glideAge_ = 0.0;
-        std::optional<AssemblyPlayer>                             player_; // while split models go back together
-        std::optional<LayerView>                                  layers_; // while what would be printed is shown
-        std::function<void()>                                     onLayersEnded_;
-        std::unique_ptr<WorkshopScene>                            workshop_; // once view_ is there
+        std::optional<AssemblyPlayer>                             player_;          // while split models go back together
+        bool                                                      isWhole_ = false; // they only are together: nothing is played
+
+        // A split model's joints, each in the colour of its strain.
+        struct Joints
+        {
+            application::service::Assembly::Part part; // one of its own, to know where the model is
+            occ::handle<MeshPresentation>        drawn;
+        };
+
+        std::map<application::service::ModelId, Joints> joints_; // by that part
+        std::optional<LayerView>                        layers_; // while what would be printed is shown
+        std::function<void()>                           onLayersEnded_;
+        std::unique_ptr<WorkshopScene>                  workshop_; // once view_ is there
         // Built in the background (see buildPickIndex()); null when the
         // model has no triangles; absent while building.
         std::map<application::service::ModelId, std::shared_ptr<const application::service::MeshPickIndex>> pickIndices_;
@@ -2484,6 +2581,7 @@ namespace ui::framework::occt
             if (mailbox->panel != nullptr)
                 mailbox->panel->CallAfter(callback);
         });
+        loads_.setShownAt([this](application::service::ModelId id) { return viewer_ != nullptr ? viewer_->shownAt(id) : std::nullopt; });
         viewer_->setOnTurned([this](application::service::ModelId id) { outdateStrain(id); });
         viewer_->setIsInteracting([this] { return rotating_ || panning_ || gizmo_dragging_ || cut_dragging_; });
         viewer_->setSurroundings(printer_, wx::theme::ThemeManager::get().isDark());
@@ -2496,7 +2594,7 @@ namespace ui::framework::occt
         if (adopted_) // not shown yet: still what was adopted
             return *adopted_;
         return {scene_.models(), GetModelVisibility(), selection_.ids(),
-                initialized_ ? std::optional(viewer_->cameraState()) : std::nullopt, loads_};
+                initialized_ ? std::optional(viewer_->cameraState()) : std::nullopt, loads_, splits_};
     }
 
     void ModelViewerPanel::AdoptModels(ModelsSnapshot snapshot)
@@ -2512,6 +2610,7 @@ namespace ui::framework::occt
             adopted.visibility.insert(adopted.visibility.end(), snapshot.visibility.begin(), snapshot.visibility.end());
             adopted.selected.insert(adopted.selected.end(), snapshot.selected.begin(), snapshot.selected.end());
             adopted.loads.adopt(snapshot.loads);
+            adopted.splits.adopt(snapshot.splits);
             if (snapshot.camera)
                 adopted.camera = snapshot.camera;
         }
@@ -2541,6 +2640,7 @@ namespace ui::framework::occt
         ModelsSnapshot adopted = std::move(*adopted_);
         adopted_.reset();
         loads_.adopt(adopted.loads);
+        splits_.adopt(adopted.splits);
         for (std::size_t i = 0; i < adopted.models.size(); ++i)
         {
             auto& model = adopted.models[i];
@@ -2801,11 +2901,14 @@ namespace ui::framework::occt
 
     void ModelViewerPanel::splitModel(application::service::ModelId id, const application::tasks::SectionOptions& options, const SplitCallback& done)
     {
-        auto own            = options;
-        own.loads           = loads_.of(id);
-        own.loads.weight    = options.loads.weight;
-        own.core            = coreOf();
+        auto own         = options;
+        own.loads        = loads_.of(id);
+        own.loads.weight = options.loads.weight;
+        own.core         = coreOf();
+        // What a part of a split model bears depends on the others: on its own, its forces would say nothing of it.
+        own.countsLoads     = std::ranges::none_of(wholeAssemblies(), [id](const auto& whole) { return std::ranges::contains(whole.parts, id, &application::service::Assembly::Part::model); });
         const auto report   = std::make_shared<std::optional<application::tasks::SectionReport>>();
+        const auto bears    = std::pair(own.loads.weight, own.core);
         const auto progress = std::make_shared<application::service::SplitProgress>();
         auto       task     = application::tasks::sectionTask(
             scene_, *viewer_, id, own, [report](const application::tasks::SectionReport& result) { *report = result; }, progress);
@@ -2821,7 +2924,7 @@ namespace ui::framework::occt
         // The step is the parts coming in, when they do. Assembled, they
         // are where the model was: the camera already sees them.
         const auto camera = options.layout == application::tasks::SectionLayout::Plates ? Viewer::Camera::Frame : Viewer::Camera::Keep;
-        task.apply        = [this, id, done, report, camera, apply = std::move(task.apply)] {
+        task.apply        = [this, id, done, report, camera, bears, apply = std::move(task.apply)] {
             recordEdit();
             endSplitting(id, true);
             viewer_->changeTogether(camera, [&] {
@@ -2829,7 +2932,10 @@ namespace ui::framework::occt
                 const auto  before = application::service::placementOf(model != nullptr ? model->transform : application::service::Transform{});
                 apply();
                 if (*report)
+                {
                     onParts(**report, before, camera == Viewer::Camera::Frame);
+                    rememberStrain(**report, bears.first, bears.second);
+                }
             });
             if (done)
                 done(*report); // once the lists know the parts
@@ -2860,6 +2966,45 @@ namespace ui::framework::occt
         }
         for (std::size_t i = 0; i < std::min(report.shades.size(), report.models.size()); ++i)
             strain_.ofParts[report.models[i]] = report.shades[i];
+        if (!report.assembly)
+            return;
+        splits_.add(report);
+        splits_.prune(GetKnownModelIds());
+
+        // The forces go on with the parts: what was asked of the model is asked of them, once assembled.
+        application::service::ModelLoads::Parts parts{.models = report.models, .places = {}, .forces = report.forcesOn, .holds = report.holdsOn};
+        for (const auto& part : report.assembly->parts)
+            parts.places.push_back(inverse(before).after(part.assembled));
+        loads_.share(report.source, parts);
+        for (const auto id : report.models)
+        {
+            viewer_->drawLoads(id);
+            outdateStrain(id);
+        }
+    }
+
+    void ModelViewerPanel::rememberStrain(const application::tasks::SectionReport& report, bool weight, const geometry::section::Core& core)
+    {
+        for (const auto& whole : wholeAssemblies())
+            if (std::ranges::equal(whole.parts, report.models, {}, &application::service::Assembly::Part::model))
+                if (auto strain = application::tasks::strainOfSplit(report, whole, core))
+                    strain_.wholes[whole.parts.front().model] = {report.models, application::tasks::loadsOn(whole, loads_, weight), core, std::move(*strain)};
+    }
+
+    std::vector<application::service::Assembly> ModelViewerPanel::wholeAssemblies() const
+    {
+        auto all = splits_.assemblies(unscaledModels());
+        std::erase_if(all, [](const auto& assembly) { return !assembly.isWhole || assembly.parts.size() < 2 || assembly.whole.isNull(); });
+        return all;
+    }
+
+    std::vector<application::service::ModelId> ModelViewerPanel::unscaledModels() const
+    {
+        std::vector<application::service::ModelId> models;
+        for (const auto& model : scene_.models())
+            if (model.stretch == application::service::Linear{})
+                models.push_back(model.id);
+        return models;
     }
 
     std::vector<ModelViewerPanel::Glider> ModelViewerPanel::glidersOf(const application::tasks::SectionReport& report, const application::service::Placement& before, bool isLaidOut) const
@@ -2944,7 +3089,7 @@ namespace ui::framework::occt
     void ModelViewerPanel::onIdle(wxIdleEvent& event)
     {
         event.Skip();
-        if (!animation_timer_.IsRunning())
+        if (!animation_timer_.IsRunning() || !isAnimated()) // with few animations, the timer is often enough
             return;
         // Drawing waits for the screen: one picture after the other, as soon as there is nothing else to do, is as many as it can show.
         animate();
@@ -2981,17 +3126,10 @@ namespace ui::framework::occt
         return moves;
     }
 
-    bool ModelViewerPanel::PlayAssembly(const application::tasks::SplitHistory& history)
+    std::optional<application::service::AssemblyShow> ModelViewerPanel::showOf(const application::tasks::SplitHistory& history) const
     {
-        if (!initialized_ || viewer_ == nullptr)
-            return false;
-        // A part that was scaled no longer fits the others.
-        std::vector<application::service::ModelId> models;
-        for (const auto& model : scene_.models())
-            if (model.stretch == application::service::Linear{})
-                models.push_back(model.id);
         std::vector<application::service::AssemblyMotion> motions;
-        for (auto& assembly : history.assemblies(models))
+        for (auto& assembly : history.assemblies(unscaledModels())) // a part that was scaled no longer fits the others
         {
             if (assembly.steps.empty())
                 continue;
@@ -3002,15 +3140,51 @@ namespace ui::framework::occt
             std::ranges::transform(assembly.loose, looseFrom.begin(), [&](const auto& loose) { return loose.isMagnet ? application::service::Placement{} : placeOf(loose.model).after(loose.inModel); });
             motions.emplace_back(std::move(assembly), std::move(from), std::move(looseFrom));
         }
-        if (motions.empty())
+        return motions.empty() ? std::nullopt : std::optional<application::service::AssemblyShow>(std::in_place, std::move(motions));
+    }
+
+    bool ModelViewerPanel::PlayAssembly(const application::tasks::SplitHistory& history)
+    {
+        auto show = initialized_ && viewer_ != nullptr ? showOf(history) : std::nullopt;
+        if (!show)
             return false;
-        application::service::AssemblyShow show(std::move(motions));
-        show.play();
-        viewer_->beginShow(std::move(show));
+        if (isAnimated())
+            show->play();
+        else
+            show->setStepped(true); // it waits for the user to go from step to step
+        viewer_->beginShow(std::move(*show), false);
         startAnimating();
+        onShowChanged();
+        return true;
+    }
+
+    bool ModelViewerPanel::ShowAssembled(const application::tasks::SplitHistory& history)
+    {
+        auto show = initialized_ && viewer_ != nullptr ? showOf(history) : std::nullopt;
+        if (!show)
+            return false;
+        show->seek(show->duration());
+        viewer_->beginShow(std::move(*show), true);
+        onShowChanged();
+        return true;
+    }
+
+    bool ModelViewerPanel::IsAssembledShown() const
+    {
+        return viewer_ != nullptr && viewer_->isWholeShown();
+    }
+
+    std::size_t ModelViewerPanel::ShownJoints() const
+    {
+        return viewer_ != nullptr ? viewer_->jointsShown() : 0;
+    }
+
+    void ModelViewerPanel::onShowChanged()
+    {
         if (on_assembly_changed_)
             on_assembly_changed_();
-        return true;
+        if (on_loads_changed_) // which way they go is told as they are drawn
+            on_loads_changed_();
     }
 
     const application::service::AssemblyShow* ModelViewerPanel::GetAssembly() const
@@ -3037,11 +3211,10 @@ namespace ui::framework::occt
 
     void ModelViewerPanel::endAssembly(bool glides)
     {
-        if (GetAssembly() == nullptr)
+        if (viewer_ == nullptr || !viewer_->isOnShow())
             return;
         viewer_->endShow(glides);
-        if (on_assembly_changed_)
-            on_assembly_changed_();
+        onShowChanged();
     }
 
     void ModelViewerPanel::SetOnAssemblyChanged(std::function<void()> callback)
@@ -3066,6 +3239,7 @@ namespace ui::framework::occt
             slicing_.reset();
             if (print)
             {
+                endAssembly(false);
                 viewer_->beginLayers(print);
                 tellLayersChanged();
             }
@@ -3527,19 +3701,68 @@ namespace ui::framework::occt
     void ModelViewerPanel::updateStrain()
     {
         strain_timer_.Stop();
-        for (const auto id : std::exchange(strain_.outdated, {}))
+        auto outdated = std::exchange(strain_.outdated, {});
+        if (viewer_ != nullptr && !outdated.empty())
+            for (const auto& whole : wholeAssemblies()) // its parts bear together what each of them does
+            {
+                const bool isOutdated = std::ranges::any_of(whole.parts, [&](const auto& part) { return outdated.contains(part.model); });
+                for (const auto& part : whole.parts)
+                    outdated.erase(part.model);
+                if (isOutdated)
+                    updateStrainOf(whole);
+            }
+        for (const auto id : outdated)
             updateStrainOf(id);
         if (viewer_ != nullptr)
             viewer_->paint();
     }
 
-    void ModelViewerPanel::updateStrainOf(application::service::ModelId id)
+    void ModelViewerPanel::cancelStrainOf(application::service::ModelId id)
     {
         if (const auto running = strain_.running.find(id); running != strain_.running.end())
         {
             tasks_.cancel(running->second);
             strain_.running.erase(running);
         }
+    }
+
+    void ModelViewerPanel::updateStrainOf(const application::service::Assembly& whole)
+    {
+        std::vector<application::service::ModelId> parts(whole.parts.size());
+        std::ranges::transform(whole.parts, parts.begin(), &application::service::Assembly::Part::model);
+        std::ranges::for_each(parts, [this](application::service::ModelId id) { cancelStrainOf(id); });
+        const auto loads = application::tasks::loadsOn(whole, loads_, strain_.weight);
+        if (!strain_.isShown || loads.empty())
+        {
+            for (const auto id : parts)
+                viewer_->setShades(id, nullptr);
+            viewer_->setJoints(whole, nullptr);
+            return;
+        }
+        const auto show = [this, whole = whole, parts = parts](const application::tasks::StrainReport& report) {
+            for (std::size_t i = 0; i < parts.size(); ++i)
+                viewer_->setShades(parts[i], report.parts.at(i));
+            viewer_->setJoints(whole, report.balls);
+            viewer_->paint();
+            if (strain_.done)
+                strain_.done(report);
+        };
+        const auto core = coreOf();
+        if (const auto known = strain_.wholes.find(parts.front()); known != strain_.wholes.end() && known->second.parts == parts && known->second.loads == loads && known->second.core == core)
+        {
+            show(known->second.report);
+            return;
+        }
+        strain_.running[parts.front()] = tasks_.submit(application::tasks::assemblyStrainTask(scene_, whole, loads, core, [this, parts = parts, loads = loads, core = core, show = show](const application::tasks::StrainReport& report) {
+            strain_.running.erase(parts.front());
+            strain_.wholes[parts.front()] = {parts, loads, core, report};
+            show(report);
+        }));
+    }
+
+    void ModelViewerPanel::updateStrainOf(application::service::ModelId id)
+    {
+        cancelStrainOf(id);
         if (viewer_ == nullptr || scene_.find(id) == nullptr)
             return;
         auto loads   = loads_.of(id);

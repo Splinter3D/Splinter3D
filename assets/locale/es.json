@@ -44,7 +44,9 @@
       "workshop": "Mostrar los modelos en un taller",
       "workshop_note": "Sobre lo que conviene a su tama\u00f1o real: una placa de impresi\u00f3n, un escritorio, un pedestal o el suelo.",
       "animations": "Animaciones",
-      "animations_note": "Mientras se divide un modelo, muestra los cortes a medida que se hacen; despu\u00e9s las piezas se deslizan a sus placas.",
+      "animations_note": "Completas: los cortes se ven mientras se divide un modelo, las piezas se deslizan a sus placas y el montaje se reproduce. Pocas: nada de eso se mueve, y el montaje pasa de un paso a otro cuando lo pides. Para ordenadores m\u00e1s lentos, o para ahorrar tiempo.",
+      "animations_full": "Completas",
+      "animations_low": "Pocas",
       "click_menu": "Men\u00fa al hacer clic en un modelo",
       "click_menu_note": "Ocultarlo, volver a mostrar otros, moverlo, dividirlo... Sin \u00e9l, un clic solo selecciona."
     },
@@ -360,6 +362,9 @@
       "legend": "Azul: apenas exigido. Rojo: lo m\u00e1s exigido. Con las paredes y el relleno de la p\u00e1gina Imprimir.",
       "strained": "{name}: el rojo es el {percent} % de lo que es seguro.",
       "too_strained": "{name}: no es seguro donde est\u00e1 rojo, en el peor caso {percent} % de lo que es seguro.",
+      "joint_strained": "Uniones: la m\u00e1s exigida, entre {below} y {above}, soporta el {percent} % de lo que es seguro.",
+      "joint_too_strained": "Uniones: no es seguro entre {below} y {above}, en el peor caso {percent} % de lo que es seguro.",
+      "bare_joint": "Algunas piezas soportan una carga sin uni\u00f3n entre ellas: p\u00e9galas.",
       "edit": {
         "title": "Editar la fuerza",
         "as_is": "Tal como est\u00e1",
@@ -395,6 +400,8 @@
     },
     "assemble": "Ver el montaje",
     "assemble_tooltip": "Ver c\u00f3mo las piezas se vuelven a unir en la vista 3D, paso a paso",
+    "view_assembled": "Vista montada",
+    "view_assembled_tooltip": "Ver las piezas unidas como el modelo entero, y ponerle fuerzas. Con Mostrar los esfuerzos, cada uni\u00f3n tiene el color de su propio esfuerzo",
     "assemble_none": "Estas piezas ya no encajan: se cambiaron de tama\u00f1o o faltan algunas."
   },
   "union": {

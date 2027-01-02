@@ -241,6 +241,22 @@ namespace ui::windows
         side_dock_->AddPage(edit_panel_, ui::icons::MakeIcon(ui::icons::editSvg), tr("edit.title"));
     }
 
+    namespace
+    {
+        // What the page does with what was split.
+        void addAssemblyActions(ui::panels::SectionPanel::Actions& actions, ui::framework::occt::ModelViewerPanel* viewer)
+        {
+            actions.playAssembly  = [viewer](const application::tasks::SplitHistory& history) { return viewer->PlayAssembly(history); };
+            actions.viewAssembled = [viewer](bool shown, const application::tasks::SplitHistory& history) {
+                if (shown)
+                    return viewer->ShowAssembled(history);
+                viewer->EndAssembly();
+                return true;
+            };
+            actions.saveGuide = [viewer](const ui::panels::SectionPanel::AssemblyPlans& plans) { viewer->saveGuide(plans); };
+        }
+    } // namespace
+
     void MainWindow::InitSectionPage()
     {
         using application::tasks::SectionOptions;
@@ -267,11 +283,10 @@ namespace ui::windows
             else
                 model_viewer_->HideCutPlane();
         };
-        actions.knownModels  = [this] { return model_viewer_->GetKnownModelIds(); };
-        actions.exportParts  = [this] { model_viewer_->saveParts(SectionTargets()); };
-        actions.playAssembly = [this](const application::tasks::SplitHistory& history) { return model_viewer_->PlayAssembly(history); };
-        actions.saveGuide    = [this](const ui::panels::SectionPanel::AssemblyPlans& plans) { model_viewer_->saveGuide(plans); };
-        actions.placeLoads   = [this](application::service::LoadTool tool, application::service::ForceDirection direction, double newtons) {
+        actions.knownModels = [this] { return model_viewer_->GetKnownModelIds(); };
+        actions.exportParts = [this] { model_viewer_->saveParts(SectionTargets()); };
+        addAssemblyActions(actions, model_viewer_);
+        actions.placeLoads = [this](application::service::LoadTool tool, application::service::ForceDirection direction, double newtons) {
             model_viewer_->SetLoadTool(tool, direction, newtons);
         };
         actions.loads      = [this] { return model_viewer_->GetLoads(); };
@@ -321,7 +336,11 @@ namespace ui::windows
                                                            .change = [this](const std::function<void(application::service::AssemblyShow&)>& change) { model_viewer_->ChangeAssembly(change); },
                                                            .close  = [this] { model_viewer_->EndAssembly(); }});
         layout_->AddBottom(assembly_bar_);
-        model_viewer_->SetOnAssemblyChanged([this] { assembly_bar_->Follow(); });
+        model_viewer_->SetOnAssemblyChanged([this] {
+            assembly_bar_->Follow();
+            if (section_panel_ != nullptr)
+                section_panel_->ShowAssembled(model_viewer_->IsAssembledShown());
+        });
     }
 
     void MainWindow::InitLayerBar()
@@ -964,7 +983,7 @@ namespace ui::windows
         const auto shown  = model_viewer_->GetModelVisibility();
         const auto wanted = platform::settings::SettingsRegistry::getInstance().isOn(ui::framework::occt::kClickMenuSetting);
         const auto here   = std::ranges::find(ids, id);
-        if (!wanted || here == ids.end() || model_viewer_->GetAssembly() != nullptr || transform_toolbar_->GetActiveTool() != Tool::None)
+        if (!wanted || here == ids.end() || model_viewer_->GetAssembly() != nullptr || model_viewer_->IsAssembledShown() || transform_toolbar_->GetActiveTool() != Tool::None)
             return;
         std::vector<ui::menus::MenuModel::Hidden> hidden;
         for (std::size_t i = 0; i < ids.size(); ++i)

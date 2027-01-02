@@ -67,6 +67,7 @@ namespace
         std::vector<std::size_t>    guides; // how many models each was for
         int                         played      = 0;
         bool                        canBePlayed = true;
+        std::vector<bool>           views; // assembled or not
 
         std::tuple<LoadTool, ForceDirection, double> placed{};
         std::vector<SectionPanel::LoadRow>           rows;
@@ -110,23 +111,24 @@ namespace
             if (panel != nullptr)
                 panel->Destroy();
             panel       = new SectionPanel(frame.get(), printer,
-                                           {.split        = [this](const SectionOptions& options) { splits.push_back(options); return started; },
-                                            .exportParts  = [this] { ++exports; },
-                                            .saveGuide    = [this](const SectionPanel::AssemblyPlans& plans) { guides.push_back(plans.size()); },
-                                            .playAssembly = [this](const application::tasks::SplitHistory& history) { played += history.plans({4, 5}).empty() ? 0 : 1; return canBePlayed; },
-                                            .cut          = [this](const SectionOptions& options) { cuts.push_back(options); return started; },
-                                            .targetBounds = [this] { return bounds; },
-                                            .showPlane    = [this](const CutPlacement* placement, const Box3&) { plane = placement != nullptr ? std::optional(*placement) : std::nullopt; },
-                                            .placeLoads   = [this](LoadTool tool, ForceDirection direction, double newtons) { placed = {tool, direction, newtons}; },
-                                            .loads        = [this] { return rows; },
-                                            .setNewtons   = [this](const SectionPanel::LoadRow& row, double newtons) { rows.at(row.index).newtons = newtons; panel->RefreshLoads(); },
-                                            .removeLoad   = [this](const SectionPanel::LoadRow& row) { std::erase(rows, row); panel->RefreshLoads(); },
-                                            .editLoad     = [this](const SectionPanel::LoadRow& row, std::optional<ForceDirection> way, double newtons) {
+                                           {.split         = [this](const SectionOptions& options) { splits.push_back(options); return started; },
+                                            .exportParts   = [this] { ++exports; },
+                                            .saveGuide     = [this](const SectionPanel::AssemblyPlans& plans) { guides.push_back(plans.size()); },
+                                            .playAssembly  = [this](const application::tasks::SplitHistory& history) { played += history.plans({4, 5}).empty() ? 0 : 1; return canBePlayed; },
+                                            .viewAssembled = [this](bool shown, const application::tasks::SplitHistory&) { views.push_back(shown); return canBePlayed; },
+                                            .cut           = [this](const SectionOptions& options) { cuts.push_back(options); return started; },
+                                            .targetBounds  = [this] { return bounds; },
+                                            .showPlane     = [this](const CutPlacement* placement, const Box3&) { plane = placement != nullptr ? std::optional(*placement) : std::nullopt; },
+                                            .placeLoads    = [this](LoadTool tool, ForceDirection direction, double newtons) { placed = {tool, direction, newtons}; },
+                                            .loads         = [this] { return rows; },
+                                            .setNewtons    = [this](const SectionPanel::LoadRow& row, double newtons) { rows.at(row.index).newtons = newtons; panel->RefreshLoads(); },
+                                            .removeLoad    = [this](const SectionPanel::LoadRow& row) { std::erase(rows, row); panel->RefreshLoads(); },
+                                            .editLoad      = [this](const SectionPanel::LoadRow& row, std::optional<ForceDirection> way, double newtons) {
                                                 rows.at(row.index).way     = way;
                                                 rows.at(row.index).newtons = newtons;
                                                 panel->RefreshLoads(); },
-                                            .moveLoad     = [this](const SectionPanel::LoadRow* row) { moves.push_back(row != nullptr ? std::optional(row->index) : std::nullopt); },
-                                            .showStrain   = [this](bool shown, bool weight) { strain.emplace_back(shown, weight); }});
+                                            .moveLoad      = [this](const SectionPanel::LoadRow* row) { moves.push_back(row != nullptr ? std::optional(row->index) : std::nullopt); },
+                                            .showStrain    = [this](bool shown, bool weight) { strain.emplace_back(shown, weight); }});
             auto* sizer = new wxBoxSizer(wxHORIZONTAL);
             sizer->Add(panel, 1, wxEXPAND);
             frame->SetSizer(sizer);
@@ -344,7 +346,25 @@ TEST_CASE_METHOD(SectionPanelFixture, "SectionPanel: what was split is shown goi
     CHECK(played == 1);
     CHECK(said() == before);
 
+    auto*      whole = control<wxToggleButton>(2);
+    const auto press = [&](bool on) {
+        whole->SetValue(on);
+        wxCommandEvent event(wxEVT_TOGGLEBUTTON, whole->GetId());
+        event.SetInt(on ? 1 : 0);
+        whole->ProcessWindowEvent(event);
+    };
+    REQUIRE(whole->IsEnabled());
+    press(true);
+    press(false);
+    CHECK(views == std::vector{true, false});
+    panel->ShowAssembled(true);
+    CHECK(whole->GetValue());
+    panel->ShowAssembled(false); // something else ended it
+    CHECK_FALSE(whole->GetValue());
+
     canBePlayed = false; // they were scaled, say
+    press(true);
+    CHECK_FALSE(whole->GetValue());
     send(playButton, wxEVT_BUTTON);
     CHECK(said().Contains("no longer fit"));
     panel->ShowModels({1}); // undone
@@ -727,6 +747,17 @@ TEST_CASE_METHOD(SectionPanelFixture, "SectionPanel: tells how strained models a
     CHECK(said().Contains("Joints used: Tenons: 3, Loose dowels: 1."));
     CHECK(said().Contains("the weakest joint holds 3.5 times the load"));
     CHECK(text().Contains("arm.stl: red is 30 % of what is safe."));
+
+    // And its joints, which count as much as its plastic.
+    application::tasks::StrainReport joined{.model = 9, .name = "arm.stl", .worst = 0.3};
+    joined.joints = {{{.at = {}, .radius = 2.0, .strain = 0.2}, "1", "2"}, {{.at = {}, .radius = 2.0, .strain = 1.25}, "2", "3"}};
+    panel->ShowStrain(joined);
+    CHECK(text().Contains("not safe between 2 and 3, 125 %"));
+    joined.joints.pop_back();
+    joined.isBare = true;
+    panel->ShowStrain(joined);
+    CHECK(text().Contains("between 1 and 2, bears 20 % of what is safe"));
+    CHECK(text().Contains("glue them"));
 
     tick(3, false);
     CHECK(strain.back() == std::pair{false, true});

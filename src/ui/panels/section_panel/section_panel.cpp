@@ -71,12 +71,23 @@ namespace ui::panels
             return wxString::FromUTF8(arrows.at(place(direction.z) * 3 + place(direction.x)));
         }
 
+        wxString percentOf(double strain)
+        {
+            const double percent = strain * 100.0;
+            return wxString::Format(percent < 10.0 ? "%.1f" : "%.0f", percent);
+        }
+
         // How strained a model is, at worst: 1 is all that is safe.
         wxString strainOf(const std::string& name, double worst)
         {
-            const double percent = worst * 100.0;
-            return tr(worst > 1.0 ? "section.loads.too_strained" : "section.loads.strained",
-                      {{"name", wxString::FromUTF8(name)}, {"percent", wxString::Format(percent < 10.0 ? "%.1f" : "%.0f", percent)}});
+            return tr(worst > 1.0 ? "section.loads.too_strained" : "section.loads.strained", {{"name", wxString::FromUTF8(name)}, {"percent", percentOf(worst)}});
+        }
+
+        // The same for its joints.
+        wxString jointStrainOf(const application::tasks::StrainedJoint& worst)
+        {
+            return tr(worst.joint.strain > 1.0 ? "section.loads.joint_too_strained" : "section.loads.joint_strained",
+                      {{"below", wxString::FromUTF8(worst.below)}, {"above", wxString::FromUTF8(worst.above)}, {"percent", percentOf(worst.joint.strain)}});
         }
     } // namespace
 
@@ -293,16 +304,35 @@ namespace ui::panels
         play_ = new wxButton(this, wxID_ANY, tr("section.assemble"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
         play_->SetToolTip(tr("section.assemble_tooltip"));
         play_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-            if (!actions_.playAssembly || actions_.playAssembly(history_))
-                return;
-            result_->SetLabelText(tr("section.assemble_none")); // until the next split
-            result_->Wrap(FromDIP(kPageTextWidth));
-            FitInside();
-            Layout();
+            if (actions_.playAssembly && !actions_.playAssembly(history_))
+                showNoneFits();
         });
         buttons->Add(play_, 0, combineFlags(wxRIGHT, wxBOTTOM), kGap / 2);
+
+        whole_ = new wxToggleButton(this, wxID_ANY, tr("section.view_assembled"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+        whole_->SetToolTip(tr("section.view_assembled_tooltip"));
+        whole_->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent& event) {
+            if (!actions_.viewAssembled || actions_.viewAssembled(event.IsChecked(), history_))
+                return;
+            whole_->SetValue(false);
+            showNoneFits();
+        });
+        buttons->Add(whole_, 0, combineFlags(wxRIGHT, wxBOTTOM), kGap / 2);
         enableGuide();
         layout->Add(buttons, 0, combineFlags(wxEXPAND, wxALL), kGap);
+    }
+
+    void SectionPanel::showNoneFits()
+    {
+        result_->SetLabelText(tr("section.assemble_none")); // until the next split
+        result_->Wrap(FromDIP(kPageTextWidth));
+        FitInside();
+        Layout();
+    }
+
+    void SectionPanel::ShowAssembled(bool isShown)
+    {
+        whole_->SetValue(isShown);
     }
 
     SectionPanel::~SectionPanel()
@@ -627,6 +657,10 @@ namespace ui::panels
     void SectionPanel::ShowStrain(const StrainReport& report)
     {
         strains_[report.model] = strainOf(report.name, report.worst);
+        if (const auto* joint = report.worstJoint())
+            strains_[report.model] += " " + jointStrainOf(*joint);
+        if (report.isBare)
+            strains_[report.model] += " " + tr("section.loads.bare_joint");
         if (report.isLoose)
             strains_[report.model] += " " + tr("section.warning.loose_load");
         if (!report.isSure)
@@ -663,6 +697,7 @@ namespace ui::panels
     {
         guide_->Enable(running_ == 0 && !history_.plans(models_).empty());
         play_->Enable(guide_->IsEnabled());
+        whole_->Enable(guide_->IsEnabled());
     }
 
     void SectionPanel::startOver()

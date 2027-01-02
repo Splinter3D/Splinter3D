@@ -44,7 +44,9 @@
       "workshop": "Modelle in einer Werkstatt zeigen",
       "workshop_note": "Auf dem, was zu ihrer echten Gr\u00f6\u00dfe passt: Druckplatte, Schreibtisch, Sockel oder Boden.",
       "animations": "Animationen",
-      "animations_note": "Zeigt beim Zerlegen eines Modells die Schnitte, sobald sie gemacht sind; danach gleiten die Teile auf ihre Druckplatten.",
+      "animations_note": "Voll: Schnitte erscheinen beim Zerlegen, Teile gleiten auf ihre Druckplatten, und der Zusammenbau l\u00e4uft ab. Wenig: Nichts davon bewegt sich, und der Zusammenbau geht auf Wunsch von Schritt zu Schritt. F\u00fcr langsamere Rechner, oder um Zeit zu sparen.",
+      "animations_full": "Voll",
+      "animations_low": "Wenig",
       "click_menu": "Men\u00fc beim Klick auf ein Modell",
       "click_menu_note": "Ausblenden, andere wieder zeigen, verschieben, zerteilen ... Ohne das Men\u00fc w\u00e4hlt ein Klick nur aus."
     },
@@ -360,6 +362,9 @@
       "legend": "Blau: kaum belastet. Rot: am st\u00e4rksten belastet. Mit den W\u00e4nden und der F\u00fcllung der Seite Drucken.",
       "strained": "{name}: Rot ist {percent} % dessen, was sicher ist.",
       "too_strained": "{name}: Wo es rot ist, nicht sicher, im schlimmsten Fall {percent} % dessen, was sicher ist.",
+      "joint_strained": "Verbindungen: Die am st\u00e4rksten belastete, zwischen {below} und {above}, tr\u00e4gt {percent} % dessen, was sicher ist.",
+      "joint_too_strained": "Verbindungen: Zwischen {below} und {above} nicht sicher, im schlimmsten Fall {percent} % dessen, was sicher ist.",
+      "bare_joint": "Einige Teile tragen eine Last ohne Verbindung zwischen ihnen: Kleben Sie sie.",
       "edit": {
         "title": "Kraft bearbeiten",
         "as_is": "Wie bisher",
@@ -395,6 +400,8 @@
     },
     "assemble": "Zusammenbau zeigen",
     "assemble_tooltip": "Die Teile in der 3D-Ansicht Schritt f\u00fcr Schritt wieder zusammenfinden sehen",
+    "view_assembled": "Zusammengesetzt ansehen",
+    "view_assembled_tooltip": "Die Teile als ganzes Modell zusammengesetzt sehen und Kr\u00e4fte darauf setzen. Mit Belastung zeigen hat jede Verbindung die Farbe ihrer eigenen Belastung",
     "assemble_none": "Diese Teile passen nicht mehr zusammen: Sie wurden skaliert, oder es fehlen welche."
   },
   "union": {

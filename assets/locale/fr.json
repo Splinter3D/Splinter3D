@@ -44,7 +44,9 @@
       "workshop": "Montrer les mod\u00e8les dans un atelier",
       "workshop_note": "Sur ce qui convient \u00e0 leur taille r\u00e9elle : un plateau d'impression, un bureau, un socle ou le sol.",
       "animations": "Animations",
-      "animations_note": "Pendant la d\u00e9coupe d'un mod\u00e8le, montre les coupes \u00e0 mesure qu'elles sont faites, puis les pi\u00e8ces glissent vers leurs plateaux.",
+      "animations_note": "Compl\u00e8tes : les coupes se montrent pendant la d\u00e9coupe, les pi\u00e8ces glissent vers leurs plateaux et l'assemblage se joue. R\u00e9duites : rien de tout cela ne bouge, et l'assemblage passe d'une \u00e9tape \u00e0 l'autre quand vous le demandez. Pour les ordinateurs plus lents, ou pour gagner du temps.",
+      "animations_full": "Compl\u00e8tes",
+      "animations_low": "R\u00e9duites",
       "click_menu": "Menu en cliquant sur un mod\u00e8le",
       "click_menu_note": "Le masquer, en r\u00e9afficher d'autres, le d\u00e9placer, le d\u00e9couper... Sans lui, un clic ne fait que s\u00e9lectionner."
     },
@@ -360,6 +362,9 @@
       "legend": "Bleu : peu sollicit\u00e9. Rouge : le plus sollicit\u00e9. Avec les parois et le remplissage de la page Imprimer.",
       "strained": "{name} : le rouge est \u00e0 {percent} % de ce qui est s\u00fbr.",
       "too_strained": "{name} : risqu\u00e9 l\u00e0 o\u00f9 c'est rouge, au pire {percent} % de ce qui est s\u00fbr.",
+      "joint_strained": "Joints : le plus sollicit\u00e9, entre {below} et {above}, est \u00e0 {percent} % de ce qui est s\u00fbr.",
+      "joint_too_strained": "Joints : risqu\u00e9 entre {below} et {above}, au pire {percent} % de ce qui est s\u00fbr.",
+      "bare_joint": "Des pi\u00e8ces portent une charge sans joint entre elles : collez-les.",
       "edit": {
         "title": "Modifier la force",
         "as_is": "Telle quelle",
@@ -395,6 +400,8 @@
     },
     "assemble": "Voir l'assemblage",
     "assemble_tooltip": "Regarder les pi\u00e8ces se remettre ensemble dans la vue 3D, \u00e9tape par \u00e9tape",
+    "view_assembled": "Vue assembl\u00e9e",
+    "view_assembled_tooltip": "Voir les pi\u00e8ces r\u00e9unies en un mod\u00e8le entier, et y placer des forces. Avec Montrer les contraintes, chaque joint a la couleur de sa propre contrainte",
     "assemble_none": "Ces pi\u00e8ces ne vont plus ensemble : elles ont \u00e9t\u00e9 redimensionn\u00e9es, ou il en manque."
   },
   "union": {

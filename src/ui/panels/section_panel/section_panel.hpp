@@ -88,6 +88,8 @@ namespace ui::panels
             std::function<void(const AssemblyPlans&)> saveGuide = nullptr;
             /** Shows the split models going back together; false if none can. */
             std::function<bool(const application::tasks::SplitHistory&)> playAssembly = nullptr;
+            /** Shows the split models put together, or no longer does; false if none can be. */
+            std::function<bool(bool shown, const application::tasks::SplitHistory&)> viewAssembled = nullptr;
             /** Cuts those of these models a plane goes through (the options'); how many it started. */
             std::function<std::size_t(const application::tasks::SectionOptions&)> cut = nullptr;
             /** The box around the models the window has in mind, if any. */
@@ -144,7 +146,10 @@ namespace ui::panels
         /** @brief Test-only: replaces the ForceDialog; nothing if the user cancels. */
         void SetAskForce(std::function<std::optional<ForceEdit>(const LoadRow&)> ask);
 
-        /** @brief How strained a model is, now that it is drawn so. */
+        /** @brief Whether split models are shown put together now: anything else that is done with them ends it. */
+        void ShowAssembled(bool isShown);
+
+        /** @brief How strained a model is, now that it is drawn so; and its joints, for one that was split. */
         void ShowStrain(const application::tasks::StrainReport& report);
 
         /**
@@ -170,6 +175,7 @@ namespace ui::panels
         // A split or a cut starts: what the last one gave is over, unless it is still running.
         void startOver();
         void showText();
+        void showNoneFits(); // what was split can't be put together any more
         void enableGuide();
         // While models are split: how far they are.
         void followSplit();
@@ -235,6 +241,7 @@ namespace ui::panels
         wxButton*                                               export_  = nullptr;
         wxButton*                                               guide_   = nullptr;
         wxButton*                                               play_    = nullptr;
+        wxToggleButton*                                         whole_   = nullptr; // the parts are shown put together
         ui::widgets::StageBar*                                  bar_     = nullptr; // while models are split
         wxStaticText*                                           doing_   = nullptr;
         wxTimer                                                 following_;

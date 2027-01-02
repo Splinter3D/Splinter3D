@@ -17,6 +17,7 @@
 #include <chrono>
 #include <cstddef>
 #include <functional>
+#include <gp_Pnt.hxx>
 #include <optional>
 #include <string>
 #include <utility>
@@ -277,6 +278,137 @@ TEST_CASE_METHOD(AssemblyFixture, "Assembly animation: the workshop suits the mo
     while (panel->AdvanceAnimations(0.5))
         continue;
     CHECK(pumpUntil(settled, std::chrono::seconds(60)));
+}
+
+TEST_CASE_METHOD(AssemblyFixture, "Assembly animation: with few animations, it goes from step to step", "[integration][ui][occt][animation]")
+{
+    platform::settings::SettingsRegistry::getInstance().set("viewer.animations", "0");
+    split();
+    for (std::size_t i = 0; i < report->models.size(); ++i)
+        places.push_back(*panel->GetShownBounds(static_cast<int>(i)));
+    REQUIRE(panel->PlayAssembly(history));
+    CHECK_FALSE(panel->GetAssembly()->isPlaying()); // it waits
+    CHECK(areBack());
+
+    const double first = panel->GetAssembly()->steps().front().over;
+    panel->ChangeAssembly([](AssemblyShow& show) { show.play(); });
+    panel->AdvanceAnimations(0.5 * first);
+    CHECK(panel->GetAssembly()->time() > 0.0);
+    CHECK(areBack()); // nothing moved on the way
+    panel->AdvanceAnimations(0.6 * first);
+    CHECK_FALSE(areBack());
+
+    panel->EndAssembly();
+    CHECK(areBack()); // at once
+    CHECK_FALSE(panel->AdvanceAnimations(0.1));
+}
+
+TEST_CASE_METHOD(AssemblyFixture, "Assembled view: the whole model, with its forces and the strain of its joints", "[integration][ui][occt][loads][joint_strain]")
+{
+    using application::service::ForceDirection;
+    using application::service::LoadTool;
+    split();
+    for (std::size_t i = 0; i < report->models.size(); ++i)
+        places.push_back(*panel->GetShownBounds(static_cast<int>(i)));
+    std::vector<application::tasks::StrainReport> strains;
+    const auto                                    worked = [&](std::size_t count) {
+        return pumpUntil([&, count] {
+            tests::support::pumpTimers();
+            return strains.size() >= count && panel->tasks().idle();
+        },
+                         std::chrono::seconds(60));
+    };
+
+    CHECK_FALSE(panel->IsAssembledShown());
+    REQUIRE(panel->ShowAssembled(history));
+    CHECK(panel->IsAssembledShown());
+    CHECK(panel->GetAssembly() == nullptr); // there is nothing to play
+    CHECK_FALSE(bar->IsShown());
+    const Box3 whole = shown();
+    CHECK(length(whole.size() - Vec3{40, 40, 300}) < 1.0);
+
+    // A click puts a force where it is seen, and it goes down as the model stands.
+    REQUIRE(pumpUntil([this] { return panel->PickDataReady() && panel->DisplayReady(); }));
+    const Vec3 middle = whole.center();
+    panel->SetLoadTool(LoadTool::Force, ForceDirection::Right, 20.0);
+    panel->SimulateClick(panel->ProjectToCanvas(gp_Pnt(middle.x, middle.y, whole.max.z)), false);
+    panel->SetLoadTool(LoadTool::None, ForceDirection::Right, 20.0);
+    REQUIRE(panel->GetLoads().size() == 1);
+    CHECK(panel->GetLoads()[0].direction.x == Approx(1.0));
+    CHECK(panel->IsAssembledShown());
+
+    panel->ShowStrain(false, [&](const application::tasks::StrainReport& result) { strains.push_back(result); });
+    REQUIRE(worked(1));
+    for (std::size_t i = 0; i < report->models.size(); ++i)
+        CHECK(panel->IsStrainDrawn(static_cast<int>(i))); // all of them bear it, not only the one it is on
+    CHECK(panel->ShownJoints() == 1);
+    REQUIRE(strains[0].worstJoint() != nullptr);
+    CHECK(strains[0].joints.size() == report->joints);
+
+    panel->SetLoadNewtons(panel->GetLoads()[0], 40.0);
+    REQUIRE(worked(2));
+    CHECK(strains[1].worst == Approx(2.0 * strains[0].worst).epsilon(1e-3));
+    CHECK(strains[1].worstJoint()->joint.strain == Approx(2.0 * strains[0].worstJoint()->joint.strain).epsilon(1e-3));
+
+    // Back on the plates, parts keep their colours; joints are only drawn in the whole.
+    panel->EndAssembly();
+    CHECK_FALSE(panel->IsAssembledShown());
+    CHECK(areBack());
+    CHECK(panel->ShownJoints() == 0);
+    CHECK(panel->IsStrainDrawn(0));
+    REQUIRE(panel->ShowAssembled(history));
+    CHECK(panel->ShownJoints() == 1);
+    panel->HideStrain();
+    CHECK(panel->ShownJoints() == 0);
+    auto moved = panel->GetTransform(0);
+    moved.moveX += 5.0;
+    panel->setTransform(0, moved); // as any edit
+    CHECK_FALSE(panel->IsAssembledShown());
+}
+
+TEST_CASE_METHOD(AssemblyFixture, "Assembled view: a part that is cut again keeps its forces, and bears them with all the others", "[integration][ui][occt][loads][joint_strain]")
+{
+    split();
+    const auto count = report->models.size();
+    REQUIRE(panel->ShowAssembled(history));
+    REQUIRE(pumpUntil([this] { return panel->PickDataReady() && panel->DisplayReady(); }));
+    const Box3 whole  = shown();
+    const Vec3 middle = whole.center();
+    panel->SetLoadTool(application::service::LoadTool::Force, application::service::ForceDirection::Right, 20.0);
+    panel->SimulateClick(panel->ProjectToCanvas(gp_Pnt(middle.x, middle.y, whole.max.z)), false);
+    panel->SetLoadTool(application::service::LoadTool::None, application::service::ForceDirection::Right, 20.0);
+    REQUIRE(panel->GetLoads().size() == 1);
+    const auto                                      ids = panel->GetModelIds();
+    const auto                                      top = panel->GetLoads()[0].model;
+    std::optional<application::tasks::StrainReport> strain;
+    const auto                                      worked = [&] {
+        return pumpUntil([&] {
+            tests::support::pumpTimers();
+            return strain.has_value() && panel->tasks().idle();
+        },
+                         std::chrono::seconds(60));
+    };
+    panel->ShowStrain(false, [&](const application::tasks::StrainReport& result) { strain = result; });
+    REQUIRE(worked());
+    const double before = strain->worst;
+    strain.reset();
+    report.reset();
+
+    options.volume  = {.width = 60.0, .depth = 60.0, .height = 60.0};
+    const int index = static_cast<int>(std::ranges::find(ids, top) - ids.begin());
+    REQUIRE(panel->SplitModels({index}, options, [this](const std::optional<SectionReport>& result) { report = result; }) == 1);
+    REQUIRE(pumpUntil([this] { return report.has_value(); }, std::chrono::seconds(30)));
+    REQUIRE(report->models.size() > 1);
+    history.add(*report);
+    CHECK(panel->GetLoads().size() == 1);
+    REQUIRE(worked());
+    CHECK(strain->parts.size() == count - 1 + report->models.size());
+    CHECK(strain->worst == Approx(before).epsilon(1e-3)); // the same model, under the same force
+    REQUIRE(panel->ShowAssembled(history));
+    CHECK(length(shown().size() - Vec3{40, 40, 300}) < 1.0);
+    CHECK(panel->ShownJoints() == 1);
+    REQUIRE(panel->Undo());
+    CHECK(panel->GetLoads().size() == 1);
 }
 
 TEST_CASE_METHOD(AssemblyFixture, "AssemblyBar: says where it is at, and takes it elsewhere", "[integration][ui][occt][animation]")

@@ -182,7 +182,8 @@ page first (`EndTool()`). What it does: `docs/EDITING.md`.
 split models go back together: play, steps, speed, a `ui::widgets::Timeline`
 and the step in words. The viewer owns what it is about, an
 `application::service::AssemblyShow`, and plays it
-(`ModelViewerPanel::PlayAssembly()`); the bar changes it through its `Actions`
+(`ModelViewerPanel::PlayAssembly()`; `ShowAssembled()` only shows the result,
+without the bar); the bar changes it through its `Actions`
 and shows it again when told it changed (`Follow()`). `MainWindow` puts it in
 the bottom slot of the layout, and shows it while there is one.
 
