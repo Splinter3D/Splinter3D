@@ -27,8 +27,7 @@ namespace ui::framework::wx::theme
 {
     namespace
     {
-        constexpr int kCorner     = 7;  // DIPs, of a button or a field
-        constexpr int kCardCorner = 10; // of a card
+        constexpr int kCardCorner = 10; // DIPs, of a card
 
         const Palette& palette()
         {
@@ -55,6 +54,8 @@ namespace ui::framework::wx::theme
         }
 
 #if defined(__WXMSW__)
+        constexpr int kCorner = 7; // DIPs, of a button or a field
+
         // An icon's shape in another colour.
         wxBitmap tinted(const wxBitmap& icon, const wxColour& colour)
         {
