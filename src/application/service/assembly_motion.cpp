@@ -5,7 +5,6 @@
 #include <cmath>
 #include <iterator>
 #include <numeric>
-#include <ranges>
 #include <utility>
 
 namespace application::service
@@ -133,8 +132,8 @@ namespace application::service
                 leave_[waiting[i]] = now + gap * static_cast<double>(i);
             now = leave_[waiting.back()] + kFly * (1.0 - kBlend); // nearly there
         };
-        const auto                     numbers = std::views::iota(std::size_t{0}, assembly_.parts.size());
-        const std::vector<std::size_t> all(numbers.begin(), numbers.end());
+        std::vector<std::size_t> all(assembly_.parts.size());
+        std::iota(all.begin(), all.end(), std::size_t{0});
         if (inPlace_)
             leave(all);
         for (const auto& step : assembly_.steps)

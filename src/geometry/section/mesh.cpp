@@ -369,7 +369,7 @@ namespace geometry::section
             monitor, mesh.triangles.size(), std::uint64_t{0},
             [&](std::uint64_t& total, std::size_t i) {
                 const auto edges = edgesOf(mesh.triangles[i]);
-                total            = std::accumulate(edges.begin(), edges.end(), total, [](std::uint64_t sum, const Edge& e) { return sum + e.signature(); });
+                total            = std::accumulate(edges.begin(), edges.end(), total, [](std::uint64_t before, const Edge& e) { return before + e.signature(); });
             },
             [](std::uint64_t& total, std::uint64_t other) { total += other; });
         return sum == 0 && !mesh.triangles.empty();
@@ -443,8 +443,8 @@ namespace geometry::section
             const Vec3 size = surfaces[s].box.size();
             if (std::abs(surfaces[s].volume) <= thickness * 2.0 * (size.x * size.y + size.y * size.z + size.z * size.x))
                 thin.push_back(s);
-            else
-                solids += surfaces[s].volume > 0.0 ? 1 : 0;
+            else if (surfaces[s].volume > 0.0)
+                ++solids;
         }
         if (!thin.empty())
         {
@@ -456,7 +456,8 @@ namespace geometry::section
             {
                 isFlake[s] = std::abs(surfaces[s].volume) <= thickness * area[s] ? 1 : 0;
                 any        = any || isFlake[s] != 0;
-                solids += isFlake[s] == 0 && surfaces[s].volume > 0.0 ? 1 : 0;
+                if (isFlake[s] == 0 && surfaces[s].volume > 0.0)
+                    ++solids;
             }
         }
         if (any)
@@ -724,7 +725,7 @@ namespace geometry::section
             return used[v].load(std::memory_order_relaxed) != 0;
         };
         const auto count = gather(
-            monitor, mesh.vertices.size(), std::size_t{0}, [&](std::size_t& sum, std::size_t v) { sum += isUsed(v) ? 1 : 0; },
+            monitor, mesh.vertices.size(), std::size_t{0}, [&](std::size_t& sum, std::size_t v) { sum += isUsed(v) ? std::size_t{1} : std::size_t{0}; },
             [](std::size_t& sum, std::size_t other) { sum += other; });
         if (count < mesh.vertices.size())
             mesh = std::move(partition(mesh, 1, [&](std::size_t v) { return isUsed(v) ? 0U : kNoGroup; }, monitor).front());
@@ -758,12 +759,12 @@ namespace geometry::section
             std::vector<Slot> slots(std::bit_ceil(members[g].size() * 2 + 1));
             for (const auto v : members[g])
             {
-                const std::uint64_t cell = cellOf(v);
-                std::size_t         at   = (scramble(cell) >> 20U) & (slots.size() - 1); // the lowest bits chose the group
-                while (slots[at].vertex != kNone && slots[at].cell != cell)
+                const std::uint64_t own = cellOf(v);
+                std::size_t         at  = (scramble(own) >> 20U) & (slots.size() - 1); // the lowest bits chose the group
+                while (slots[at].vertex != kNone && slots[at].cell != own)
                     at = (at + 1) & (slots.size() - 1);
                 if (slots[at].vertex == kNone)
-                    slots[at] = {cell, v};
+                    slots[at] = {own, v};
                 first[v] = slots[at].vertex;
             }
         });
