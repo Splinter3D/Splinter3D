@@ -81,7 +81,9 @@ TEST_CASE("Length units: what people type", "[application][scale]")
     CHECK(parseLength(" 3 in ") == Approx(76.2));
     CHECK(parseLength("0.5 M") == Approx(500.0));
     CHECK(parseLength("1 ft") == Approx(304.8));
-    for (const char* text : {"", "cm", "0", "-3 cm", "3 parsecs", "3 cm wide", "nan", "1e999"})
+    CHECK(parseLength("2ft") == Approx(609.6));
+    CHECK(parseLength("1.5e2mm") == Approx(150.0));
+    for (const char* text : {"", "cm", "0", "-3 cm", "3 parsecs", "3 cm wide", "3 5 cm", "nan", "1e999"})
     {
         CAPTURE(text);
         CHECK_FALSE(parseLength(text).has_value());

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <locale>
 #include <sstream>
 
@@ -29,15 +30,19 @@ namespace application::service
 
     std::optional<double> parseLength(std::string_view text)
     {
-        std::istringstream in{std::string(text)};
-        in.imbue(std::locale::classic()); // a dot, whatever the language
+        // Read apart from its unit: some standard libraries take the c of "5cm" or the f of "5ft" for a digit, and then refuse it all.
+        const auto         startsUnit = [](char c) { return c != 'e' && c != 'E' && std::isalpha(static_cast<unsigned char>(c)) != 0; }; // e: an exponent
+        const auto         split      = static_cast<std::size_t>(std::ranges::find_if(text, startsUnit) - text.begin());
+        std::istringstream digits{std::string(text.substr(0, split))};
+        std::istringstream letters{std::string(text.substr(split))};
+        digits.imbue(std::locale::classic()); // a dot, whatever the language
         double      number = 0.0;
         std::string symbol;
         std::string rest;
-        if (!(in >> number) || !std::isfinite(number) || number <= 0.0)
+        if (!(digits >> number) || !std::isfinite(number) || number <= 0.0)
             return std::nullopt;
-        in >> symbol;
-        if (in >> rest)
+        letters >> symbol;
+        if (digits >> rest || letters >> rest)
             return std::nullopt;
         const auto unit = symbol.empty() ? std::optional(LengthUnit::Millimeter) : lengthUnitOf(symbol);
         return unit ? std::optional(number * infoOf(*unit).millimeters) : std::nullopt;
