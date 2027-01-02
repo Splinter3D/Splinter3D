@@ -328,12 +328,14 @@ TEST_CASE_METHOD(AssemblyFixture, "AssemblyBar: says where it is at, and takes i
 
 TEST_CASE("Timeline: the mouse and the keyboard move it", "[integration][ui][widgets]")
 {
-    const tests::support::ScopedFrame frame(nullptr, wxID_ANY, "timeline");
-    std::vector<double>               told;
-    std::vector<bool>                 steps;
-    int                               stops = 0;
-    auto*                             line  = new Timeline(frame.get(), {.seek = [&](double time) { told.push_back(time); }, .step = [&](bool forward) { steps.push_back(forward); }, .playStop = [&] { ++stops; }});
+    tests::support::ScopedFrame frame(nullptr, wxID_ANY, "timeline");
+    std::vector<double>         told;
+    std::vector<bool>           steps;
+    int                         stops = 0;
+    auto*                       line  = new Timeline(frame.get(), {.seek = [&](double time) { told.push_back(time); }, .step = [&](bool forward) { steps.push_back(forward); }, .playStop = [&] { ++stops; }});
     line->SetSize(frame->FromDIP(wxSize(300, 22)));
+    frame.showAndWait(); // GTK only lets a window that is on screen capture the mouse
+    REQUIRE(tests::support::pumpUntilLaidOut(line));
     line->SetSpan(20.0, {5.0, 10.0});
     line->SetTime(8.0);
     CHECK(told.empty()); // it was told, it does not tell

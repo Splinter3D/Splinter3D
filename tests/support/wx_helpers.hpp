@@ -7,6 +7,7 @@
 #include <wx/app.h>
 #include <wx/evtloop.h>
 #include <wx/frame.h>
+#include <wx/glcanvas.h>
 #include <wx/utils.h>
 #include <wx/window.h>
 
@@ -171,6 +172,9 @@ namespace tests::support
         {
             _frame->Show();
             pumpUntil([this] { return _frame->IsShownOnScreen(); });
+            // On GTK, a frame says so before there is anything to draw in; a canvas only then.
+            if (const auto* canvas = findDescendant<wxGLCanvas>(_frame); canvas != nullptr)
+                pumpUntil([canvas] { return canvas->IsShownOnScreen(); });
             pumpEvents();
         }
 

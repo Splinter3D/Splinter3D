@@ -1345,7 +1345,8 @@ TEST_CASE("MainWindow: reloading for a new language keeps the models", "[integra
     const RegisteredFactories factories;
     auto*                     window = new ui::windows::MainWindow();
     window->Show();
-    REQUIRE(tests::support::pumpUntil([&] { return window->IsShownOnScreen(); }));
+    // The canvas, not the window: on GTK, that one says so before there is anything to draw in.
+    REQUIRE(tests::support::pumpUntil([&] { return findDescendant<wxGLCanvas>(window)->IsShownOnScreen(); }));
     std::vector<std::size_t> asked;
     window->SetConfirmReload([&](std::size_t pending) {
         asked.push_back(pending);

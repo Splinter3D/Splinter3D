@@ -953,7 +953,8 @@ TEST_CASE_METHOD(SelectionFixture, "ModelViewerPanel: tells where models are cli
     CHECK(panel->PickModelAt(top) == 1);
 
     panel->Edit([&](auto& scene, auto& editor) { return application::tasks::drillTask(scene, editor, ids[1], clicks[0].second, {.diameter = 0.5, .depth = 0.5}); });
-    panel->Edit([&](auto& scene, auto& editor) { return application::tasks::solidTask(scene, editor, {}, {100, 0, 0}); });
+    // Close by, behind: the farther it is, the smaller the hole is in the view, and a click is only as precise as a pixel.
+    panel->Edit([&](auto& scene, auto& editor) { return application::tasks::solidTask(scene, editor, {}, {-20, 0, 0}); });
     REQUIRE(settle());
     CHECK(panel->GetModelIds().size() == 3);
     panel->SimulateClick(panel->ProjectToCanvas(gp_Pnt(3.5, 0.5, 1.0)), false); // into the hole; the view shows the new one as well
