@@ -5,6 +5,7 @@
     "section": {
       "general": "General",
       "import": "Importaci\u00f3n",
+      "split": "Divisi\u00f3n",
       "viewer": "Visor",
       "keys": "Atajos de teclado",
       "privacy": "Privacidad"
@@ -34,8 +35,20 @@
       "compute_brep": "Calcular B-Reps al importar",
       "compute_brep_note": "Convierte cada modelo importado en segundo plano; lento y costoso en memoria con mallas grandes."
     },
+    "split": {
+      "gpu": "Usar la tarjeta gr\u00e1fica para dividir modelos grandes",
+      "gpu_note": "Sin tarjeta dedicada, se usan los gr\u00e1ficos integrados si son m\u00e1s r\u00e1pidos que el procesador. Las piezas son las mismas en ambos casos."
+    },
     "viewer": {
-      "smooth_shading": "Sombreado suave"
+      "smooth_shading": "Sombreado suave",
+      "workshop": "Mostrar los modelos en un taller",
+      "workshop_note": "Sobre lo que conviene a su tama\u00f1o real: una placa de impresi\u00f3n, un escritorio, un pedestal o el suelo.",
+      "animations": "Animaciones",
+      "animations_note": "Completas: los cortes se ven mientras se divide un modelo, las piezas se deslizan a sus placas y el montaje se reproduce. Pocas: nada de eso se mueve, y el montaje pasa de un paso a otro cuando lo pides. Para ordenadores m\u00e1s lentos, o para ahorrar tiempo.",
+      "animations_full": "Completas",
+      "animations_low": "Pocas",
+      "click_menu": "Men\u00fa al hacer clic en un modelo",
+      "click_menu_note": "Ocultarlo, volver a mostrar otros, moverlo, dividirlo... Sin \u00e9l, un clic solo selecciona."
     },
     "keys": {
       "new": "Nuevo",
@@ -44,6 +57,7 @@
       "undo": "Deshacer",
       "redo": "Rehacer",
       "model_management": "Panel de modelos",
+      "section_panel": "Panel de divisi\u00f3n",
       "tasks_panel": "Panel de tareas",
       "settings_panel": "Panel de ajustes",
       "fullscreen": "Pantalla completa",
@@ -51,16 +65,25 @@
       "delete_model": "Eliminar modelo",
       "hide_selection": "Ocultar los modelos seleccionados",
       "duplicate": "Duplicar los modelos seleccionados",
+      "unite": "Unir los modelos seleccionados",
       "select_all": "Seleccionar todos los modelos",
       "deselect": "Cerrar la herramienta y deseleccionar",
       "press": "Pulse las teclas\u2026",
       "none": "Ninguno",
       "reset_tooltip": "Volver al atajo predeterminado",
-      "conflict": "Este atajo tambi\u00e9n lo usa otra acci\u00f3n."
+      "conflict": "Este atajo tambi\u00e9n lo usa otra acci\u00f3n.",
+      "print_panel": "Panel de impresi\u00f3n",
+      "edit_panel": "Panel de formas"
     },
     "telemetry": {
       "enabled": "Enviar datos de rendimiento an\u00f3nimos",
       "note": "Env\u00eda cu\u00e1nto tardan las operaciones y tu hardware (sistema, CPU, RAM) para ayudar a mejorar Splinter3D. Sin nombres de archivo ni datos personales. Detalles: https://perf.splinter3d.com/privacy"
+    },
+    "appearance": {
+      "theme": "Tema",
+      "dark": "Oscuro",
+      "light": "Claro",
+      "system": "Como el sistema"
     }
   },
   "quit": "Salir",
@@ -101,6 +124,10 @@
       "reload": "Recargar ahora",
       "later": "M\u00e1s tarde",
       "busy": "{count} tarea(s) en curso o en espera: el nuevo idioma se aplicar\u00e1 en el pr\u00f3ximo inicio."
+    },
+    "theme": {
+      "title": "Tema",
+      "next_start": "Este tema se usar\u00e1 la pr\u00f3xima vez que se inicie Splinter3D."
     }
   },
   "toolbar": {
@@ -108,13 +135,55 @@
       "move": "Mover",
       "rotate": "Rotar",
       "all_models": "Todos los modelos",
-      "selected": "{count} seleccionados"
+      "selected": "{count} seleccionados",
+      "move_tooltip": "Mover un modelo",
+      "rotate_tooltip": "Girar un modelo",
+      "scale": "Escalar",
+      "scale_tooltip": "Dar a un modelo el tama\u00f1o deseado",
+      "paint": "Pintar",
+      "paint_tooltip": "Colorear modelos, para imprimir en varios colores"
     },
     "history": {
       "undo": "Deshacer",
       "redo": "Rehacer",
       "undo_tooltip": "Deshacer el \u00faltimo cambio en los modelos",
       "redo_tooltip": "Rehacer el \u00faltimo cambio deshecho"
+    },
+    "scene": {
+      "workshop": "Taller",
+      "workshop_tooltip": "Mostrar los modelos en un taller, a su tama\u00f1o real"
+    },
+    "scale": {
+      "size_tooltip": "El tama\u00f1o deseado en este eje",
+      "unit_tooltip": "La unidad de los tama\u00f1os",
+      "percent_tooltip": "El tama\u00f1o deseado, respecto al original",
+      "keep": "Mantener proporciones",
+      "keep_tooltip": "Cambiar un tama\u00f1o cambia los dem\u00e1s por igual"
+    },
+    "paint": {
+      "other": "Otro color\u2026",
+      "other_tooltip": "Elegir cualquier color",
+      "eraser": "Borrador",
+      "eraser_tooltip": "Quitar la pintura",
+      "brush": "Pincel",
+      "face": "Hasta las aristas",
+      "model": "Modelo entero",
+      "reach_tooltip": "Lo que colorea un clic",
+      "diameter": "Tama\u00f1o",
+      "diameter_tooltip": "El ancho del pincel",
+      "clear": "Quitar toda la pintura",
+      "clear_tooltip": "Quitar la pintura de los modelos seleccionados, o de todos"
+    },
+    "printer": {
+      "title": "Impresora",
+      "tooltip": "La impresora para la que se hace todo: divisi\u00f3n, archivos 3MF y laminado",
+      "custom": "Tama\u00f1o personalizado",
+      "size_tooltip": "Cambiar su tama\u00f1o",
+      "volume": "Volumen de impresi\u00f3n (mm)",
+      "round_bed": "Cama redonda",
+      "round_bed_tooltip": "X es su di\u00e1metro",
+      "used": "Para la {name} ({size}). Elija otra impresora en la parte superior de la ventana.",
+      "used_custom": "Para una impresora de {size}. Elija la suya en la parte superior de la ventana."
     }
   },
   "tasks": {
@@ -127,12 +196,34 @@
     "name": {
       "import": "Importar {name}",
       "export": "Exportar {name}",
+      "export_parts": "Exportar {count} pieza(s)",
+      "guide": "Escribir {name}",
       "move": "Mover {name}",
       "remove": "Eliminar {name}",
       "clear": "Vaciar la escena",
       "convert": "Convertir {name}",
       "precision_double": "Convertir {name} a doble precisi\u00f3n",
-      "precision_single": "Convertir {name} a precisi\u00f3n simple"
+      "precision_single": "Convertir {name} a precisi\u00f3n simple",
+      "section": "Dividir {name}",
+      "cut": "Cortar {name}",
+      "union": "Unir {count} modelos",
+      "strain": "Esfuerzos en {name}",
+      "scale": "Escalar {name}",
+      "scale_many": "Escalar {count} modelos",
+      "paint": "Pintar {name}",
+      "print": "Exportar {name}",
+      "slice": "Laminar {name}",
+      "slice_many": "{count} modelos",
+      "solid": "A\u00f1adir {name}",
+      "subtract": "Restar de {name}",
+      "intersect": "Conservar lo com\u00fan de {name}",
+      "drill": "Taladrar {name}",
+      "ground": "Apoyar {name}",
+      "turn": "Girar {name}",
+      "fit": "Poner {name} contra {other}",
+      "hand_joint": "Unir {name} y {other}",
+      "mirror": "Reflejar {name}",
+      "mirror_many": "Reflejar {count} modelos"
     },
     "status": {
       "queued": "En cola",
@@ -147,7 +238,24 @@
       "model_not_converted": "no se pudo convertir el modelo \u00ab{name}\u00bb",
       "export_cancelled": "exportaci\u00f3n cancelada",
       "export_failed": "no se pudo exportar a {path}",
-      "unknown": "error desconocido"
+      "section_volume": "la impresora es demasiado peque\u00f1a para dividir este modelo",
+      "section_parts": "har\u00edan falta m\u00e1s de 500 piezas: compruebe el tama\u00f1o del modelo y la impresora",
+      "section_mesh": "solo se puede dividir una malla de tri\u00e1ngulos",
+      "cut_misses": "el plano no atraviesa este modelo",
+      "union_few": "se necesitan al menos dos modelos para unir",
+      "union_open": "\u00ab{name}\u00bb tiene agujeros en su superficie: no se puede unir",
+      "union_mesh": "solo se pueden unir mallas de tri\u00e1ngulos",
+      "unknown": "error desconocido",
+      "print_too_large": "{path} superar\u00eda los 4 GB, el m\u00e1ximo de un archivo 3MF",
+      "slice_layer": "las capas pueden medir como m\u00e1ximo el 80 % del di\u00e1metro de la boquilla",
+      "slice_size": "un modelo es demasiado grande para la impresora; la p\u00e1gina de divisi\u00f3n puede cortarlo en partes",
+      "edit_open": "\u00ab{name}\u00bb tiene agujeros en su superficie: no se puede modificar",
+      "edit_mesh": "solo se pueden modificar mallas de tri\u00e1ngulos",
+      "edit_nothing_left": "no quedar\u00eda nada de \u00ab{name}\u00bb",
+      "edit_nothing_common": "estos modelos no tienen nada en com\u00fan",
+      "edit_apart": "los dem\u00e1s no entran en \u00ab{name}\u00bb: no hay nada que quitar",
+      "edit_solid": "no hay ninguna forma de ese tama\u00f1o",
+      "edit_no_room": "no hay sitio para esa uni\u00f3n ah\u00ed: ambas piezas deben tocarse, con suficiente material alrededor. Pruebe m\u00e1s lejos del borde, o una m\u00e1s peque\u00f1a"
     }
   },
   "models": {
@@ -157,14 +265,176 @@
     "delete": "Eliminar",
     "show_only": "Mostrar solo",
     "duplicate": "Duplicar",
+    "unite": "Unir",
     "show_all": "Mostrar todo",
     "hide_tooltip": "Ocultar los modelos seleccionados",
     "delete_tooltip": "Eliminar los modelos seleccionados",
     "show_only_tooltip": "Mostrar los modelos seleccionados y ocultar los dem\u00e1s",
     "duplicate_tooltip": "Copiar los modelos seleccionados en su sitio",
+    "unite_tooltip": "Hacer un solo modelo con los seleccionados",
     "show_all_tooltip": "Mostrar todos los modelos",
     "include_hidden": "Incluir ocultos",
-    "include_hidden_tooltip": "Los rangos con May\u00fas-clic y Seleccionar todo tambi\u00e9n seleccionan los modelos ocultos"
+    "include_hidden_tooltip": "Los rangos con May\u00fas-clic y Seleccionar todo tambi\u00e9n seleccionan los modelos ocultos",
+    "show": "Mostrar",
+    "focus": "Acercar la vista"
+  },
+  "section": {
+    "title": "Dividir para imprimir",
+    "note": "Divide los modelos seleccionados, o todos los visibles si no hay ninguno.",
+    "joint": "Uniones",
+    "joint_type": {
+      "pegs": "Clavijas y agujeros",
+      "tenons": "Espigas y mortajas (largas, fuertes)",
+      "dovetails": "Colas de milano (bloqueadas)",
+      "dowels": "Pasadores sueltos",
+      "magnets": "Imanes (a comprar)",
+      "none": "Ninguna (cortes planos, para pegar)",
+      "auto": "Autom\u00e1tico (la mejor para cada corte)"
+    },
+    "clearance": "Holgura (mm)",
+    "clearance_tooltip": "Espacio alrededor de cada uni\u00f3n: m\u00e1s si las piezas no encajan, menos si quedan sueltas",
+    "orient": "Girar las piezas para reducir soportes",
+    "assembled": "Mantener las piezas montadas",
+    "assembled_tooltip": "Dejar las piezas en su sitio en el modelo en vez de colocarlas en la cama",
+    "split": "Dividir",
+    "split_tooltip": "Cortar los modelos en piezas que quepan en la impresora",
+    "export_parts": "Exportar piezas\u2026",
+    "export_parts_tooltip": "Guardar cada modelo en su propio archivo STL",
+    "choose_folder": "Carpeta para las piezas",
+    "guide": "Gu\u00eda de montaje\u2026",
+    "guide_tooltip": "Guardar un PDF que muestra c\u00f3mo unir las piezas, paso a paso",
+    "guide_dialog": "Guardar la gu\u00eda de montaje",
+    "guide_file": "{name} - gu\u00eda de montaje.pdf",
+    "guide_filter": "Archivos PDF (*.pdf)|*.pdf",
+    "part_name": "{name} pieza {number}",
+    "dowels_name": "{name} pasadores",
+    "running": "Dividiendo\u2026",
+    "failed": "Un modelo no se ha dividido: consulte la p\u00e1gina de tareas.",
+    "result": "{name}: {parts} piezas, {joints} uniones, {plates} cama(s), unos {support} cm\u00b3 de soportes.",
+    "result_fits": "{name} ya cabe en la impresora: no se ha cortado nada.",
+    "result_cut": "{name}: cortado en {parts} piezas, unidas por {joints} uniones.",
+    "pieces": {
+      "dowels": "{count} pasador(es) de {size} mm, impreso(s) con las piezas.",
+      "magnets": "{count} imanes de {size} mm, a comprar."
+    },
+    "warning": {
+      "open_surface": "La superficie del modelo tiene agujeros: revise las piezas en su laminador.",
+      "no_joint": "Demasiado fino para uniones, hay que pegar: {parts}.",
+      "small_part": "Piezas muy peque\u00f1as: {parts}.",
+      "too_large": "Demasiado grandes para la impresora: {parts}.",
+      "weak_joint": "Uniones demasiado d\u00e9biles para estas fuerzas, pegar adem\u00e1s: {parts}.",
+      "overloaded": "Estas fuerzas superan lo que el modelo puede soportar sin riesgo, incluso de una pieza.",
+      "loose_load": "Una parte del modelo no est\u00e1 unida a lo que lo sujeta: las fuerzas en ella no se tienen en cuenta.",
+      "unsure_load": "El modelo es demasiado fino, o est\u00e1 sujeto por muy poco, para calcularlo bien: no se f\u00ede de estas cifras."
+    },
+    "joint_types": "Uniones usadas: {types}.",
+    "joints_of_type": "{type}: {count}",
+    "result_safety": "Con estas fuerzas, la uni\u00f3n m\u00e1s d\u00e9bil aguanta {times} veces la carga.",
+    "result_safe": "Con estas fuerzas, cada uni\u00f3n aguanta m\u00e1s de {times} veces la carga.",
+    "loads": {
+      "title": "Fuerzas",
+      "note": "Opcional. Colocar sobre el modelo lo que tendr\u00e1 que soportar: las uniones se har\u00e1n para ello.",
+      "direction": "Direcci\u00f3n",
+      "directions": {
+        "down": "Hacia abajo",
+        "up": "Hacia arriba",
+        "into": "Empujar",
+        "out_of": "Tirar",
+        "left": "Hacia la izquierda",
+        "right": "Hacia la derecha",
+        "front": "Hacia delante",
+        "back": "Hacia atr\u00e1s"
+      },
+      "newtons": "Intensidad (N)",
+      "newtons_tooltip": "En newtons: 10 N es el peso de aproximadamente 1 kg. Cambia la fuerza elegida en la lista, si la hay",
+      "add_force": "A\u00f1adir fuerzas",
+      "add_force_tooltip": "Despu\u00e9s, hacer clic en el modelo, donde algo lo empuje o tire de \u00e9l",
+      "add_hold": "A\u00f1adir puntos fijos",
+      "add_hold_tooltip": "Despu\u00e9s, hacer clic en el modelo, donde est\u00e9 sujeto. Sin puntos fijos, se apoya en su base",
+      "hold": "Punto fijo",
+      "list_tooltip": "Doble clic para editar",
+      "moving": "Hacer clic en {name}, en el lugar deseado. Esc: no mover nada.",
+      "remove": "Quitar",
+      "weight": "Contar su propio peso",
+      "weight_tooltip": "Con las paredes y el relleno de la p\u00e1gina Imprimir",
+      "show_strain": "Mostrar los esfuerzos",
+      "show_strain_tooltip": "Colorear el modelo seg\u00fan el esfuerzo que le exigen las fuerzas",
+      "legend": "Azul: apenas exigido. Rojo: lo m\u00e1s exigido. Con las paredes y el relleno de la p\u00e1gina Imprimir.",
+      "strained": "{name}: el rojo es el {percent} % de lo que es seguro.",
+      "too_strained": "{name}: no es seguro donde est\u00e1 rojo, en el peor caso {percent} % de lo que es seguro.",
+      "joint_strained": "Uniones: la m\u00e1s exigida, entre {below} y {above}, soporta el {percent} % de lo que es seguro.",
+      "joint_too_strained": "Uniones: no es seguro entre {below} y {above}, en el peor caso {percent} % de lo que es seguro.",
+      "bare_joint": "Algunas piezas soportan una carga sin uni\u00f3n entre ellas: p\u00e9galas.",
+      "edit": {
+        "title": "Editar la fuerza",
+        "as_is": "Tal como est\u00e1",
+        "newtons_tooltip": "En newtons: 10 N es el peso de aproximadamente 1 kg",
+        "move": "Mover\u2026",
+        "move_tooltip": "Despu\u00e9s, hacer clic en el modelo, en el lugar deseado",
+        "apply": "Aplicar",
+        "cancel": "Cancelar"
+      }
+    },
+    "cut": {
+      "title": "Cortar a mano",
+      "note": "Corte donde quiera, con las uniones de arriba. Las piezas se quedan donde est\u00e1n.",
+      "show": "Mostrar el plano de corte",
+      "show_tooltip": "Despu\u00e9s arrastre su flecha en la vista, o escriba d\u00f3nde va",
+      "across": "A trav\u00e9s de",
+      "axes": {
+        "x": "X (izquierda a derecha)",
+        "y": "Y (delante a atr\u00e1s)",
+        "z": "Z (abajo a arriba)"
+      },
+      "position": "Posici\u00f3n (mm)",
+      "tilt": "Inclinaci\u00f3n en {axis} (\u00b0)",
+      "cut": "Cortar",
+      "cut_tooltip": "Cortar los modelos que atraviesa el plano",
+      "misses": "El plano no atraviesa ning\u00fan modelo."
+    },
+    "stage": {
+      "searching": "Buscando d\u00f3nde cortar\u2026",
+      "cutting": "Cortando: {count} hasta ahora",
+      "joining": "Creando las uniones\u2026",
+      "finishing": "Girando y colocando las piezas ({count} uniones)\u2026"
+    },
+    "assemble": "Ver el montaje",
+    "assemble_tooltip": "Ver c\u00f3mo las piezas se vuelven a unir en la vista 3D, paso a paso",
+    "view_assembled": "Vista montada",
+    "view_assembled_tooltip": "Ver las piezas unidas como el modelo entero, y ponerle fuerzas. Con Mostrar los esfuerzos, cada uni\u00f3n tiene el color de su propio esfuerzo",
+    "assemble_none": "Estas piezas ya no encajan: se cambiaron de tama\u00f1o o faltan algunas."
+  },
+  "union": {
+    "model_name": "{name} uni\u00f3n",
+    "running": "Uniendo {count} modelos\u2026",
+    "result": "{name}: {count} modelos son ahora uno.",
+    "result_apart": "{name}: {count} modelos son ahora uno, en {solids} trozos que no se tocan.",
+    "failed": "Los modelos no se han unido: consulte la p\u00e1gina de tareas."
+  },
+  "guide": {
+    "title": "Gu\u00eda de montaje",
+    "fact": {
+      "parts": "Piezas: {count}",
+      "plates": "Camas que imprimir: {count}",
+      "steps": "Pasos: {count}"
+    },
+    "plates": "Camas que imprimir",
+    "plate": "Cama {number}",
+    "parts": "Piezas",
+    "step": "Paso {number}",
+    "dowel": "Pasador {size} mm",
+    "magnet": "Im\u00e1n {size} mm",
+    "printed": "impreso",
+    "to_buy": "a comprar",
+    "note": {
+      "push": "Encajar.",
+      "dovetails": "Encajar (1) y deslizar hasta el tope (2).",
+      "dowels": "Poner un pasador en cada agujero y encajar.",
+      "magnets": "Pegar un im\u00e1n en cada agujero. Comprobar antes que se atraen.",
+      "glue": "Sin uni\u00f3n: pegar las caras.",
+      "glue_some": "Pegar las piezas sin uni\u00f3n.",
+      "some_dowels": "Donde ambos lados tengan un agujero, poner un pasador. Despu\u00e9s, encajar."
+    }
   },
   "dialogs": {
     "info": "Informaci\u00f3n",
@@ -189,6 +459,12 @@
       "title_many": "Duplicar modelos",
       "message": "\u00bfCu\u00e1ntas copias?",
       "prompt": "Copias:"
+    },
+    "overwrite_parts": {
+      "title": "Reemplazar archivos",
+      "message": "Se reemplazar\u00e1n {count} archivo(s) de esta carpeta. \u00bfContinuar?",
+      "confirm": "Reemplazar",
+      "cancel": "Cancelar"
     }
   },
   "viewer": {
@@ -199,7 +475,8 @@
       "title": "Exportar modelo 3D"
     },
     "filter": {
-      "stl": "Archivos STL (*.stl)|*.stl|Todos los archivos (*.*)|*.*"
+      "stl": "Archivos STL (*.stl)|*.stl|Todos los archivos (*.*)|*.*",
+      "export": "Archivos STL (*.stl)|*.stl|Archivos 3MF, para imprimir (*.3mf)|*.3mf|Todos los archivos (*.*)|*.*"
     },
     "error": {
       "create": "No se pudo crear un nuevo modelo: {error}",
@@ -234,5 +511,188 @@
     "text_hint": "Escriba aqu\u00ed",
     "toggle_button": "Bot\u00f3n de alternancia",
     "example": "ExamplePanel - pipeline del registro OK"
+  },
+  "print": {
+    "plate_file": "{name} - placa {number}",
+    "title": "Imprimir",
+    "note": "Guarda los modelos seleccionados, o todos los visibles, como archivos 3MF con sus colores para tu laminador, o los lamina aqu\u00ed: un archivo por cada placa.",
+    "slicer": {
+      "title": "Laminador",
+      "prusaslicer": "PrusaSlicer",
+      "bambustudio": "Bambu Studio, OrcaSlicer",
+      "any": "Cualquier otro (solo colores)",
+      "splinter3d": "Splinter3D (G-code, listo para imprimir)"
+    },
+    "quality": {
+      "title": "Calidad",
+      "layer": "Altura de capa (mm)",
+      "walls": "Paredes",
+      "infill": "Relleno (%)",
+      "infill_tooltip": "Cu\u00e1n lleno est\u00e1 el interior",
+      "pattern": "Patr\u00f3n de relleno",
+      "pattern_tooltip": "Las l\u00edneas del interior. Tri\u00e1ngulos, c\u00fabico y giroide son los m\u00e1s r\u00edgidos en todos los sentidos con el mismo pl\u00e1stico",
+      "patterns": {
+        "line": "L\u00edneas",
+        "grid": "Rejilla",
+        "triangles": "Tri\u00e1ngulos",
+        "cubic": "C\u00fabico",
+        "honeycomb": "Panal",
+        "gyroid": "Giroide",
+        "concentric": "Conc\u00e9ntrico"
+      },
+      "supports": "Soportes",
+      "supports_tooltip": "Sostiene lo que se imprimir\u00eda en el aire",
+      "brim": "Borde",
+      "brim_tooltip": "Un borde plano alrededor de cada modelo, para que se adhiera mejor a la placa"
+    },
+    "machine": {
+      "title": "Impresora y filamento",
+      "set_up": "Configurarlos tambi\u00e9n",
+      "set_up_tooltip": "Sustituye los ajustes que el laminador tiene de ellos, con el c\u00f3digo con que inicia las impresiones",
+      "note": "D\u00e9jelo desactivado si el laminador ya conoce su impresora.",
+      "material": "Filamento",
+      "nozzle": "Boquilla (mm)",
+      "temperature": "Boquilla (\u00b0C)",
+      "bed": "Placa (\u00b0C)"
+    },
+    "save": "Guardar 3MF\u2026",
+    "save_gcode": "Laminar y guardar G-code\u2026",
+    "save_tooltip": "Un archivo por cada placa",
+    "preview": "Vista de capas",
+    "preview_tooltip": "Laminar los modelos y ver capa a capa lo que se imprimir\u00eda antes de guardarlo",
+    "slicing": "Laminando\u2026",
+    "not_sliced": "No se ha laminado: {reason}.",
+    "obstacle": {
+      "resin": "La {printer} imprime con resina: el G-code no le sirve. Guarde mejor un archivo 3MF para su propio laminador.",
+      "own_files": "La {printer} espera archivos hechos por su propio programa, y puede rechazar este G-code. Guarde mejor un archivo 3MF para ese programa."
+    },
+    "saved": "{models} modelo(s) guardado(s) en {plates} placa(s):",
+    "sliced": "Unas {hours} h {minutes} min, {grams} g de filamento, {layers} capas como m\u00e1ximo.",
+    "too_thin": "Atenci\u00f3n: el {percent} % es m\u00e1s fino que una l\u00ednea de pl\u00e1stico y faltar\u00e1.",
+    "dialog": "Guardar para imprimir",
+    "filter": "Archivos 3MF (*.3mf)|*.3mf",
+    "filter_gcode": "Archivos G-code (*.gcode)|*.gcode"
+  },
+  "assembly": {
+    "step": "Paso {number} de {count}: {above} \u2192 {below}",
+    "done": "{name} vuelve a estar entero",
+    "slide": "luego deslizar hasta el tope",
+    "glue": "con pegamento",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "previous": "Paso anterior",
+    "next": "Paso siguiente",
+    "speed": "Velocidad",
+    "loop": "Repetir",
+    "close": "Cerrar: las piezas vuelven a su sitio",
+    "timeline": "L\u00ednea de tiempo del montaje"
+  },
+  "layers": {
+    "at": "Capa {number} de {count}, a {height} mm de altura",
+    "plate": "Placa {number} de {count}",
+    "plate_tooltip": "Qu\u00e9 placa se muestra",
+    "all_models": "Todos los objetos",
+    "some_models": "{number} de {count} objetos",
+    "models_tooltip": "Qu\u00e9 objetos de la placa se muestran. Se guardan todos",
+    "slider": "Capa mostrada",
+    "save": "Guardar G-code\u2026",
+    "save_tooltip": "Guardar toda la impresi\u00f3n: cada placa, con todo lo que tiene",
+    "close": "Cerrar: volver a los modelos",
+    "kind": {
+      "brim": "Falda y borde",
+      "support": "Soportes",
+      "inner_wall": "Paredes interiores",
+      "outer_wall": "Paredes exteriores",
+      "bridge": "Puentes",
+      "solid": "Arriba y abajo",
+      "infill": "Relleno"
+    }
+  },
+  "edit": {
+    "title": "Dar forma y montar",
+    "note": "Todos los cambios se pueden deshacer.",
+    "dowel_name": "{name} espiga",
+    "failed": "No ha funcionado: {problem}.",
+    "working": "Trabajando\u2026",
+    "fit": {
+      "title": "Juntar piezas",
+      "note": "Apoya una cara de una pieza contra la de otra. Las dos mitades de un corte coinciden exactamente.",
+      "tool": "Juntar dos caras",
+      "first": "Haga clic en una cara de la pieza que se mover\u00e1.",
+      "second": "Ahora haga clic en la cara de la otra pieza donde ir\u00e1.",
+      "done": "Hecho. Ambas est\u00e1n seleccionadas, listas para las uniones de abajo. Haga clic en otra pieza para seguir.",
+      "turn": "Girarla 90\u00b0",
+      "turn_tooltip": "Gira en el sitio la \u00faltima pieza movida, contra la misma cara"
+    },
+    "joint": {
+      "title": "Uniones a mano",
+      "note": "Cada clic crea una uni\u00f3n en ambas piezas a la vez, as\u00ed que siempre encajan.",
+      "select": "Seleccione primero las dos piezas que unir.",
+      "kind": "Tipo",
+      "kinds": {
+        "peg": "Espiga redonda",
+        "square_peg": "Espiga cuadrada (no gira)",
+        "dowel": "Espiga suelta",
+        "magnet": "Imanes"
+      },
+      "on": "Hacer clic en",
+      "on_tooltip": "La pieza que recibe la espiga. La otra no se dibuja mientras coloca uniones, para ver d\u00f3nde se tocan.",
+      "size": "Ancho (mm)",
+      "length": "Longitud (mm)",
+      "length_tooltip": "Cu\u00e1nto entra en la otra pieza; en una espiga suelta, en cada una; en un im\u00e1n, su grosor",
+      "clearance": "Holgura (mm)",
+      "tool": "Colocar uniones",
+      "click": "Haga clic en {name} donde va la uni\u00f3n.",
+      "done": "{count} uni\u00f3n(es) en ambas piezas. Haga clic para otra."
+    },
+    "solids": {
+      "title": "A\u00f1adir una forma",
+      "box": "Caja",
+      "cylinder": "Cilindro",
+      "cone": "Cono",
+      "sphere": "Esfera",
+      "tube": "Tubo",
+      "along_x": "A lo largo de X (mm)",
+      "along_y": "A lo largo de Y (mm)",
+      "height": "Altura (mm)",
+      "diameter": "Di\u00e1metro (mm)",
+      "top": "Arriba (mm)",
+      "hole": "Agujero (mm)",
+      "add": "A\u00f1adir",
+      "add_tooltip": "La a\u00f1ade junto a los dem\u00e1s modelos"
+    },
+    "drill": {
+      "title": "Taladrar y apoyar",
+      "depth": "Profundidad (mm)",
+      "through": "De lado a lado",
+      "tool": "Taladrar",
+      "click": "Haga clic donde va el agujero.",
+      "done": "Taladrado. Haga clic para otro agujero."
+    },
+    "ground": {
+      "tool": "Apoyar en una cara",
+      "click": "Haga clic en la cara que va al suelo.",
+      "done": "Hecho. Haga clic en otra cara para seguir."
+    },
+    "mirror": "Reflejar {axis}",
+    "mirror_tooltip": "Convierte los modelos seleccionados en su reflejo a trav\u00e9s de {axis}",
+    "combine": {
+      "title": "Restar e intersecar",
+      "select": "Seleccione primero dos modelos o m\u00e1s.",
+      "change": "Cambiar",
+      "keep": "Conservar los dem\u00e1s",
+      "subtract": "Restar los dem\u00e1s",
+      "subtract_tooltip": "Quita de \u00e9l los dem\u00e1s modelos seleccionados",
+      "intersect": "Conservar lo com\u00fan",
+      "intersect_tooltip": "Solo deja lo que est\u00e1 en todos los modelos seleccionados",
+      "done": "\u00ab{name}\u00bb ha cambiado."
+    },
+    "measure": {
+      "title": "Medir",
+      "tool": "Medir entre dos puntos",
+      "first": "Haga clic en un punto.",
+      "second": "Haga clic en otro punto.",
+      "result": "{distance} mm\nX {x}   Y {y}   Z {z}\nEntre las caras: {angle}\u00b0"
+    }
   }
 }

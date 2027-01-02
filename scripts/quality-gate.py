@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from quality.findings import Finding, dedupe, parse_clang_tidy, parse_cppcheck, relative_path  # noqa: E402
 from quality.gate import fixed_count, is_source, new_findings, rebase_database, render_gate, units_for  # noqa: E402
-from quality.runners import CPPCHECK_ARGS, ToolError, find_tool, run_clang_tidy  # noqa: E402
+from quality.runners import ToolError, find_tool, run_clang_tidy, run_cppcheck  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -89,15 +89,9 @@ def analyse(
     """Findings of both tools on `units` (absolute paths), relative to source_root, and the units
     clang-tidy could not compile."""
     tidy = run_clang_tidy(clang_tidy, database, units, jobs)
-    result = subprocess.run(
-        [cppcheck, f"--project={database / 'compile_commands.json'}", f"--suppress=*:{build_dir.resolve()}/*",
-         *CPPCHECK_ARGS, "--xml", f"-j{jobs}", "-q"],
-        capture_output=True, text=True,
-    )
-    if "<results" not in result.stderr:
-        raise ToolError(f"cppcheck failed: {result.stderr.strip() or result.stdout.strip()}")
+    cppcheck_xml = run_cppcheck(cppcheck, database, build_dir, jobs)
     findings = [f for f in parse_clang_tidy(tidy.output, source_root) if f.check != "clang-diagnostic-error"]
-    findings += parse_cppcheck(result.stderr, source_root)
+    findings += parse_cppcheck(cppcheck_xml, source_root)
     failed = [relative_path(p, source_root) or p for p in tidy.failed_files]
     return dedupe(findings), failed
 
@@ -119,6 +113,7 @@ def skip(reason: str, strict: bool) -> int:
 
 def main() -> int:
     args = parse_args()
+    sys.stdout.reconfigure(errors="replace")  # a Windows console may lack a character that a message has
     try:
         commit = base_commit(args.base, bool(args.files))
         changed = [p for p in (args.files or changed_files(commit)) if is_source(p) and (ROOT / p).exists()]

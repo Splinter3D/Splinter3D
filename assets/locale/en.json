@@ -5,6 +5,7 @@
     "section": {
       "general": "General",
       "import": "Import",
+      "split": "Splitting",
       "viewer": "Viewer",
       "keys": "Keyboard shortcuts",
       "privacy": "Privacy"
@@ -34,8 +35,20 @@
       "compute_brep": "Compute B-Reps on import",
       "compute_brep_note": "Converts each imported model in the background; slow and memory-heavy on large meshes."
     },
+    "split": {
+      "gpu": "Use the graphics card to split large models",
+      "gpu_note": "Without one, integrated graphics are used if they are faster than the processor. The parts are the same either way."
+    },
     "viewer": {
-      "smooth_shading": "Smooth shading"
+      "smooth_shading": "Smooth shading",
+      "workshop": "Show models in a workshop",
+      "workshop_note": "On what suits their real size: a print plate, a desk, a pedestal or the floor.",
+      "animations": "Animations",
+      "animations_note": "Full: cuts show while a model is split, parts glide to their plates, and the assembly plays. Low: none of that moves, and the assembly goes from step to step when you ask. For slower computers, or to save time.",
+      "animations_full": "Full",
+      "animations_low": "Low",
+      "click_menu": "Menu when a model is clicked",
+      "click_menu_note": "Hide it, show others again, move it, split it... Without it, a click only selects."
     },
     "keys": {
       "new": "New",
@@ -44,6 +57,7 @@
       "undo": "Undo",
       "redo": "Redo",
       "model_management": "Models panel",
+      "section_panel": "Split panel",
       "tasks_panel": "Tasks panel",
       "settings_panel": "Settings panel",
       "fullscreen": "Fullscreen",
@@ -51,16 +65,25 @@
       "delete_model": "Delete model",
       "hide_selection": "Hide the selected models",
       "duplicate": "Duplicate the selected models",
+      "unite": "Unite the selected models",
       "select_all": "Select every model",
       "deselect": "Close the tool and deselect",
       "press": "Press keys\u2026",
       "none": "None",
       "reset_tooltip": "Back to the default shortcut",
-      "conflict": "This shortcut is also used by another action."
+      "conflict": "This shortcut is also used by another action.",
+      "print_panel": "Print panel",
+      "edit_panel": "Shape panel"
     },
     "telemetry": {
       "enabled": "Send anonymous performance data",
       "note": "Sends how long operations take and your hardware (OS, CPU, RAM) to help improve Splinter3D. No file names or personal data. Details: https://perf.splinter3d.com/privacy"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "dark": "Dark",
+      "light": "Light",
+      "system": "As the system"
     }
   },
   "quit": "Quit",
@@ -101,6 +124,10 @@
       "reload": "Reload now",
       "later": "Later",
       "busy": "{count} task(s) still running or queued: the new language will apply at the next restart."
+    },
+    "theme": {
+      "title": "Theme",
+      "next_start": "This theme will be used the next time Splinter3D starts."
     }
   },
   "toolbar": {
@@ -108,13 +135,55 @@
       "move": "Move",
       "rotate": "Rotate",
       "all_models": "All models",
-      "selected": "{count} selected"
+      "selected": "{count} selected",
+      "move_tooltip": "Move a model",
+      "rotate_tooltip": "Turn a model",
+      "scale": "Scale",
+      "scale_tooltip": "Give a model the size you want",
+      "paint": "Paint",
+      "paint_tooltip": "Colour models, for printing in several colours"
     },
     "history": {
       "undo": "Undo",
       "redo": "Redo",
       "undo_tooltip": "Undo the last change to the models",
       "redo_tooltip": "Redo the last undone change"
+    },
+    "scene": {
+      "workshop": "Workshop",
+      "workshop_tooltip": "Show the models in a workshop, at their real size"
+    },
+    "scale": {
+      "size_tooltip": "How large it should be along this axis",
+      "unit_tooltip": "The unit of the sizes",
+      "percent_tooltip": "How large it should be, to the size it came in",
+      "keep": "Keep proportions",
+      "keep_tooltip": "Changing one size changes the others as much"
+    },
+    "paint": {
+      "other": "Other colour\u2026",
+      "other_tooltip": "Pick any colour",
+      "eraser": "Eraser",
+      "eraser_tooltip": "Take the paint off",
+      "brush": "Brush",
+      "face": "Up to the edges",
+      "model": "Whole model",
+      "reach_tooltip": "What a click colours",
+      "diameter": "Size",
+      "diameter_tooltip": "How wide the brush is",
+      "clear": "Remove all paint",
+      "clear_tooltip": "Take the paint off the selected models, or off every one"
+    },
+    "printer": {
+      "title": "Printer",
+      "tooltip": "The printer everything is made for: splitting, 3MF files and slicing",
+      "custom": "Custom size",
+      "size_tooltip": "Change its size",
+      "volume": "Build volume (mm)",
+      "round_bed": "Round bed",
+      "round_bed_tooltip": "X is its diameter",
+      "used": "For the {name} ({size}). Pick another printer at the top of the window.",
+      "used_custom": "For a printer of {size}. Pick yours at the top of the window."
     }
   },
   "tasks": {
@@ -127,12 +196,34 @@
     "name": {
       "import": "Import {name}",
       "export": "Export {name}",
+      "export_parts": "Export {count} part(s)",
+      "guide": "Write {name}",
       "move": "Move {name}",
       "remove": "Remove {name}",
       "clear": "Clear scene",
       "convert": "Convert {name}",
       "precision_double": "Convert {name} to double precision",
-      "precision_single": "Convert {name} to single precision"
+      "precision_single": "Convert {name} to single precision",
+      "section": "Split {name}",
+      "cut": "Cut {name}",
+      "union": "Unite {count} models",
+      "strain": "Strain in {name}",
+      "scale": "Scale {name}",
+      "scale_many": "Scale {count} models",
+      "paint": "Paint {name}",
+      "print": "Export {name}",
+      "slice": "Slice {name}",
+      "slice_many": "{count} models",
+      "solid": "Add {name}",
+      "subtract": "Subtract from {name}",
+      "intersect": "Keep what {name} has in common",
+      "drill": "Drill {name}",
+      "ground": "Lay {name} flat",
+      "turn": "Turn {name}",
+      "fit": "Put {name} against {other}",
+      "hand_joint": "Join {name} and {other}",
+      "mirror": "Mirror {name}",
+      "mirror_many": "Mirror {count} models"
     },
     "status": {
       "queued": "Queued",
@@ -147,7 +238,24 @@
       "model_not_converted": "model \"{name}\" could not be converted",
       "export_cancelled": "export cancelled",
       "export_failed": "could not export to {path}",
-      "unknown": "unknown error"
+      "section_volume": "the printer is too small to split this model for it",
+      "section_parts": "it would take more than 500 parts: check the model's size and the printer",
+      "section_mesh": "only a mesh with triangles can be split",
+      "cut_misses": "the plane does not go through this model",
+      "union_few": "it takes at least two models to unite",
+      "union_open": "\"{name}\" has holes in its surface: it can't be united",
+      "union_mesh": "only meshes with triangles can be united",
+      "unknown": "unknown error",
+      "print_too_large": "{path} would be over 4 GB, the most a 3MF file can be",
+      "slice_layer": "layers can be at most 80% as high as the nozzle is wide",
+      "slice_size": "a model is too large for the printer; the Split page can cut it into parts",
+      "edit_open": "\"{name}\" has holes in its surface: it can't be changed",
+      "edit_mesh": "only meshes with triangles can be changed",
+      "edit_nothing_left": "nothing would be left of \"{name}\"",
+      "edit_nothing_common": "these models have nothing in common",
+      "edit_apart": "the others don't go into \"{name}\": there is nothing to take out",
+      "edit_solid": "there is no shape of that size",
+      "edit_no_room": "there is no room for that joint there: both parts must touch, with enough material around it. Try further from the edge, or a smaller one"
     }
   },
   "models": {
@@ -157,14 +265,176 @@
     "delete": "Delete",
     "show_only": "Show only",
     "duplicate": "Duplicate",
+    "unite": "Unite",
     "show_all": "Show all",
     "hide_tooltip": "Hide the selected models",
     "delete_tooltip": "Delete the selected models",
     "show_only_tooltip": "Show the selected models and hide the others",
     "duplicate_tooltip": "Copy the selected models in place",
+    "unite_tooltip": "Make one model of the selected ones",
     "show_all_tooltip": "Show every model",
     "include_hidden": "Include hidden",
-    "include_hidden_tooltip": "Shift-click ranges and Select all also select hidden models"
+    "include_hidden_tooltip": "Shift-click ranges and Select all also select hidden models",
+    "show": "Show",
+    "focus": "Zoom in on it"
+  },
+  "section": {
+    "title": "Split for printing",
+    "note": "Splits the selected models, or every shown one if none is selected.",
+    "joint": "Joints",
+    "joint_type": {
+      "pegs": "Pegs and holes",
+      "tenons": "Tenons (long, strong)",
+      "dovetails": "Sliding dovetails (locked)",
+      "dowels": "Loose dowels",
+      "magnets": "Magnets (to buy)",
+      "none": "None (flat cuts, to glue)",
+      "auto": "Automatic (best for each cut)"
+    },
+    "clearance": "Clearance (mm)",
+    "clearance_tooltip": "Gap around each joint: more if parts don't go together, less if they are loose",
+    "orient": "Turn parts to need less support",
+    "assembled": "Keep parts assembled",
+    "assembled_tooltip": "Leave the parts where they are in the model instead of laying them out on the printer's bed",
+    "split": "Split",
+    "split_tooltip": "Cut the models into parts that fit the printer",
+    "export_parts": "Export parts\u2026",
+    "export_parts_tooltip": "Save each model to its own STL file",
+    "choose_folder": "Folder for the parts",
+    "guide": "Assembly guide\u2026",
+    "guide_tooltip": "Save a PDF that shows how to put the parts together, step by step",
+    "guide_dialog": "Save the assembly guide",
+    "guide_file": "{name} - assembly guide.pdf",
+    "guide_filter": "PDF files (*.pdf)|*.pdf",
+    "part_name": "{name} part {number}",
+    "dowels_name": "{name} dowels",
+    "running": "Splitting\u2026",
+    "failed": "A model was not split: see the tasks page.",
+    "result": "{name}: {parts} parts, {joints} joints, {plates} plate(s), about {support} cm\u00b3 of support.",
+    "result_fits": "{name} already fits the printer: nothing was cut.",
+    "result_cut": "{name}: cut into {parts} parts, held together by {joints} joints.",
+    "pieces": {
+      "dowels": "{count} dowel(s) of {size} mm, printed with the parts.",
+      "magnets": "{count} magnets of {size} mm, to buy."
+    },
+    "warning": {
+      "open_surface": "The model's surface has holes: check the parts in your slicer.",
+      "no_joint": "Too thin for joints, to be glued: {parts}.",
+      "small_part": "Very small parts: {parts}.",
+      "too_large": "Too large for the printer: {parts}.",
+      "weak_joint": "Joints too weak for these forces, to be glued as well: {parts}.",
+      "overloaded": "These forces are more than the model itself can safely bear, even in one piece.",
+      "loose_load": "Some of the model is not attached to what holds it: forces there were left out.",
+      "unsure_load": "The model is too thin, or held by too little, to work this out well: don't rely on these numbers."
+    },
+    "joint_types": "Joints used: {types}.",
+    "joints_of_type": "{type}: {count}",
+    "result_safety": "With these forces, the weakest joint holds {times} times the load.",
+    "result_safe": "With these forces, every joint holds more than {times} times the load.",
+    "loads": {
+      "title": "Forces",
+      "note": "Optional. Put what the model has to bear on it, and joints are made for it.",
+      "direction": "Direction",
+      "directions": {
+        "down": "Down",
+        "up": "Up",
+        "into": "Push in",
+        "out_of": "Pull out",
+        "left": "Left",
+        "right": "Right",
+        "front": "To the front",
+        "back": "To the back"
+      },
+      "newtons": "Strength (N)",
+      "newtons_tooltip": "In newtons: 10 N is the weight of about 1 kg. Changes the force picked in the list, if any",
+      "add_force": "Add forces",
+      "add_force_tooltip": "Then click on the model, wherever something pushes or pulls it",
+      "add_hold": "Add holds",
+      "add_hold_tooltip": "Then click on the model, wherever it is held. Without any, it stands on its base",
+      "hold": "Held here",
+      "list_tooltip": "Double click on one to edit it",
+      "moving": "Click where it should go on {name}. Escape leaves it where it is.",
+      "remove": "Remove",
+      "weight": "Count its own weight",
+      "weight_tooltip": "With the walls and infill of the Print page",
+      "show_strain": "Show strain",
+      "show_strain_tooltip": "Colour the model by how hard the forces work it",
+      "legend": "Blue: hardly strained. Red: the most strained. With the walls and infill of the Print page.",
+      "strained": "{name}: red is {percent} % of what is safe.",
+      "too_strained": "{name}: not safe where it is red, {percent} % of what is at worst.",
+      "joint_strained": "Joints: the most strained, between {below} and {above}, bears {percent} % of what is safe.",
+      "joint_too_strained": "Joints: not safe between {below} and {above}, {percent} % of what is at worst.",
+      "bare_joint": "Some parts bear a load with no joint between them: glue them.",
+      "edit": {
+        "title": "Edit force",
+        "as_is": "As it is now",
+        "newtons_tooltip": "In newtons: 10 N is the weight of about 1 kg",
+        "move": "Move\u2026",
+        "move_tooltip": "Then click on the model, where it should go",
+        "apply": "Apply",
+        "cancel": "Cancel"
+      }
+    },
+    "cut": {
+      "title": "Cut by hand",
+      "note": "Cut where you choose, with the joints above. Parts stay where they are.",
+      "show": "Show the cutting plane",
+      "show_tooltip": "Then drag its arrow in the view, or type where it goes",
+      "across": "Across",
+      "axes": {
+        "x": "X (left to right)",
+        "y": "Y (front to back)",
+        "z": "Z (bottom to top)"
+      },
+      "position": "Position (mm)",
+      "tilt": "Tilt around {axis} (\u00b0)",
+      "cut": "Cut",
+      "cut_tooltip": "Cut the models the plane goes through",
+      "misses": "The plane goes through none of the models."
+    },
+    "stage": {
+      "searching": "Looking for where to cut\u2026",
+      "cutting": "Cutting: {count} so far",
+      "joining": "Making the joints\u2026",
+      "finishing": "Turning the parts and laying them out ({count} joints)\u2026"
+    },
+    "assemble": "Show assembly",
+    "assemble_tooltip": "Watch the parts go back together in the 3D view, step by step",
+    "view_assembled": "Assembled view",
+    "view_assembled_tooltip": "See the parts put together as the whole model, and put forces on it. With Show strain, each joint is drawn in the colour of its own strain",
+    "assemble_none": "These parts no longer fit together: they were scaled, or some are gone."
+  },
+  "union": {
+    "model_name": "{name} union",
+    "running": "Uniting {count} models\u2026",
+    "result": "{name}: {count} models are now one.",
+    "result_apart": "{name}: {count} models are now one, in {solids} pieces that don't touch.",
+    "failed": "The models were not united: see the tasks page."
+  },
+  "guide": {
+    "title": "Assembly guide",
+    "fact": {
+      "parts": "Parts: {count}",
+      "plates": "Plates to print: {count}",
+      "steps": "Steps: {count}"
+    },
+    "plates": "Plates to print",
+    "plate": "Plate {number}",
+    "parts": "Parts",
+    "step": "Step {number}",
+    "dowel": "Dowel {size} mm",
+    "magnet": "Magnet {size} mm",
+    "printed": "printed",
+    "to_buy": "to buy",
+    "note": {
+      "push": "Push together.",
+      "dovetails": "Fit (1), then slide until it stops (2).",
+      "dowels": "Put a dowel in each hole, then push together.",
+      "magnets": "Glue a magnet in each hole. First check that they attract each other.",
+      "glue": "No joint here: glue the faces.",
+      "glue_some": "Glue the pieces that have no joint.",
+      "some_dowels": "Where both sides have a hole, put a dowel in it. Then push together."
+    }
   },
   "dialogs": {
     "info": "Info",
@@ -189,6 +459,12 @@
       "title_many": "Duplicate models",
       "message": "How many copies?",
       "prompt": "Copies:"
+    },
+    "overwrite_parts": {
+      "title": "Replace files",
+      "message": "{count} file(s) of this folder will be replaced. Continue?",
+      "confirm": "Replace",
+      "cancel": "Cancel"
     }
   },
   "viewer": {
@@ -199,7 +475,8 @@
       "title": "Export 3D model"
     },
     "filter": {
-      "stl": "STL files (*.stl)|*.stl|All files (*.*)|*.*"
+      "stl": "STL files (*.stl)|*.stl|All files (*.*)|*.*",
+      "export": "STL files (*.stl)|*.stl|3MF files, to print (*.3mf)|*.3mf|All files (*.*)|*.*"
     },
     "error": {
       "create": "Unable to create a new model: {error}",
@@ -234,5 +511,188 @@
     "text_hint": "Type here",
     "toggle_button": "ToggleButton",
     "example": "ExamplePanel - registry pipeline OK"
+  },
+  "print": {
+    "plate_file": "{name} - plate {number}",
+    "title": "Print",
+    "note": "Saves the selected models, or every shown one, as 3MF files with their colours for your slicer, or slices them here: one file for each plate.",
+    "slicer": {
+      "title": "Slicer",
+      "prusaslicer": "PrusaSlicer",
+      "bambustudio": "Bambu Studio, OrcaSlicer",
+      "any": "Any other (colours only)",
+      "splinter3d": "Splinter3D (G-code, ready to print)"
+    },
+    "quality": {
+      "title": "Quality",
+      "layer": "Layer height (mm)",
+      "walls": "Walls",
+      "infill": "Infill (%)",
+      "infill_tooltip": "How full the inside is",
+      "pattern": "Infill type",
+      "pattern_tooltip": "The lines inside. Triangles, cubic and gyroid are the stiffest all round for as much plastic",
+      "patterns": {
+        "line": "Lines",
+        "grid": "Grid",
+        "triangles": "Triangles",
+        "cubic": "Cubic",
+        "honeycomb": "Honeycomb",
+        "gyroid": "Gyroid",
+        "concentric": "Concentric"
+      },
+      "supports": "Supports",
+      "supports_tooltip": "Holds up what would print in the air",
+      "brim": "Brim",
+      "brim_tooltip": "A flat edge around each model, so it sticks to the plate better"
+    },
+    "machine": {
+      "title": "Printer and filament",
+      "set_up": "Set them up too",
+      "set_up_tooltip": "Replaces the slicer's own settings of them, with the code it starts prints with",
+      "note": "Leave this off if the slicer already knows your printer.",
+      "material": "Filament",
+      "nozzle": "Nozzle (mm)",
+      "temperature": "Nozzle (\u00b0C)",
+      "bed": "Plate (\u00b0C)"
+    },
+    "save": "Save 3MF\u2026",
+    "save_gcode": "Slice and save G-code\u2026",
+    "save_tooltip": "A file for each plate",
+    "preview": "Preview layers",
+    "preview_tooltip": "Slice the models, and look at what would be printed layer by layer before saving it",
+    "slicing": "Slicing\u2026",
+    "not_sliced": "Not sliced: {reason}.",
+    "obstacle": {
+      "resin": "The {printer} prints with resin: it has no use for G-code. Save a 3MF file for its own slicer instead.",
+      "own_files": "The {printer} expects files made by its own software, and may refuse this G-code. Save a 3MF file for that software instead."
+    },
+    "saved": "Saved {models} model(s) on {plates} plate(s):",
+    "sliced": "About {hours} h {minutes} min, {grams} g of filament, {layers} layers at most.",
+    "too_thin": "Warning: {percent}% of this is thinner than a line of plastic, and will be missing.",
+    "dialog": "Save for printing",
+    "filter": "3MF files (*.3mf)|*.3mf",
+    "filter_gcode": "G-code files (*.gcode)|*.gcode"
+  },
+  "assembly": {
+    "step": "Step {number} of {count}: {above} \u2192 {below}",
+    "done": "{name} is whole again",
+    "slide": "then slide until it stops",
+    "glue": "with glue",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous step",
+    "next": "Next step",
+    "speed": "Speed",
+    "loop": "Repeat",
+    "close": "Close: the parts go back to where they were",
+    "timeline": "Assembly timeline"
+  },
+  "layers": {
+    "at": "Layer {number} of {count}, {height} mm high",
+    "plate": "Plate {number} of {count}",
+    "plate_tooltip": "Which plate is shown",
+    "all_models": "All objects",
+    "some_models": "{number} of {count} objects",
+    "models_tooltip": "Which objects of the plate are shown. What is saved has them all",
+    "slider": "Layer shown",
+    "save": "Save G-code\u2026",
+    "save_tooltip": "Save the whole print: every plate, with everything on it",
+    "close": "Close: back to the models",
+    "kind": {
+      "brim": "Skirt and brim",
+      "support": "Supports",
+      "inner_wall": "Inner walls",
+      "outer_wall": "Outer walls",
+      "bridge": "Bridges",
+      "solid": "Top and bottom",
+      "infill": "Infill"
+    }
+  },
+  "edit": {
+    "title": "Shape and assemble",
+    "note": "Every change can be undone.",
+    "dowel_name": "{name} dowel",
+    "failed": "That didn't work: {problem}.",
+    "working": "Working\u2026",
+    "fit": {
+      "title": "Put parts together",
+      "note": "Lays a side of a part flat against a side of another. The two halves of a cut line up exactly.",
+      "tool": "Put two sides together",
+      "first": "Click a side of the part to move.",
+      "second": "Now click the side of the other part it goes against.",
+      "done": "Done. Both are selected, ready for joints below. Click another part to go on.",
+      "turn": "Turn it by 90\u00b0",
+      "turn_tooltip": "Turns the part moved last where it is, against the same side"
+    },
+    "joint": {
+      "title": "Joints by hand",
+      "note": "Each click makes one joint in both parts at once, so they always match.",
+      "select": "Select the two parts to join first.",
+      "kind": "Kind",
+      "kinds": {
+        "peg": "Round peg and hole",
+        "square_peg": "Square peg (can't turn)",
+        "dowel": "Separate dowel",
+        "magnet": "Magnets"
+      },
+      "on": "Click on",
+      "on_tooltip": "The part that gets the peg. The other one is not drawn while you place joints, so that you see where they touch.",
+      "size": "Width (mm)",
+      "length": "Length (mm)",
+      "length_tooltip": "How far it goes into the other part; for a dowel, into each; for a magnet, how thick it is",
+      "clearance": "Clearance (mm)",
+      "tool": "Place joints",
+      "click": "Click on {name} where the joint goes.",
+      "done": "{count} joint(s) made in both parts. Click for another one."
+    },
+    "solids": {
+      "title": "Add a shape",
+      "box": "Box",
+      "cylinder": "Cylinder",
+      "cone": "Cone",
+      "sphere": "Sphere",
+      "tube": "Tube",
+      "along_x": "Along X (mm)",
+      "along_y": "Along Y (mm)",
+      "height": "Height (mm)",
+      "diameter": "Diameter (mm)",
+      "top": "At the top (mm)",
+      "hole": "Hole (mm)",
+      "add": "Add",
+      "add_tooltip": "Adds it beside the other models"
+    },
+    "drill": {
+      "title": "Drill and place",
+      "depth": "Depth (mm)",
+      "through": "All the way through",
+      "tool": "Drill holes",
+      "click": "Click where the hole goes.",
+      "done": "Drilled. Click for another hole."
+    },
+    "ground": {
+      "tool": "Lay a side flat",
+      "click": "Click the side that goes on the ground.",
+      "done": "Done. Click another side to go on."
+    },
+    "mirror": "Mirror {axis}",
+    "mirror_tooltip": "Turns the selected models into what a mirror across {axis} would show",
+    "combine": {
+      "title": "Subtract and intersect",
+      "select": "Select two models or more first.",
+      "change": "Change",
+      "keep": "Keep the others",
+      "subtract": "Subtract the others",
+      "subtract_tooltip": "Takes the other selected models out of it",
+      "intersect": "Keep what is in all",
+      "intersect_tooltip": "Leaves of it only what is in all the selected models",
+      "done": "\"{name}\" was changed."
+    },
+    "measure": {
+      "title": "Measure",
+      "tool": "Measure between two points",
+      "first": "Click a point.",
+      "second": "Click another point.",
+      "result": "{distance} mm\nX {x}   Y {y}   Z {z}\nBetween the sides: {angle}\u00b0"
+    }
   }
 }

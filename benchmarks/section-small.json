@@ -1,0 +1,154 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    },
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          80,
+          80,
+          80
+        ]
+      }
+    },
+    {
+      "clear": true
+    }
+  ]
+}

@@ -234,12 +234,17 @@ namespace ui::dialogs
      * @endcode
      *
      * @param parent Parent window owning the dialog.
+     * @param start The color it opens on.
      *
      * @return Selected color, or std::nullopt if cancelled.
      */
-    inline std::optional<wxColour> pickColor(wxWindow* parent)
+    inline std::optional<wxColour> pickColor(wxWindow* parent, const wxColour& start = wxNullColour)
     {
-        wxColourDialog dlg(parent);
+        wxColourData data;
+        data.SetChooseFull(true);
+        if (start.IsOk())
+            data.SetColour(start);
+        wxColourDialog dlg(parent, &data);
 
         if (dlg.ShowModal() == wxID_OK)
             return dlg.GetColourData().GetColour();

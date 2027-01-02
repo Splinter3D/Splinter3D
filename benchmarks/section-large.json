@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/large/lucy.stl"
+    },
+    {
+      "section": {
+        "printer": "prusa-mk4s"
+      }
+    },
+    {
+      "export_parts": "section-large.out"
+    },
+    {
+      "assembly_guide": "section-large.out/guide.pdf"
+    }
+  ]
+}

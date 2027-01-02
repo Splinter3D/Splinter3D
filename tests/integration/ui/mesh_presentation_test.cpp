@@ -5,14 +5,17 @@
 #include <BRepBndLib.hxx>
 #include <Bnd_Box.hxx>
 #include <Poly_Triangulation.hxx>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 using Catch::Matchers::WithinAbs;
 using geometry::occt::Shape;
@@ -91,6 +94,68 @@ TEST_CASE("prepareMesh: the nodes, normals and triangles AIS_Shape would draw", 
     }
     // The shape is not changed (OCCT's own path adds normals to it).
     CHECK_FALSE(shape.mesh()->HasNormals());
+}
+
+TEST_CASE("prepareMesh: colours from blue to red", "[integration][ui][viewer]")
+{
+    const Shape        shape = Shape::fromSTL(kAssets / "ascii" / "cube.stl");
+    std::vector<float> shades(static_cast<std::size_t>(shape.mesh()->NbNodes()), 0.0F);
+    shades[1]           = 0.5F;
+    shades[2]           = 1.0F;
+    shades[3]           = 7.0F; // more than all is all
+    const auto prepared = prepareMesh(shape, &shades);
+    REQUIRE(prepared);
+    requireAsOCCT(*prepared, shape); // the rest is the same
+    REQUIRE(prepared->vertices->NbAttributes == 3);
+    const auto colour = [&](std::size_t v) {
+        std::array<std::uint8_t, 4> rgba{};
+        std::memcpy(rgba.data(), prepared->vertices->Data() + static_cast<std::size_t>(prepared->vertices->Stride) * v + 6 * sizeof(float), sizeof(rgba));
+        return rgba;
+    };
+    CHECK(colour(0)[2] > 2 * colour(0)[0]); // blue
+    CHECK(colour(1)[0] > 240);              // yellow
+    CHECK(colour(1)[1] > 240);
+    CHECK(colour(2)[0] > 10 * colour(2)[1]); // red
+    CHECK(colour(3) == colour(2));
+    CHECK(colour(0)[3] == 255);
+
+    shades.pop_back(); // of another mesh
+    CHECK(prepareMesh(shape, &shades)->vertices->NbAttributes == 2);
+}
+
+TEST_CASE("prepareMesh: sharp borders between colours", "[integration][ui][viewer][paint]")
+{
+    using application::service::Paint;
+    const Shape shape = Shape::fromSTL(kAssets / "ascii" / "cube.stl");
+    const auto  nodes = static_cast<std::size_t>(shape.mesh()->NbNodes());
+    const Paint blank(static_cast<std::size_t>(shape.triangleCount()));
+    const auto  at = [](const PreparedMesh& mesh, std::size_t triangle, int corner) {
+        std::array<std::uint8_t, 4> rgba{};
+        const auto                  vertex = static_cast<std::size_t>(mesh.indices->Index(static_cast<int>(3 * triangle) + corner));
+        std::memcpy(rgba.data(), mesh.vertices->Data() + static_cast<std::size_t>(mesh.vertices->Stride) * vertex + 6 * sizeof(float), sizeof(rgba));
+        return rgba;
+    };
+
+    // One colour all over: no more vertices than nodes.
+    const auto plain = prepareMesh(shape, nullptr, &blank);
+    REQUIRE(plain->vertices->NbAttributes == 3);
+    CHECK(static_cast<std::size_t>(plain->vertices->NbElements) == nodes);
+
+    // Each triangle has its colour at its three corners, whatever its neighbours have.
+    const auto paint    = blank.with({0, 1}, application::service::Rgb{255, 0, 0}).with({2}, application::service::Rgb{0, 0, 255});
+    const auto prepared = prepareMesh(shape, nullptr, &paint);
+    REQUIRE(prepared);
+    CHECK(static_cast<std::size_t>(prepared->vertices->NbElements) > nodes);
+    for (int corner = 0; corner < 3; ++corner)
+    {
+        CHECK(at(*prepared, 0, corner) == std::array<std::uint8_t, 4>{255, 0, 0, 255});
+        CHECK(at(*prepared, 1, corner) == std::array<std::uint8_t, 4>{255, 0, 0, 255});
+        CHECK(at(*prepared, 2, corner) == std::array<std::uint8_t, 4>{0, 0, 255, 255});
+        CHECK(at(*prepared, 3, corner) == at(*plain, 3, corner));
+    }
+
+    const Paint other(3); // of another mesh
+    CHECK(prepareMesh(shape, nullptr, &other)->vertices->NbAttributes == 2);
 }
 
 TEST_CASE("prepareMesh: only for mesh shapes", "[integration][ui][viewer]")

@@ -19,6 +19,10 @@
     {
       "name": "curl",
       "version>=": "8.15.0"
+    },
+    {
+      "name": "clipper2",
+      "version>=": "2.0.1"
     }
   ],
   "features": {

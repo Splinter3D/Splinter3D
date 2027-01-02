@@ -72,7 +72,8 @@ def main() -> int:
         clang_tidy = find_tool("clang-tidy", "CLANG_TIDY")
         cppcheck = find_tool("cppcheck", "CPPCHECK")
         source_dir = ROOT / "src"
-        units = [p for p in database_files(args.build_dir) if Path(p).is_relative_to(source_dir)]
+        units = [p for p in database_files(args.build_dir)
+                 if Path(p).is_relative_to(source_dir) and not p.endswith(".rc")]  # Windows resources: not C++
         sources = tracked_sources(ROOT)
         missing = sorted(
             p for p in sources if p.endswith(".cpp") and str((ROOT / p).resolve()) not in set(units)
@@ -81,7 +82,7 @@ def main() -> int:
         print(f"clang-tidy on {len(units)} translation units...", file=sys.stderr)
         tidy = run_clang_tidy(clang_tidy, args.build_dir, units, args.jobs)
         print("cppcheck...", file=sys.stderr)
-        cppcheck_xml = run_cppcheck(cppcheck, args.build_dir, source_dir, args.jobs)
+        cppcheck_xml = run_cppcheck(cppcheck, args.build_dir, args.build_dir, args.jobs, source_dir)
     except ToolError as error:
         print(error, file=sys.stderr)
         return 2

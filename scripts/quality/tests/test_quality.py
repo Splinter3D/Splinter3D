@@ -7,17 +7,17 @@ from quality.findings import Finding, dedupe, parse_clang_tidy, parse_cppcheck
 from quality.metrics import build_metrics, code_lines, compare
 from quality.render import render_summary
 
-ROOT = Path("/repo")
+ROOT = Path("/repo").resolve()  # C:\\repo on Windows
 
-TIDY_OUTPUT = """\
-/repo/src/ui/a.cpp:12:5: warning: use std::scoped_lock [modernize-use-scoped-lock]
+TIDY_OUTPUT = f"""\
+{ROOT}/src/ui/a.cpp:12:5: warning: use std::scoped_lock [modernize-use-scoped-lock]
    12 |     std::lock_guard<std::mutex> lock(m);
       |     ^
-/repo/src/geometry/b.hpp:3:7: warning: do not declare C-style arrays [cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays]
-/repo/src/geometry/b.hpp:3:7: warning: do not declare C-style arrays [cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays]
-/repo/src/ui/a.cpp:20:1: note: previous declaration is here
+{ROOT}/src/geometry/b.hpp:3:7: warning: do not declare C-style arrays [cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays]
+{ROOT}/src/geometry/b.hpp:3:7: warning: do not declare C-style arrays [cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays]
+{ROOT}/src/ui/a.cpp:20:1: note: previous declaration is here
 /usr/include/c++/v1/vector:40:1: warning: something in a system header [bugprone-foo]
-/repo/src/app/c.cpp:7:3: warning: an exception may be thrown in function '(lambda at /repo/src/app/c.cpp:7:3)' [bugprone-exception-escape]
+{ROOT}/src/app/c.cpp:7:3: warning: an exception may be thrown in function '(lambda at {ROOT}/src/app/c.cpp:7:3)' [bugprone-exception-escape]
 """
 
 CPPCHECK_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -56,8 +56,19 @@ class ParseTest(unittest.TestCase):
 
     def test_clang_tidy_message_has_no_absolute_path(self):
         message = parse_clang_tidy(TIDY_OUTPUT, ROOT)[-1].message
-        self.assertNotIn("/repo/", message)
+        self.assertNotIn(str(ROOT), message)
         self.assertIn("src/app/c.cpp:7:3", message)
+
+    def test_clang_tidy_paths_spelled_as_the_system_does(self):
+        path = ROOT / "src" / "app" / "c.cpp"
+        [only] = parse_clang_tidy(f"{path}:7:3: warning: thrown in '(lambda at {path}:9:1)' [misc-x]", ROOT)
+        self.assertEqual((only.file, only.line), ("src/app/c.cpp", 7))
+        self.assertNotIn(str(ROOT), only.message)
+
+    def test_clang_tidy_drive_letter_is_part_of_the_path(self):
+        for path in ("C:\\repo\\src\\a.cpp", "C:/repo/src/a.cpp"):  # read on any system
+            [only] = parse_clang_tidy(f"{path}:12:5: warning: m [misc-x]", ROOT)
+            self.assertEqual((only.line, only.message), (12, "m"))
 
     def test_cppcheck_errors_without_location_are_skipped(self):
         [only] = parse_cppcheck(CPPCHECK_XML, ROOT)

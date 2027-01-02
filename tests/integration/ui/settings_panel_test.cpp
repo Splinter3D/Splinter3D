@@ -1,5 +1,6 @@
 #include "platform/settings/settings_registry.hpp"
 #include "support/wx_helpers.hpp"
+#include "ui/framework/wx/theme/theme_manager.hpp"
 #include "ui/panels/settings_panel/settings_panel.hpp"
 #include "ui/panels/side_dock/side_dock.hpp"
 #include "ui/widgets/key_bind_button/key_bind_button.hpp"
@@ -138,9 +139,12 @@ TEST_CASE_METHOD(SettingsFixture, "SettingsPanel: a combination used twice is fl
     settings.set("test.key.b", "Ctrl+S");
     CHECK_FALSE(keys[0]->GetToolTipText().empty());
     CHECK_FALSE(keys[1]->GetToolTipText().empty());
+    const wxColour& error = ui::framework::wx::theme::ThemeManager::get().palette().error;
+    CHECK(keys[1]->GetForegroundColour() == error);
 
     settings.reset("test.key.b");
     CHECK(keys[1]->GetToolTipText().empty());
+    CHECK(keys[1]->GetForegroundColour() != error);
 }
 
 TEST_CASE("SettingsPanel: long labels wrap or shorten; nothing leaves the side dock", "[integration][ui][settings]")

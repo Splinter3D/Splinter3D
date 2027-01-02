@@ -48,6 +48,9 @@ namespace ui::framework::wx::events
             std::function<bool()> canRedo;
             // Each opens its side dock page, or closes it when it is the open one.
             std::function<void()> onModelsPanel;
+            std::function<void()> onSectionPanel;
+            std::function<void()> onPrintPanel;
+            std::function<void()> onEditPanel;
             std::function<void()> onTasksPanel;
             std::function<void()> onSettingsPanel;
             // False when nothing was selected (the key goes on to the focused control).
@@ -56,6 +59,8 @@ namespace ui::framework::wx::events
             std::function<bool()> onHideSelection;
             // Duplicates the selected models; false when nothing was selected (the key goes on).
             std::function<bool()> onDuplicateSelection;
+            // Makes one model of the selected ones; false when less than two were (the key goes on).
+            std::function<bool()> onUniteSelection;
             // Selects every model; false when there is none, or a text field
             // has the focus (the key goes on: it selects the text).
             std::function<bool()> onSelectAll;

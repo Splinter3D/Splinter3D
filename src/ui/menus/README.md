@@ -37,6 +37,11 @@ MainWindow::InitMenuBar() / SettingsWindow::InitMenuBar() / ...
 `Register()` only stores a recipe (`std::function`). Nothing is created until
 a window explicitly calls `Create()` for that id.
 
+`menu_model/` (`MenuModel`) is the exception: it opens where a model was
+clicked in the 3D view, for that model only, so `MainWindow::OfferActions()`
+makes one each time instead of asking the registry. What is chosen is done once
+the menu is gone, on the model's id: indices may have changed while it was open.
+
 ## Creating a new menu - step by step
 
 1. Reserve an id in `ui/framework/wx/ids/ids.hpp`, under the `menus`

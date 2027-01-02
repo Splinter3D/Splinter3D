@@ -72,29 +72,42 @@ class UnitsForTest(unittest.TestCase):
 
 
 class RebaseDatabaseTest(unittest.TestCase):
+    ROOT = Path("/repo").resolve()  # C:\\repo on Windows
+    BASE = Path("/tmp/base").resolve()
+
+    def rebase(self, **entry):
+        [rebased] = rebase_database([{"directory": f"{self.ROOT}/build", **entry}], self.ROOT, self.BASE)
+        return rebased
+
     def test_only_src_paths_move(self):
-        entry = {
-            "directory": "/repo/build",
-            "file": "/repo/src/ui/a.cpp",
-            "command": "c++ -I/repo/src -I/repo/build/generated -c /repo/src/ui/a.cpp",
-        }
-        [rebased] = rebase_database([entry], Path("/repo"), Path("/tmp/base"))
-        self.assertEqual(rebased["file"], "/tmp/base/src/ui/a.cpp")
-        self.assertIn("-I/repo/build/generated", rebased["command"])
-        self.assertIn("-c /tmp/base/src/ui/a.cpp", rebased["command"])
-        self.assertEqual(rebased["directory"], "/repo/build")
+        rebased = self.rebase(
+            file=f"{self.ROOT}/src/ui/a.cpp",
+            command=f"c++ -I{self.ROOT}/src -I{self.ROOT}/build/generated -c {self.ROOT}/src/ui/a.cpp",
+        )
+        self.assertEqual(rebased["file"], f"{self.BASE / 'src'}/ui/a.cpp")
+        self.assertIn(f"-I{self.ROOT}/build/generated", rebased["command"])
+        self.assertIn(f"-c {self.BASE / 'src'}/ui/a.cpp", rebased["command"])
+        self.assertEqual(rebased["directory"], f"{self.ROOT}/build")
 
     def test_include_directory_without_trailing_slash(self):
-        entry = {"directory": "/repo/build", "file": "/repo/src/a.cpp",
-                 "command": "c++ -I/repo/src -I/repo/src-extra -isystem /repo/src -c /repo/src/a.cpp"}
-        [rebased] = rebase_database([entry], Path("/repo"), Path("/tmp/base"))
-        self.assertEqual(rebased["command"],
-                         "c++ -I/tmp/base/src -I/repo/src-extra -isystem /tmp/base/src -c /tmp/base/src/a.cpp")
+        rebased = self.rebase(
+            file=f"{self.ROOT}/src/a.cpp",
+            command=f"c++ -I{self.ROOT}/src -I{self.ROOT}/src-extra -isystem {self.ROOT}/src -c {self.ROOT}/src/a.cpp",
+        )
+        src = self.BASE / "src"
+        self.assertEqual(rebased["command"], f"c++ -I{src} -I{self.ROOT}/src-extra -isystem {src} -c {src}/a.cpp")
 
     def test_arguments_form(self):
-        entry = {"directory": "/repo/build", "file": "/repo/src/a.cpp", "arguments": ["c++", "-I/repo/src", "/repo/src/a.cpp"]}
-        [rebased] = rebase_database([entry], Path("/repo"), Path("/tmp/base"))
-        self.assertEqual(rebased["arguments"], ["c++", "-I/tmp/base/src", "/tmp/base/src/a.cpp"])
+        rebased = self.rebase(file=f"{self.ROOT}/src/a.cpp", arguments=["c++", f"-I{self.ROOT}/src", f"{self.ROOT}/src/a.cpp"])
+        src = self.BASE / "src"
+        self.assertEqual(rebased["arguments"], ["c++", f"-I{src}", f"{src}/a.cpp"])
+
+    def test_paths_spelled_as_the_system_does(self):
+        # CMake writes C:\\repo\\src with one generator and C:/repo/src with another: were one left
+        # in place, the gate would compare the new version with itself.
+        for root in (str(self.ROOT), self.ROOT.as_posix()):
+            path = str(self.ROOT / "src" / "a.cpp").replace(str(self.ROOT), root)
+            self.assertEqual(Path(self.rebase(file=path)["file"]), self.BASE / "src" / "a.cpp")
 
 
 class RenderGateTest(unittest.TestCase):

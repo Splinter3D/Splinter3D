@@ -50,18 +50,19 @@ tests/
 │   └── wx_helpers.hpp             pumpEvents(), pumpUntil(), findDescendant<T>(), ScopedFrame<T>, sendMenuCommand()
 ├── unit/
 │   ├── core/          EventBus, findDataRoot, user dirs, signal flag
-│   ├── platform/      PreferenceManager, LocaleManager, Logger, benchmark, Singleton/NonCopyable
-│   ├── geometry/      Shape::fromSTL, Transform maths (toTrsf, gizmo drag deltas)
-│   ├── rendering/     Color, Palette
-│   └── application/   SceneService, BatchRunner
+│   ├── platform/      PreferenceManager, LocaleManager, Logger, benchmark, Singleton/NonCopyable, LoopTeam, graphics processors
+│   ├── geometry/      Shape::fromSTL, Transform maths (toTrsf, gizmo drag deltas), sectioning, joints, strain, unions, shaping and joints by hand, painting
+│   ├── rendering/     Color, Palette, drawings, PDF and zip files (read back by support/), the workshop and its light
+│   └── application/   SceneService, BatchRunner, section and union tasks, accelerator, forces on models, cutting plane, assembly guide and animation, scaling, shaping and assembling by hand, painting, 3MF files, slicing and its preview, which workshop, the printer catalog
 ├── integration/
 │   ├── support/wx_environment.cpp  Catch2 listener: starts wxWidgets once per run (see below)
 │   ├── platform/      the real assets/locale/*.json files through LocaleManager
-│   └── ui/            EventManager, TransformToolbar, ModelViewerPanel (real OCCT viewer),
+│   └── ui/            EventManager, TransformToolbar and its printer, ModelViewerPanel (real OCCT viewer),
 │                      MainWindow wiring, layouts + registries, theme, tr(), window lifecycle
 └── end_to_end/
     ├── splinter3d_e2e.py   locating/running the binary, STL reader, BatchTestCase base class
     ├── test_batch_mode.py  `splinter3D --batch` scenarios, exit codes, exported geometry
+    ├── test_benchmarks.py  scripts/run-benchmarks.py on the small scenarios
     └── test_gui_smoke.py   the GUI starts, stays up, and quits cleanly on SIGTERM / Ctrl+C
 ```
 
@@ -73,6 +74,10 @@ tests/
 - Tag test cases with their layer and subject, e.g. `"[platform][preference]"`.
 - Never depend on the current directory or on files outside the repo: use `tests::support::TempDir` / `TempCwd`, and `SPLINTER3D_TEST_ASSETS_DIR` for fixtures (`assets/stl/ascii/cube.stl` is a unit cube spanning 0..1; `assets/stl/binary/cube.stl` is centered on the origin).
 - Process-wide singletons: the `EventBus` is reset around every test case by `reset_globals_listener.cpp`. `LocaleManager` has per-instance state - construct your own instead of using `LocaleManager::get()`. Restore anything else global you touch (e.g. `ThemeManager`), since tests run in random order.
+- The same listener turns animations off in integration tests, unless they are tagged `[animation]`, and the workshop, unless `[workshop]`: the others are about neither, and faster without.
+
+- Benchmarks are hidden tests (`[.][perf]`): they print timings, check nothing, and never run with CTest. Run one by its tags, on an optimised build, e.g. `build/bin/splinter3D_unit_tests "[section][perf]"`. Whole scenarios are in [`benchmarks/`](../benchmarks/README.md).
+- What needs a graphics processor (`gpu_device_test.cpp`, `section_accelerator_test.cpp`) runs on each one found, and is skipped where there is none.
 
 ### Integration tests
 
@@ -81,7 +86,7 @@ tests/
 - Drive widgets by sending them events (`HandleWindowEvent`, `ProcessWindowEvent`, `sendMenuCommand`), then `pumpEvents()` if anything was deferred.
 - Own top-level windows with `ScopedFrame<T>`, which destroys them at scope exit. A window that closes itself (e.g. File > Exit) must not be in a `ScopedFrame`; track it with `wxWeakRef` and `pumpUntil([&] { return !ref; })`.
 - Call `ScopedFrame::showAndWait()` before anything needs OpenGL (the OCCT viewer is created on first use, and needs a realized window).
-- Anything that opens a modal dialog (`ModelViewerPanel::openFile()`/`saveFile()`, Help > About, `ui::dialogs::*` except `progress()`) cannot be driven; test the code behind it instead (e.g. `loadFile(path)`/`exportFile(path)`). The quit confirmation is replaced with `MainWindow::SetConfirmQuit()`, the "reload for the new language?" one with `MainWindow::SetConfirmReload()`.
+- Anything that opens a modal dialog (`ModelViewerPanel::openFile()`/`saveFile()`/`saveParts()`, Help > About, `ui::dialogs::*` except `progress()`) cannot be driven; test the code behind it instead (e.g. `loadFile(path)`/`exportFile(path)`/`exportParts(models, folder)`). The quit confirmation is replaced with `MainWindow::SetConfirmQuit()`, the "reload for the new language?" one with `MainWindow::SetConfirmReload()`, the "replace these files?" one with `ModelViewerPanel::SetConfirmOverwrite()`.
 - `loadFile()`, `exportFile()` and `newFile()` only start background tasks: wait with `pumpUntil([&] { return panel->tasks().idle(); })` before checking the scene (results are applied through events that pumping runs). Unit tests of `TaskManager` use `support/manual_poster.hpp` as their UI thread.
 - Code that saves preferences (theme and language menus) writes `./splinter3D.cfg`: run it inside a `TempCwd`.
 
@@ -104,13 +109,19 @@ splinter3D --batch script.json [--report report.json]
   "steps": [
     { "open": "models/cube.stl" },
     { "transform": { "target": 0, "move": [10, 0, 0], "rotate": [0, 0, 90] } },
+    { "scale": { "height": "12 cm" } },
+    { "paint": { "colour": "#1E88E5" } },
+    { "section": { "printer": "prusa-mk4s" } },
     { "export": "out/scene.stl" },
+    { "export_print": "out/scene.3mf" },
+    { "export_parts": "out/parts" },
+    { "assembly_guide": "out/guide.pdf" },
     { "clear": true }
   ]
 }
 ```
 
-- `open` imports an STL file (File > Open); `transform` sets a model's absolute placement like the toolbar fields (`target`: model index or `"all"`, the default; `move` in mm, `rotate` in degrees, omitted vectors are `[0, 0, 0]`); `convert` builds the B-Rep of models (`target` as for `transform`); `export` writes every model, each at its transform, to one STL file (File > Export); `clear` removes every model (File > New).
+- `open` imports an STL file (File > Open); `transform` sets a model's absolute placement like the toolbar fields (`target`: model index or `"all"`, the default; `move` in mm, `rotate` in degrees, omitted vectors are `[0, 0, 0]`); `scale` gives models the size wanted, `paint` a colour, and `export_print` writes them as 3MF files with their colours and print settings (every key of the three: [docs/PRINTING.md](../docs/PRINTING.md#in-a-script)); `convert` builds the B-Rep of models (`target` as for `transform`); `section` splits models into parts that fit a printer (`target` as for `transform`, and `printer` or `volume`; the forces to make joints for, if any; every key: [docs/SECTIONING.md](../docs/SECTIONING.md#in-a-script)); `cut` cuts them in two along a `plane` (same page); `union` makes one model of several (`target`: a list of indices, or `"all"`); `strain` tells in the log how strained forces make models, cutting nothing; `export` writes every model, each at its transform, to one STL file, in a folder that exists (File > Export); `export_parts` writes each to its own STL file, named after it, in a folder; `assembly_guide` writes how to put back together the models split so far, as a PDF file; `clear` removes every model (File > New).
 - Relative paths are resolved against the script's folder; paths are UTF-8.
 - Steps run in order and stop at the first failure. One line per step goes to stdout (an `open` line ends with the import time, e.g. `in 1.54 ms`), errors to stderr.
 - `--report` writes the measurements of every completed step as JSON (`time_ms`, `cpu_ms`, `cpu_cores`, `ram_bytes`, ...), also when a step fails. The performance CI runs the scenarios in [`benchmarks/`](../benchmarks/README.md) this way.

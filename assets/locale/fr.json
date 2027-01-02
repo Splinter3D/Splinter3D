@@ -5,6 +5,7 @@
     "section": {
       "general": "G\u00e9n\u00e9ral",
       "import": "Import",
+      "split": "D\u00e9coupe",
       "viewer": "Affichage",
       "keys": "Raccourcis clavier",
       "privacy": "Confidentialit\u00e9"
@@ -34,8 +35,20 @@
       "compute_brep": "Calculer les B-Reps \u00e0 l'import",
       "compute_brep_note": "Convertit chaque mod\u00e8le import\u00e9 en arri\u00e8re-plan ; lent et gourmand en m\u00e9moire sur les gros maillages."
     },
+    "split": {
+      "gpu": "Utiliser la carte graphique pour d\u00e9couper les grands mod\u00e8les",
+      "gpu_note": "Sans carte d\u00e9di\u00e9e, le circuit graphique int\u00e9gr\u00e9 est utilis\u00e9 s'il est plus rapide que le processeur. Les pi\u00e8ces sont les m\u00eames dans tous les cas."
+    },
     "viewer": {
-      "smooth_shading": "Lissage des surfaces"
+      "smooth_shading": "Lissage des surfaces",
+      "workshop": "Montrer les mod\u00e8les dans un atelier",
+      "workshop_note": "Sur ce qui convient \u00e0 leur taille r\u00e9elle : un plateau d'impression, un bureau, un socle ou le sol.",
+      "animations": "Animations",
+      "animations_note": "Compl\u00e8tes : les coupes se montrent pendant la d\u00e9coupe, les pi\u00e8ces glissent vers leurs plateaux et l'assemblage se joue. R\u00e9duites : rien de tout cela ne bouge, et l'assemblage passe d'une \u00e9tape \u00e0 l'autre quand vous le demandez. Pour les ordinateurs plus lents, ou pour gagner du temps.",
+      "animations_full": "Compl\u00e8tes",
+      "animations_low": "R\u00e9duites",
+      "click_menu": "Menu en cliquant sur un mod\u00e8le",
+      "click_menu_note": "Le masquer, en r\u00e9afficher d'autres, le d\u00e9placer, le d\u00e9couper... Sans lui, un clic ne fait que s\u00e9lectionner."
     },
     "keys": {
       "new": "Nouveau",
@@ -44,6 +57,7 @@
       "undo": "Annuler",
       "redo": "R\u00e9tablir",
       "model_management": "Panneau des mod\u00e8les",
+      "section_panel": "Panneau de d\u00e9coupe",
       "tasks_panel": "Panneau des t\u00e2ches",
       "settings_panel": "Panneau des param\u00e8tres",
       "fullscreen": "Plein \u00e9cran",
@@ -51,16 +65,25 @@
       "delete_model": "Supprimer le mod\u00e8le",
       "hide_selection": "Masquer les mod\u00e8les s\u00e9lectionn\u00e9s",
       "duplicate": "Dupliquer les mod\u00e8les s\u00e9lectionn\u00e9s",
+      "unite": "Unir les mod\u00e8les s\u00e9lectionn\u00e9s",
       "select_all": "S\u00e9lectionner tous les mod\u00e8les",
       "deselect": "Fermer l'outil et d\u00e9s\u00e9lectionner",
       "press": "Appuyez sur des touches\u2026",
       "none": "Aucun",
       "reset_tooltip": "Revenir au raccourci par d\u00e9faut",
-      "conflict": "Ce raccourci est aussi utilis\u00e9 par une autre action."
+      "conflict": "Ce raccourci est aussi utilis\u00e9 par une autre action.",
+      "print_panel": "Panneau d'impression",
+      "edit_panel": "Panneau de mise en forme"
     },
     "telemetry": {
       "enabled": "Envoyer des donn\u00e9es de performance anonymes",
       "note": "Envoie la dur\u00e9e des op\u00e9rations et votre mat\u00e9riel (OS, processeur, RAM) pour aider \u00e0 am\u00e9liorer Splinter3D. Aucun nom de fichier ni donn\u00e9e personnelle. D\u00e9tails : https://perf.splinter3d.com/privacy"
+    },
+    "appearance": {
+      "theme": "Th\u00e8me",
+      "dark": "Sombre",
+      "light": "Clair",
+      "system": "Comme le syst\u00e8me"
     }
   },
   "quit": "Quitter",
@@ -101,6 +124,10 @@
       "reload": "Recharger maintenant",
       "later": "Plus tard",
       "busy": "{count} t\u00e2che(s) en cours ou en attente : la nouvelle langue s'appliquera au prochain d\u00e9marrage."
+    },
+    "theme": {
+      "title": "Th\u00e8me",
+      "next_start": "Ce th\u00e8me sera utilis\u00e9 au prochain d\u00e9marrage de Splinter3D."
     }
   },
   "toolbar": {
@@ -108,13 +135,55 @@
       "move": "D\u00e9placer",
       "rotate": "Pivoter",
       "all_models": "Tous les mod\u00e8les",
-      "selected": "{count} s\u00e9lectionn\u00e9s"
+      "selected": "{count} s\u00e9lectionn\u00e9s",
+      "move_tooltip": "D\u00e9placer un mod\u00e8le",
+      "rotate_tooltip": "Faire pivoter un mod\u00e8le",
+      "scale": "Taille",
+      "scale_tooltip": "Donner \u00e0 un mod\u00e8le la taille voulue",
+      "paint": "Peindre",
+      "paint_tooltip": "Colorer les mod\u00e8les, pour imprimer en plusieurs couleurs"
     },
     "history": {
       "undo": "Annuler",
       "redo": "R\u00e9tablir",
       "undo_tooltip": "Annuler la derni\u00e8re modification des mod\u00e8les",
       "redo_tooltip": "R\u00e9tablir la derni\u00e8re modification annul\u00e9e"
+    },
+    "scene": {
+      "workshop": "Atelier",
+      "workshop_tooltip": "Montrer les mod\u00e8les dans un atelier, \u00e0 leur vraie taille"
+    },
+    "scale": {
+      "size_tooltip": "Sa taille voulue sur cet axe",
+      "unit_tooltip": "L'unit\u00e9 des tailles",
+      "percent_tooltip": "Sa taille voulue, par rapport \u00e0 celle d'origine",
+      "keep": "Garder les proportions",
+      "keep_tooltip": "Changer une taille change les autres d'autant"
+    },
+    "paint": {
+      "other": "Autre couleur\u2026",
+      "other_tooltip": "Choisir n'importe quelle couleur",
+      "eraser": "Gomme",
+      "eraser_tooltip": "Retirer la peinture",
+      "brush": "Pinceau",
+      "face": "Jusqu'aux ar\u00eates",
+      "model": "Mod\u00e8le entier",
+      "reach_tooltip": "Ce qu'un clic colore",
+      "diameter": "Taille",
+      "diameter_tooltip": "La largeur du pinceau",
+      "clear": "Retirer toute la peinture",
+      "clear_tooltip": "Retirer la peinture des mod\u00e8les s\u00e9lectionn\u00e9s, ou de tous"
+    },
+    "printer": {
+      "title": "Imprimante",
+      "tooltip": "L'imprimante pour laquelle tout est fait : d\u00e9coupe en pi\u00e8ces, fichiers 3MF et d\u00e9coupe en couches",
+      "custom": "Taille personnalis\u00e9e",
+      "size_tooltip": "Changer sa taille",
+      "volume": "Volume d'impression (mm)",
+      "round_bed": "Plateau rond",
+      "round_bed_tooltip": "X est son diam\u00e8tre",
+      "used": "Pour la {name} ({size}). Choisissez une autre imprimante en haut de la fen\u00eatre.",
+      "used_custom": "Pour une imprimante de {size}. Choisissez la v\u00f4tre en haut de la fen\u00eatre."
     }
   },
   "tasks": {
@@ -127,12 +196,34 @@
     "name": {
       "import": "Import de {name}",
       "export": "Export de {name}",
+      "export_parts": "Export de {count} pi\u00e8ce(s)",
+      "guide": "\u00c9criture de {name}",
       "move": "D\u00e9placement de {name}",
       "remove": "Suppression de {name}",
       "clear": "Vider la sc\u00e8ne",
       "convert": "Conversion de {name}",
       "precision_double": "Conversion de {name} en double pr\u00e9cision",
-      "precision_single": "Conversion de {name} en simple pr\u00e9cision"
+      "precision_single": "Conversion de {name} en simple pr\u00e9cision",
+      "section": "D\u00e9coupe de {name}",
+      "cut": "Couper {name}",
+      "union": "Unir {count} mod\u00e8les",
+      "strain": "Contraintes de {name}",
+      "scale": "Redimensionner {name}",
+      "scale_many": "Redimensionner {count} mod\u00e8les",
+      "paint": "Peindre {name}",
+      "print": "Exporter {name}",
+      "slice": "D\u00e9couper {name} en couches",
+      "slice_many": "{count} mod\u00e8les",
+      "solid": "Ajouter {name}",
+      "subtract": "Soustraire de {name}",
+      "intersect": "Garder ce que {name} a en commun",
+      "drill": "Percer {name}",
+      "ground": "Poser {name} \u00e0 plat",
+      "turn": "Tourner {name}",
+      "fit": "Placer {name} contre {other}",
+      "hand_joint": "Assembler {name} et {other}",
+      "mirror": "Mettre {name} en miroir",
+      "mirror_many": "Mettre {count} mod\u00e8les en miroir"
     },
     "status": {
       "queued": "En attente",
@@ -147,7 +238,24 @@
       "model_not_converted": "le mod\u00e8le \u00ab {name} \u00bb n'a pas pu \u00eatre converti",
       "export_cancelled": "export annul\u00e9",
       "export_failed": "impossible d'exporter vers {path}",
-      "unknown": "erreur inconnue"
+      "section_volume": "l'imprimante est trop petite pour d\u00e9couper ce mod\u00e8le",
+      "section_parts": "il faudrait plus de 500 pi\u00e8ces : v\u00e9rifiez la taille du mod\u00e8le et l'imprimante",
+      "section_mesh": "seul un maillage de triangles peut \u00eatre d\u00e9coup\u00e9",
+      "cut_misses": "le plan ne traverse pas ce mod\u00e8le",
+      "union_few": "il faut au moins deux mod\u00e8les pour une union",
+      "union_open": "la surface de \u00ab {name} \u00bb a des trous\u00a0: il ne peut pas \u00eatre uni",
+      "union_mesh": "seuls des maillages de triangles peuvent \u00eatre unis",
+      "unknown": "erreur inconnue",
+      "print_too_large": "{path} d\u00e9passerait 4 Go, le maximum d'un fichier 3MF",
+      "slice_layer": "la hauteur de couche ne peut d\u00e9passer 80 % du diam\u00e8tre de la buse",
+      "slice_size": "un mod\u00e8le est trop grand pour l'imprimante ; la page D\u00e9couper peut en faire plusieurs pi\u00e8ces",
+      "edit_open": "\u00ab {name} \u00bb a des trous dans sa surface : impossible de le modifier",
+      "edit_mesh": "seuls les maillages en triangles peuvent \u00eatre modifi\u00e9s",
+      "edit_nothing_left": "il ne resterait rien de \u00ab {name} \u00bb",
+      "edit_nothing_common": "ces mod\u00e8les n'ont rien en commun",
+      "edit_apart": "les autres n'entrent pas dans \u00ab {name} \u00bb : il n'y a rien \u00e0 enlever",
+      "edit_solid": "aucune forme n'a cette taille",
+      "edit_no_room": "il n'y a pas la place pour cet assemblage ici : les deux pi\u00e8ces doivent se toucher, avec assez de mati\u00e8re autour. Essayez plus loin du bord, ou plus petit"
     }
   },
   "models": {
@@ -157,14 +265,176 @@
     "delete": "Supprimer",
     "show_only": "Afficher seuls",
     "duplicate": "Dupliquer",
+    "unite": "Unir",
     "show_all": "Tout afficher",
     "hide_tooltip": "Masquer les mod\u00e8les s\u00e9lectionn\u00e9s",
     "delete_tooltip": "Supprimer les mod\u00e8les s\u00e9lectionn\u00e9s",
     "show_only_tooltip": "Afficher les mod\u00e8les s\u00e9lectionn\u00e9s et masquer les autres",
     "duplicate_tooltip": "Copier les mod\u00e8les s\u00e9lectionn\u00e9s sur place",
+    "unite_tooltip": "Faire un seul mod\u00e8le de ceux s\u00e9lectionn\u00e9s",
     "show_all_tooltip": "Afficher tous les mod\u00e8les",
     "include_hidden": "Inclure les masqu\u00e9s",
-    "include_hidden_tooltip": "Les plages Maj-clic et Tout s\u00e9lectionner s\u00e9lectionnent aussi les mod\u00e8les masqu\u00e9s"
+    "include_hidden_tooltip": "Les plages Maj-clic et Tout s\u00e9lectionner s\u00e9lectionnent aussi les mod\u00e8les masqu\u00e9s",
+    "show": "Afficher",
+    "focus": "Zoomer dessus"
+  },
+  "section": {
+    "title": "D\u00e9couper pour imprimer",
+    "note": "D\u00e9coupe les mod\u00e8les s\u00e9lectionn\u00e9s, ou tous ceux affich\u00e9s si aucun ne l'est.",
+    "joint": "Assemblage",
+    "joint_type": {
+      "pegs": "Chevilles et trous",
+      "tenons": "Tenons et mortaises (longs, solides)",
+      "dovetails": "Queues d'aronde (verrouill\u00e9es)",
+      "dowels": "Tourillons s\u00e9par\u00e9s",
+      "magnets": "Aimants (\u00e0 acheter)",
+      "none": "Aucun (coupes planes, \u00e0 coller)",
+      "auto": "Automatique (le meilleur pour chaque coupe)"
+    },
+    "clearance": "Jeu (mm)",
+    "clearance_tooltip": "Espace autour de chaque assemblage : plus si les pi\u00e8ces ne s'embo\u00eetent pas, moins si elles flottent",
+    "orient": "Tourner les pi\u00e8ces pour r\u00e9duire les supports",
+    "assembled": "Garder les pi\u00e8ces assembl\u00e9es",
+    "assembled_tooltip": "Laisser les pi\u00e8ces \u00e0 leur place dans le mod\u00e8le au lieu de les poser sur le plateau",
+    "split": "D\u00e9couper",
+    "split_tooltip": "Couper les mod\u00e8les en pi\u00e8ces qui tiennent dans l'imprimante",
+    "export_parts": "Exporter les pi\u00e8ces\u2026",
+    "export_parts_tooltip": "Enregistrer chaque mod\u00e8le dans son propre fichier STL",
+    "choose_folder": "Dossier pour les pi\u00e8ces",
+    "guide": "Guide de montage\u2026",
+    "guide_tooltip": "Enregistrer un PDF qui montre comment assembler les pi\u00e8ces, \u00e9tape par \u00e9tape",
+    "guide_dialog": "Enregistrer le guide de montage",
+    "guide_file": "{name} - guide de montage.pdf",
+    "guide_filter": "Fichiers PDF (*.pdf)|*.pdf",
+    "part_name": "{name} pi\u00e8ce {number}",
+    "dowels_name": "{name} tourillons",
+    "running": "D\u00e9coupe en cours\u2026",
+    "failed": "Un mod\u00e8le n'a pas \u00e9t\u00e9 d\u00e9coup\u00e9 : voir la page des t\u00e2ches.",
+    "result": "{name} : {parts} pi\u00e8ces, {joints} assemblages, {plates} plateau(x), environ {support} cm\u00b3 de supports.",
+    "result_fits": "{name} tient d\u00e9j\u00e0 dans l'imprimante : rien n'a \u00e9t\u00e9 coup\u00e9.",
+    "result_cut": "{name}\u00a0: coup\u00e9 en {parts} pi\u00e8ces, tenues par {joints} assemblages.",
+    "pieces": {
+      "dowels": "{count} tourillon(s) de {size} mm, imprim\u00e9(s) avec les pi\u00e8ces.",
+      "magnets": "{count} aimants de {size} mm, \u00e0 acheter."
+    },
+    "warning": {
+      "open_surface": "La surface du mod\u00e8le a des trous : v\u00e9rifiez les pi\u00e8ces dans votre slicer.",
+      "no_joint": "Trop fin pour un assemblage, \u00e0 coller : {parts}.",
+      "small_part": "Pi\u00e8ces tr\u00e8s petites : {parts}.",
+      "too_large": "Trop grandes pour l'imprimante\u00a0: {parts}.",
+      "weak_joint": "Assemblages trop faibles pour ces forces, \u00e0 coller en plus : {parts}.",
+      "overloaded": "Ces forces d\u00e9passent ce que le mod\u00e8le peut supporter sans risque, m\u00eame en une seule pi\u00e8ce.",
+      "loose_load": "Une partie du mod\u00e8le n'est pas reli\u00e9e \u00e0 ce qui le tient : les forces \u00e0 cet endroit sont ignor\u00e9es.",
+      "unsure_load": "Le mod\u00e8le est trop fin, ou tenu par trop peu, pour un calcul fiable : ne vous fiez pas \u00e0 ces chiffres."
+    },
+    "joint_types": "Assemblages utilis\u00e9s : {types}.",
+    "joints_of_type": "{type} : {count}",
+    "result_safety": "Avec ces forces, l'assemblage le plus faible tient {times} fois la charge.",
+    "result_safe": "Avec ces forces, chaque assemblage tient plus de {times} fois la charge.",
+    "loads": {
+      "title": "Forces",
+      "note": "Facultatif. Placer sur le mod\u00e8le ce qu'il devra supporter : les assemblages en tiennent compte.",
+      "direction": "Direction",
+      "directions": {
+        "down": "Vers le bas",
+        "up": "Vers le haut",
+        "into": "Pousser",
+        "out_of": "Tirer",
+        "left": "Vers la gauche",
+        "right": "Vers la droite",
+        "front": "Vers l'avant",
+        "back": "Vers l'arri\u00e8re"
+      },
+      "newtons": "Intensit\u00e9 (N)",
+      "newtons_tooltip": "En newtons : 10 N est le poids d'environ 1 kg. Modifie la force choisie dans la liste, s'il y en a une",
+      "add_force": "Ajouter des forces",
+      "add_force_tooltip": "Puis cliquer sur le mod\u00e8le, l\u00e0 o\u00f9 quelque chose le pousse ou le tire",
+      "add_hold": "Ajouter des points fixes",
+      "add_hold_tooltip": "Puis cliquer sur le mod\u00e8le, l\u00e0 o\u00f9 il est tenu. Sans point fixe, il repose sur sa base",
+      "hold": "Point fixe",
+      "list_tooltip": "Double-cliquer pour modifier",
+      "moving": "Cliquer sur {name}, \u00e0 l'endroit voulu. \u00c9chap : ne rien d\u00e9placer.",
+      "remove": "Retirer",
+      "weight": "Compter son propre poids",
+      "weight_tooltip": "Avec les parois et le remplissage de la page Imprimer",
+      "show_strain": "Montrer les contraintes",
+      "show_strain_tooltip": "Colorer le mod\u00e8le selon l'effort que les forces lui demandent",
+      "legend": "Bleu : peu sollicit\u00e9. Rouge : le plus sollicit\u00e9. Avec les parois et le remplissage de la page Imprimer.",
+      "strained": "{name} : le rouge est \u00e0 {percent} % de ce qui est s\u00fbr.",
+      "too_strained": "{name} : risqu\u00e9 l\u00e0 o\u00f9 c'est rouge, au pire {percent} % de ce qui est s\u00fbr.",
+      "joint_strained": "Joints : le plus sollicit\u00e9, entre {below} et {above}, est \u00e0 {percent} % de ce qui est s\u00fbr.",
+      "joint_too_strained": "Joints : risqu\u00e9 entre {below} et {above}, au pire {percent} % de ce qui est s\u00fbr.",
+      "bare_joint": "Des pi\u00e8ces portent une charge sans joint entre elles : collez-les.",
+      "edit": {
+        "title": "Modifier la force",
+        "as_is": "Telle quelle",
+        "newtons_tooltip": "En newtons : 10 N est le poids d'environ 1 kg",
+        "move": "D\u00e9placer\u2026",
+        "move_tooltip": "Puis cliquer sur le mod\u00e8le, \u00e0 l'endroit voulu",
+        "apply": "Appliquer",
+        "cancel": "Annuler"
+      }
+    },
+    "cut": {
+      "title": "Couper \u00e0 la main",
+      "note": "Coupez o\u00f9 vous voulez, avec les assemblages ci-dessus. Les pi\u00e8ces restent o\u00f9 elles sont.",
+      "show": "Afficher le plan de coupe",
+      "show_tooltip": "Faites ensuite glisser sa fl\u00e8che dans la vue, ou tapez o\u00f9 il passe",
+      "across": "En travers de",
+      "axes": {
+        "x": "X (gauche \u00e0 droite)",
+        "y": "Y (avant vers arri\u00e8re)",
+        "z": "Z (bas vers haut)"
+      },
+      "position": "Position (mm)",
+      "tilt": "Inclinaison sur {axis} (\u00b0)",
+      "cut": "Couper",
+      "cut_tooltip": "Couper les mod\u00e8les que le plan traverse",
+      "misses": "Le plan ne traverse aucun des mod\u00e8les."
+    },
+    "stage": {
+      "searching": "Recherche des endroits o\u00f9 couper\u2026",
+      "cutting": "D\u00e9coupe : {count} jusqu'ici",
+      "joining": "Cr\u00e9ation des assemblages\u2026",
+      "finishing": "Orientation et disposition des pi\u00e8ces ({count} assemblages)\u2026"
+    },
+    "assemble": "Voir l'assemblage",
+    "assemble_tooltip": "Regarder les pi\u00e8ces se remettre ensemble dans la vue 3D, \u00e9tape par \u00e9tape",
+    "view_assembled": "Vue assembl\u00e9e",
+    "view_assembled_tooltip": "Voir les pi\u00e8ces r\u00e9unies en un mod\u00e8le entier, et y placer des forces. Avec Montrer les contraintes, chaque joint a la couleur de sa propre contrainte",
+    "assemble_none": "Ces pi\u00e8ces ne vont plus ensemble : elles ont \u00e9t\u00e9 redimensionn\u00e9es, ou il en manque."
+  },
+  "union": {
+    "model_name": "{name} union",
+    "running": "Union de {count} mod\u00e8les\u2026",
+    "result": "{name}\u00a0: {count} mod\u00e8les n'en font plus qu'un.",
+    "result_apart": "{name}\u00a0: {count} mod\u00e8les n'en font plus qu'un, en {solids} morceaux qui ne se touchent pas.",
+    "failed": "Les mod\u00e8les n'ont pas \u00e9t\u00e9 unis\u00a0: voir la page des t\u00e2ches."
+  },
+  "guide": {
+    "title": "Guide de montage",
+    "fact": {
+      "parts": "Pi\u00e8ces : {count}",
+      "plates": "Plateaux \u00e0 imprimer : {count}",
+      "steps": "\u00c9tapes : {count}"
+    },
+    "plates": "Plateaux \u00e0 imprimer",
+    "plate": "Plateau {number}",
+    "parts": "Pi\u00e8ces",
+    "step": "\u00c9tape {number}",
+    "dowel": "Tourillon {size} mm",
+    "magnet": "Aimant {size} mm",
+    "printed": "imprim\u00e9",
+    "to_buy": "\u00e0 acheter",
+    "note": {
+      "push": "Embo\u00eeter.",
+      "dovetails": "Embo\u00eeter (1), puis faire glisser jusqu'\u00e0 la but\u00e9e (2).",
+      "dowels": "Mettre un tourillon dans chaque trou, puis embo\u00eeter.",
+      "magnets": "Coller un aimant dans chaque trou. V\u00e9rifier d'abord qu'ils s'attirent.",
+      "glue": "Pas d'assemblage ici : coller les faces.",
+      "glue_some": "Coller les pi\u00e8ces sans assemblage.",
+      "some_dowels": "L\u00e0 o\u00f9 les deux c\u00f4t\u00e9s ont un trou, mettre un tourillon. Puis embo\u00eeter."
+    }
   },
   "dialogs": {
     "info": "Information",
@@ -189,6 +459,12 @@
       "title_many": "Dupliquer les mod\u00e8les",
       "message": "Combien de copies ?",
       "prompt": "Copies :"
+    },
+    "overwrite_parts": {
+      "title": "Remplacer des fichiers",
+      "message": "{count} fichier(s) de ce dossier seront remplac\u00e9s. Continuer ?",
+      "confirm": "Remplacer",
+      "cancel": "Annuler"
     }
   },
   "viewer": {
@@ -199,7 +475,8 @@
       "title": "Exporter un mod\u00e8le 3D"
     },
     "filter": {
-      "stl": "Fichiers STL (*.stl)|*.stl|Tous les fichiers (*.*)|*.*"
+      "stl": "Fichiers STL (*.stl)|*.stl|Tous les fichiers (*.*)|*.*",
+      "export": "Fichiers STL (*.stl)|*.stl|Fichiers 3MF, pour imprimer (*.3mf)|*.3mf|Tous les fichiers (*.*)|*.*"
     },
     "error": {
       "create": "Impossible de cr\u00e9er un nouveau mod\u00e8le : {error}",
@@ -234,5 +511,188 @@
     "text_hint": "Saisissez ici",
     "toggle_button": "Bouton bascule",
     "example": "ExamplePanel - pipeline du registre OK"
+  },
+  "print": {
+    "plate_file": "{name} - plateau {number}",
+    "title": "Imprimer",
+    "note": "Enregistre les mod\u00e8les s\u00e9lectionn\u00e9s, ou tous ceux affich\u00e9s, en fichiers 3MF avec leurs couleurs pour votre logiciel de d\u00e9coupe, ou les d\u00e9coupe en couches ici : un fichier pour chaque plateau.",
+    "slicer": {
+      "title": "Logiciel de d\u00e9coupe",
+      "prusaslicer": "PrusaSlicer",
+      "bambustudio": "Bambu Studio, OrcaSlicer",
+      "any": "Tout autre (couleurs seules)",
+      "splinter3d": "Splinter3D (G-code, pr\u00eat \u00e0 imprimer)"
+    },
+    "quality": {
+      "title": "Qualit\u00e9",
+      "layer": "Hauteur de couche (mm)",
+      "walls": "Parois",
+      "infill": "Remplissage (%)",
+      "infill_tooltip": "\u00c0 quel point l'int\u00e9rieur est plein",
+      "pattern": "Motif de remplissage",
+      "pattern_tooltip": "Les lignes \u00e0 l'int\u00e9rieur. Triangles, cubique et gyro\u00efde sont les plus rigides en tous sens pour autant de plastique",
+      "patterns": {
+        "line": "Lignes",
+        "grid": "Grille",
+        "triangles": "Triangles",
+        "cubic": "Cubique",
+        "honeycomb": "Nid d'abeille",
+        "gyroid": "Gyro\u00efde",
+        "concentric": "Concentrique"
+      },
+      "supports": "Supports",
+      "supports_tooltip": "Soutient ce qui s'imprimerait dans le vide",
+      "brim": "Bordure",
+      "brim_tooltip": "Un bord plat autour de chaque mod\u00e8le, pour mieux coller au plateau"
+    },
+    "machine": {
+      "title": "Imprimante et filament",
+      "set_up": "Les r\u00e9gler aussi",
+      "set_up_tooltip": "Remplace les r\u00e9glages que le logiciel en a, avec le code qui d\u00e9marre ses impressions",
+      "note": "Laissez d\u00e9sactiv\u00e9 si le logiciel conna\u00eet d\u00e9j\u00e0 votre imprimante.",
+      "material": "Filament",
+      "nozzle": "Buse (mm)",
+      "temperature": "Buse (\u00b0C)",
+      "bed": "Plateau (\u00b0C)"
+    },
+    "save": "Enregistrer en 3MF\u2026",
+    "save_gcode": "D\u00e9couper et enregistrer le G-code\u2026",
+    "save_tooltip": "Un fichier pour chaque plateau",
+    "preview": "Aper\u00e7u des couches",
+    "preview_tooltip": "D\u00e9couper les mod\u00e8les, et regarder couche par couche ce qui serait imprim\u00e9 avant de l'enregistrer",
+    "slicing": "D\u00e9coupe en couches\u2026",
+    "not_sliced": "Rien de d\u00e9coup\u00e9 en couches : {reason}.",
+    "obstacle": {
+      "resin": "La {printer} imprime avec de la r\u00e9sine : le G-code ne lui sert \u00e0 rien. Enregistrez plut\u00f4t un fichier 3MF pour son propre logiciel.",
+      "own_files": "La {printer} attend des fichiers faits par son propre logiciel, et peut refuser ce G-code. Enregistrez plut\u00f4t un fichier 3MF pour ce logiciel."
+    },
+    "saved": "{models} mod\u00e8le(s) enregistr\u00e9(s) sur {plates} plateau(x) :",
+    "sliced": "Environ {hours} h {minutes} min, {grams} g de filament, {layers} couches au plus.",
+    "too_thin": "Attention : {percent} % de l'ensemble est plus fin qu'une ligne de plastique et manquera.",
+    "dialog": "Enregistrer pour imprimer",
+    "filter": "Fichiers 3MF (*.3mf)|*.3mf",
+    "filter_gcode": "Fichiers G-code (*.gcode)|*.gcode"
+  },
+  "assembly": {
+    "step": "\u00c9tape {number} sur {count} : {above} \u2192 {below}",
+    "done": "{name} est de nouveau entier",
+    "slide": "puis glisser jusqu'\u00e0 la but\u00e9e",
+    "glue": "avec de la colle",
+    "play": "Lire",
+    "pause": "Pause",
+    "previous": "\u00c9tape pr\u00e9c\u00e9dente",
+    "next": "\u00c9tape suivante",
+    "speed": "Vitesse",
+    "loop": "R\u00e9p\u00e9ter",
+    "close": "Fermer : les pi\u00e8ces retournent \u00e0 leur place",
+    "timeline": "Chronologie de l'assemblage"
+  },
+  "layers": {
+    "at": "Couche {number} sur {count}, \u00e0 {height} mm de haut",
+    "plate": "Plateau {number} sur {count}",
+    "plate_tooltip": "Le plateau affich\u00e9",
+    "all_models": "Tous les objets",
+    "some_models": "{number} objets sur {count}",
+    "models_tooltip": "Les objets du plateau \u00e0 afficher. L'enregistrement les contient tous",
+    "slider": "Couche affich\u00e9e",
+    "save": "Enregistrer le G-code\u2026",
+    "save_tooltip": "Enregistrer toute l'impression : chaque plateau, avec tout ce qui s'y trouve",
+    "close": "Fermer : retour aux mod\u00e8les",
+    "kind": {
+      "brim": "Jupe et bordure",
+      "support": "Supports",
+      "inner_wall": "Parois int\u00e9rieures",
+      "outer_wall": "Parois ext\u00e9rieures",
+      "bridge": "Ponts",
+      "solid": "Dessus et dessous",
+      "infill": "Remplissage"
+    }
+  },
+  "edit": {
+    "title": "Mettre en forme et assembler",
+    "note": "Chaque modification peut \u00eatre annul\u00e9e.",
+    "dowel_name": "{name} tourillon",
+    "failed": "Cela n'a pas march\u00e9 : {problem}.",
+    "working": "En cours\u2026",
+    "fit": {
+      "title": "Assembler des pi\u00e8ces",
+      "note": "Plaque une face d'une pi\u00e8ce contre une face d'une autre. Les deux moiti\u00e9s d'une coupe s'alignent exactement.",
+      "tool": "R\u00e9unir deux faces",
+      "first": "Cliquez sur une face de la pi\u00e8ce \u00e0 d\u00e9placer.",
+      "second": "Cliquez maintenant sur la face de l'autre pi\u00e8ce o\u00f9 elle doit aller.",
+      "done": "C'est fait. Les deux sont s\u00e9lectionn\u00e9es, pr\u00eates pour les liaisons ci-dessous. Cliquez sur une autre pi\u00e8ce pour continuer.",
+      "turn": "La tourner de 90\u00b0",
+      "turn_tooltip": "Tourne la derni\u00e8re pi\u00e8ce d\u00e9plac\u00e9e sur place, contre la m\u00eame face"
+    },
+    "joint": {
+      "title": "Liaisons \u00e0 la main",
+      "note": "Chaque clic cr\u00e9e une liaison dans les deux pi\u00e8ces \u00e0 la fois : elles correspondent toujours.",
+      "select": "S\u00e9lectionnez d'abord les deux pi\u00e8ces \u00e0 relier.",
+      "kind": "Type",
+      "kinds": {
+        "peg": "Tenon rond et trou",
+        "square_peg": "Tenon carr\u00e9 (ne tourne pas)",
+        "dowel": "Tourillon s\u00e9par\u00e9",
+        "magnet": "Aimants"
+      },
+      "on": "Cliquer sur",
+      "on_tooltip": "La pi\u00e8ce qui re\u00e7oit le tenon. L'autre n'est pas dessin\u00e9e pendant que vous placez les liaisons, pour voir o\u00f9 elles se touchent.",
+      "size": "Largeur (mm)",
+      "length": "Longueur (mm)",
+      "length_tooltip": "Profondeur dans l'autre pi\u00e8ce ; pour un tourillon, dans chacune ; pour un aimant, son \u00e9paisseur",
+      "clearance": "Jeu (mm)",
+      "tool": "Placer des liaisons",
+      "click": "Cliquez sur {name} \u00e0 l'endroit de la liaison.",
+      "done": "{count} liaison(s) dans les deux pi\u00e8ces. Cliquez pour en ajouter une."
+    },
+    "solids": {
+      "title": "Ajouter une forme",
+      "box": "Pav\u00e9",
+      "cylinder": "Cylindre",
+      "cone": "C\u00f4ne",
+      "sphere": "Sph\u00e8re",
+      "tube": "Tube",
+      "along_x": "Selon X (mm)",
+      "along_y": "Selon Y (mm)",
+      "height": "Hauteur (mm)",
+      "diameter": "Diam\u00e8tre (mm)",
+      "top": "En haut (mm)",
+      "hole": "Trou (mm)",
+      "add": "Ajouter",
+      "add_tooltip": "L'ajoute \u00e0 c\u00f4t\u00e9 des autres mod\u00e8les"
+    },
+    "drill": {
+      "title": "Percer et poser",
+      "depth": "Profondeur (mm)",
+      "through": "De part en part",
+      "tool": "Percer des trous",
+      "click": "Cliquez \u00e0 l'endroit du trou.",
+      "done": "Perc\u00e9. Cliquez pour un autre trou."
+    },
+    "ground": {
+      "tool": "Poser sur une face",
+      "click": "Cliquez sur la face \u00e0 poser au sol.",
+      "done": "C'est fait. Cliquez sur une autre face pour continuer."
+    },
+    "mirror": "Miroir {axis}",
+    "mirror_tooltip": "Remplace les mod\u00e8les s\u00e9lectionn\u00e9s par leur image dans un miroir perpendiculaire \u00e0 {axis}",
+    "combine": {
+      "title": "Soustraire et croiser",
+      "select": "S\u00e9lectionnez d'abord au moins deux mod\u00e8les.",
+      "change": "Modifier",
+      "keep": "Garder les autres",
+      "subtract": "Soustraire les autres",
+      "subtract_tooltip": "Enl\u00e8ve de celui-ci les autres mod\u00e8les s\u00e9lectionn\u00e9s",
+      "intersect": "Garder la partie commune",
+      "intersect_tooltip": "N'en laisse que ce qui est dans tous les mod\u00e8les s\u00e9lectionn\u00e9s",
+      "done": "\u00ab {name} \u00bb a \u00e9t\u00e9 modifi\u00e9."
+    },
+    "measure": {
+      "title": "Mesurer",
+      "tool": "Mesurer entre deux points",
+      "first": "Cliquez sur un point.",
+      "second": "Cliquez sur un autre point.",
+      "result": "{distance} mm\nX {x}   Y {y}   Z {z}\nEntre les faces : {angle}\u00b0"
+    }
   }
 }

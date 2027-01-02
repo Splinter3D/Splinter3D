@@ -3,20 +3,23 @@
 #include "application/tasks/task_manager.hpp"
 #include "ui/framework/wx/flags/flags.hpp"
 #include "ui/framework/wx/locale/locale.hpp"
+#include "ui/framework/wx/theme/theme_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 #include <wx/gauge.h>
-#include <wx/settings.h>
 
 using ui::framework::wx::locale::tr;
+using ui::framework::wx::theme::Role;
+using ui::framework::wx::theme::ThemeManager;
 
 namespace ui::panels
 {
     namespace
     {
-        constexpr int kWidth           = 260;
+        constexpr int kWidth           = 300;
+        constexpr int kInset           = 10; // in a card
         constexpr int kGaugeRange      = 100;
         constexpr int kPulseIntervalMs = 100;
 
@@ -32,11 +35,11 @@ namespace ui::panels
 
         auto* root  = new wxBoxSizer(wxVERTICAL);
         auto* title = new wxStaticText(this, wxID_ANY, tr("tasks.title"));
-        title->SetFont(title->GetFont().Bold());
+        ThemeManager::setRole(title, Role::Heading);
         root->Add(title, 0, wxALL, 8);
 
         empty_ = new wxStaticText(this, wxID_ANY, tr("tasks.empty"));
-        empty_->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+        ThemeManager::setRole(empty_, Role::Muted);
         root->Add(empty_, 0, wxLEFT | wxRIGHT, 8);
 
         root->Add(list_, 0, ui::framework::wx::combineFlags(wxEXPAND, wxLEFT, wxRIGHT), 8);
@@ -82,6 +85,7 @@ namespace ui::panels
         Card card;
         card.id    = snapshot.id;
         card.panel = new wxPanel(this, wxID_ANY);
+        ThemeManager::setRole(card.panel, Role::Card);
 
         auto* sizer = new wxBoxSizer(wxVERTICAL);
         auto* row   = new wxBoxSizer(wxHORIZONTAL);
@@ -94,11 +98,15 @@ namespace ui::panels
 
         card.gauge  = new wxGauge(card.panel, wxID_ANY, kGaugeRange, wxDefaultPosition, wxSize(-1, 8));
         card.status = new wxStaticText(card.panel, wxID_ANY, "");
+        ThemeManager::setRole(card.status, Role::Muted);
 
         sizer->Add(row, 0, wxEXPAND);
-        sizer->Add(card.gauge, 0, ui::framework::wx::combineFlags(wxEXPAND, wxTOP, wxBOTTOM), 4);
+        sizer->Add(card.gauge, 0, ui::framework::wx::combineFlags(wxEXPAND, wxTOP, wxBOTTOM), 6);
         sizer->Add(card.status, 0, wxEXPAND);
-        card.panel->SetSizer(sizer);
+        auto* inset = new wxBoxSizer(wxVERTICAL);
+        inset->Add(sizer, 1, wxEXPAND | wxALL, kInset);
+        card.panel->SetSizer(inset);
+        ThemeManager::get().apply(card.panel);
 
         // Acting inside the click handler could destroy the button that is
         // being clicked (cancel() removes the card); act once it returns.
@@ -144,7 +152,7 @@ namespace ui::panels
             default:
                 break;
         }
-        card.status->Wrap(kWidth - 16);
+        card.status->Wrap(kWidth - 16 - 2 * kInset);
 
         // Running cards are refreshed (and indeterminate bars animated) by
         // the timer: progress notifications are throttled and may skip the

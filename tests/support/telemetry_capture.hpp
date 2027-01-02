@@ -65,7 +65,7 @@ namespace tests::support
         {
             std::vector<nlohmann::json> matching;
             for (auto& sample : samples())
-                if (sample.at("operation") == operation)
+                if (sample.at("operation").get<std::string>() == operation)
                     matching.push_back(std::move(sample));
             return matching;
         }

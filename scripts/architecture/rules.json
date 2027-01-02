@@ -50,6 +50,12 @@
       "allowed_in": [
         "*"
       ]
+    },
+    "clipper2": {
+      "match": "^clipper2/",
+      "allowed_in": [
+        "geometry/slicing"
+      ]
     }
   }
 }

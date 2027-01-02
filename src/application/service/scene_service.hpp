@@ -1,5 +1,6 @@
 #pragma once
 
+#include "application/service/paint.hpp"
 #include "application/service/scene_geometry.hpp"
 #include "geometry/occt/progress.hpp"
 #include "platform/benchmark/benchmark.hpp"
@@ -47,6 +48,19 @@ namespace application::service
             // task for operations that need real topology. Empty until then.
             std::optional<geometry::occt::Shape> brep;
             platform::benchmark::Duration        loadDuration{};
+            // What its shape was scaled by since it came in.
+            Linear stretch;
+            // The colours of its triangles; null if none has any.
+            std::shared_ptr<const Paint> paint;
+        };
+
+        /** @brief What a change of a model's size or colours gives it, all at once. */
+        struct Form
+        {
+            geometry::occt::Shape        shape;
+            geometry::occt::Transform    transform;
+            Linear                       stretch;
+            std::shared_ptr<const Paint> paint;
         };
 
         /**
@@ -114,6 +128,12 @@ namespace application::service
          * stay. False if there is no such model.
          */
         bool setShape(ModelId id, geometry::occt::Shape shape);
+
+        /**
+         * @brief Gives a model another form. Its B-Rep is forgotten, if the
+         * shape changes. False if there is no such model.
+         */
+        bool setForm(ModelId id, Form form);
 
         /** @brief The model's cached B-Rep, or nullptr if not converted (or no such model). */
         [[nodiscard]] const geometry::occt::Shape* brep(ModelId id) const noexcept;
@@ -197,6 +217,8 @@ namespace application::service
     /// The Dispatcher operation click indices are built under, by the viewer and batch mode alike (one learned profile).
     inline constexpr const char* kPickIndexOperation = "viewer.pick_index";
 
+    /// Dispatcher operation: the box around a large model as it is placed.
+    inline constexpr const char* kBoundsOperation = "viewer.bounds";
     /// The Dispatcher operation a large mesh's display data (normals, GPU buffers) is prepared under, off the UI thread.
     inline constexpr const char* kDisplayPrepareOperation = "viewer.display.prepare";
     /// Telemetry: the display step's work on the UI thread, with its longest frame (how long the UI froze).

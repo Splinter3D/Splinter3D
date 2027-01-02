@@ -1,5 +1,6 @@
 #include "batch_mode.hpp"
 
+#include "application/service/printer_catalog.hpp"
 #include "application/service/scene_service.hpp"
 #include "application/workflow/batch_runner.hpp"
 #include "core/utils/data_root.hpp"
@@ -69,10 +70,11 @@ namespace app::cli
             return kBatchUsageError;
         }
 
+        using application::service::PrinterCatalog;
+        const auto                         dataRoot = dataRootOf(args.front());
         application::service::SceneService scene;
-        application::workflow::BatchRunner runner(scene, std::cout);
+        application::workflow::BatchRunner runner(scene, std::cout, PrinterCatalog::loadOrEmpty(dataRoot / "assets" / PrinterCatalog::kAsset));
         auto&                              dispatcher = platform::threading::Dispatcher::getInstance();
-        const auto                         dataRoot   = dataRootOf(args.front());
         // Scripts and their output are machine-read: keep the messages in English.
         platform::locale::LocaleManager::get().init((dataRoot / "assets" / "locale").string());
         platform::locale::LocaleManager::get().setLanguage("en");

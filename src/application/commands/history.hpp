@@ -62,6 +62,9 @@ namespace application::commands
         /** @brief The state to go forward to (current is kept for undo()); empty if there is none. */
         [[nodiscard]] std::optional<State> redo(State current);
 
+        /** @brief The models of every state undo() and redo() can go to, each once. */
+        [[nodiscard]] std::vector<service::ModelId> models() const;
+
         void clear() noexcept;
 
       private:

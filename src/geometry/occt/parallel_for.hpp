@@ -72,4 +72,34 @@ namespace geometry::occt
     /** @brief A vector whose new elements start uninitialised (see DefaultInitAllocator): write every one before reading it. */
     template <typename T>
     using UninitializedVector = std::vector<T, DefaultInitAllocator<T>>;
+
+    /**
+     * @brief DefaultInitAllocator for types whose members have default
+     * values: elements a resize() adds don't get them.
+     */
+    template <typename T>
+    struct RawAllocator : DefaultInitAllocator<T>
+    {
+        static_assert(std::is_trivially_copyable_v<T> && std::is_aggregate_v<T>, "allocating memory must be enough to create one");
+
+        RawAllocator() = default;
+
+        template <typename U>
+        explicit RawAllocator(const RawAllocator<U>& /*other*/) noexcept
+        { }
+
+        template <typename U>
+        static void construct(U* /*at*/) noexcept
+        { }
+
+        template <typename U, typename... Args>
+        static void construct(U* at, Args&&... args)
+        {
+            ::new (static_cast<void*>(at)) U(std::forward<Args>(args)...);
+        }
+    };
+
+    /** @brief UninitializedVector for those types. */
+    template <typename T>
+    using RawVector = std::vector<T, RawAllocator<T>>;
 } // namespace geometry::occt

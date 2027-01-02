@@ -57,11 +57,15 @@ namespace ui::framework::wx::events
                 frame,
                 std::map<std::string, std::function<bool()>>{
                     {"keys.model_management", always(std::move(callbacks.onModelsPanel))},
+                    {"keys.section_panel", always(std::move(callbacks.onSectionPanel))},
+                    {"keys.print_panel", always(std::move(callbacks.onPrintPanel))},
+                    {"keys.edit_panel", always(std::move(callbacks.onEditPanel))},
                     {"keys.tasks_panel", always(std::move(callbacks.onTasksPanel))},
                     {"keys.settings_panel", always(std::move(callbacks.onSettingsPanel))},
                     {"keys.delete_model", std::move(callbacks.onDeleteSelection)},
                     {"keys.hide_selection", std::move(callbacks.onHideSelection)},
                     {"keys.duplicate", std::move(callbacks.onDuplicateSelection)},
+                    {"keys.unite", std::move(callbacks.onUniteSelection)},
                     {"keys.select_all", std::move(callbacks.onSelectAll)},
                     {"keys.deselect", std::move(callbacks.onDeselect)},
                 }));

@@ -89,7 +89,28 @@ namespace application::service
         const auto index = indexOf(id);
         if (!index)
             return false;
-        models_[*index].shape = std::move(shape);
+        auto& model = models_[*index];
+        model.shape = std::move(shape);
+        if (model.paint && model.paint->size() != static_cast<std::size_t>(model.shape.triangleCount()))
+            model.paint.reset(); // that of other triangles
+        return true;
+    }
+
+    bool SceneService::setForm(ModelId id, Form form)
+    {
+        const auto index = indexOf(id);
+        if (!index)
+            return false;
+        auto& model = models_[*index];
+        if (!model.shape.value().IsSame(form.shape.value()) && model.brep)
+        {
+            releaseInBackground(std::move(*model.brep));
+            model.brep.reset();
+        }
+        model.shape     = std::move(form.shape);
+        model.transform = form.transform;
+        model.stretch   = form.stretch;
+        model.paint     = std::move(form.paint);
         return true;
     }
 

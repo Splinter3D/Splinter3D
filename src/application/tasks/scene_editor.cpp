@@ -36,6 +36,11 @@ namespace application::tasks
         _scene->setShape(id, std::move(shape));
     }
 
+    void SceneServiceEditor::setForm(service::ModelId id, service::SceneService::Form form)
+    {
+        _scene->setForm(id, std::move(form));
+    }
+
     void SceneServiceEditor::clear()
     {
         _scene->clear();

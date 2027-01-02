@@ -1,6 +1,7 @@
 #include "bootstrap.hpp"
 
 #include "app/app.hpp"
+#include "application/service/section_accelerator.hpp"
 #include "core/utils/data_root.hpp"
 #include "core/utils/os_compatibility.hpp"
 #include "core/utils/user_dirs.hpp"
@@ -10,6 +11,7 @@
 #include "platform/telemetry/telemetry.hpp"
 #include "platform/threading/dispatcher.hpp"
 #include "platform/utils/version.hpp"
+#include "ui/framework/wx/theme/theme_manager.hpp"
 #include "ui/layouts/layout_registration.hpp"
 #include "ui/menus/menu_registration.hpp"
 #include "ui/panels/panel_registration.hpp"
@@ -98,6 +100,7 @@ namespace app
         else
             platform::logger::clog("[bootstrap] no per-user folder: settings will not be saved");
         platform::locale::LocaleManager::get().useSettings(settings);
+        ui::framework::wx::theme::ThemeManager::get().start();
 
         const auto profiles =
             platform::threading::Dispatcher::locateProfiles(core::utils::profilesDir(dataRoot), dataRoot);
@@ -126,6 +129,8 @@ namespace app
 
         platform::logger::clog("[bootstrap] creating main window");
         auto mainWindow = std::make_unique<ui::windows::MainWindow>();
+
+        application::service::SectionAccelerator::useSettings(settings);
 
         // Opt-in performance telemetry (Settings > Privacy, off by default). Its setting is
         // declared after the window's, so Privacy comes last in the settings panel.

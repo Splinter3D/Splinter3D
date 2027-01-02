@@ -86,8 +86,45 @@ namespace platform::benchmark
     }
 
 #if defined(_WIN32)
+#if defined(_M_X64)
+    namespace
+    {
+        // Threads are charged processor cycles at a constant rate, whatever their clock speed: that of the time stamp counter.
+        double cyclesPerMillisecond() noexcept
+        {
+            using Clock              = std::chrono::steady_clock;
+            static const double rate = [] {
+                double best = 0.0;
+                for (int attempt = 0; attempt < 5; ++attempt) // the thread may be interrupted: the time then goes by without cycles
+                {
+                    ULONG64    before = 0;
+                    ULONG64    after  = 0;
+                    const auto start  = Clock::now();
+                    if (!QueryThreadCycleTime(GetCurrentThread(), &before))
+                        return 0.0;
+                    while (Clock::now() - start < std::chrono::microseconds(300))
+                    {
+                    }
+                    if (!QueryThreadCycleTime(GetCurrentThread(), &after))
+                        return 0.0;
+                    best = std::max(best, static_cast<double>(after - before) / Duration(Clock::now() - start).count());
+                }
+                return best;
+            }();
+            return rate;
+        }
+    } // namespace
+#endif
+
     std::optional<Duration> detail::processCpuTime() noexcept
     {
+#if defined(_M_X64)
+        // GetProcessTimes() counts by ticks of 15.6 ms, and misses most of the
+        // threads that work for less: a run of 25 ms reports about a quarter of
+        // what it used, which looks like threads that had nothing to do.
+        if (ULONG64 cycles = 0; cyclesPerMillisecond() > 0.0 && QueryProcessCycleTime(GetCurrentProcess(), &cycles) != 0)
+            return Duration(static_cast<double>(cycles) / cyclesPerMillisecond());
+#endif
         FILETIME creation, exit, kernel, user;
         if (!GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user))
             return std::nullopt;

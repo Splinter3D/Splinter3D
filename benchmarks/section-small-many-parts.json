@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {
+      "open": "../assets/stl/binary/magnolia_binary.stl"
+    },
+    {
+      "section": {
+        "volume": [
+          36,
+          36,
+          36
+        ]
+      }
+    }
+  ]
+}

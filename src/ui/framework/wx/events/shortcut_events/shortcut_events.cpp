@@ -37,6 +37,9 @@ namespace ui::framework::wx::events
             {"keys.redo", "Ctrl+Shift+Z", "settings.keys.redo", ids::history::kRedo},
 #endif
             {"keys.model_management", "Ctrl+Shift+O", "settings.keys.model_management", 0},
+            {"keys.section_panel", "Ctrl+Shift+P", "settings.keys.section_panel", 0},
+            {"keys.print_panel", "Ctrl+P", "settings.keys.print_panel", 0},
+            {"keys.edit_panel", "Ctrl+E", "settings.keys.edit_panel", 0},
             {"keys.tasks_panel", "Ctrl+Shift+T", "settings.keys.tasks_panel", 0},
             {"keys.settings_panel", "Ctrl+,", "settings.keys.settings_panel", 0},
 #if defined(__WXOSX__)
@@ -53,6 +56,7 @@ namespace ui::framework::wx::events
 #endif
             {"keys.hide_selection", "H", "settings.keys.hide_selection", 0},
             {"keys.duplicate", "Ctrl+D", "settings.keys.duplicate", 0},
+            {"keys.unite", "Ctrl+J", "settings.keys.unite", 0},
             {"keys.select_all", "Ctrl+A", "settings.keys.select_all", 0},
             {"keys.deselect", "Escape", "settings.keys.deselect", 0},
         });
