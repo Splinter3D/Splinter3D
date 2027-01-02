@@ -23,9 +23,12 @@ message(STATUS "INFO: found ${CMAKE_CURRENT_LIST_DIR}/../src/*.cpp sources")
 
 #######################################
 
-# Must round as the GPU's program does (see direction_scan.hpp). On processors with fused
-# multiply-add, all ARM ones included, these compilers would use it, which rounds once instead of twice.
+# On processors with fused multiply-add, all ARM ones included, these compilers would use it, which
+# rounds once instead of twice. direction_scan.cpp must round as the GPU's program does (see
+# direction_scan.hpp), and voxels.cpp must find lines that go right through an edge exactly on it.
 if(NOT MSVC)
-    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/geometry/section/direction_scan.cpp"
+    set_source_files_properties(
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/geometry/section/direction_scan.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/geometry/section/voxels.cpp"
         PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 endif()
