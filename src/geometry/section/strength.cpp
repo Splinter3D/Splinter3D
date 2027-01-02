@@ -110,17 +110,17 @@ namespace geometry::section
             return pulled;
         }
 
-        // See stressOf(): the joints of a face with that middle, and those ends.
-        JointStress stressOn(std::span<const Joint> joints, const Vec2& middle, std::span<const Vec2> rim, const CutLoad& load, const Material& material)
+        // See stressOf(): each of the joints of a face with that middle, and those ends. A single one, infinite, if there are none.
+        std::vector<JointStress> stressOn(std::span<const Joint> joints, const Vec2& middle, std::span<const Vec2> rim, const CutLoad& load, const Material& material)
         {
             const double bend  = length(load.bend);
             const double shear = length(load.shear);
             if (bend == 0.0 && shear == 0.0 && load.pull <= 0.0 && load.twist == 0.0)
-                return {};
+                return std::vector<JointStress>(joints.size());
             if (joints.empty())
             {
                 constexpr double kInfinity = std::numeric_limits<double>::infinity();
-                return {kInfinity, kInfinity};
+                return {JointStress{kInfinity, kInfinity}};
             }
 
             const auto from   = [&](const Joint& joint) { return joint.position - middle; };
@@ -143,15 +143,14 @@ namespace geometry::section
                 spin += joint.strength * (dot(r, r) + 0.5 * reachOf(joint) * reachOf(joint));
             }
 
-            JointStress worst;
+            std::vector<JointStress> stresses(joints.size());
             for (std::size_t i = 0; i < joints.size(); ++i)
             {
                 const double cut   = shear / area + twist * (length(from(joints[i]) - center) + reachOf(joints[i])) / spin;
                 const double limit = holds(joints[i], material);
-                worst.pull         = std::max(worst.pull, pulled[i] / limit);
-                worst.total        = std::max(worst.total, std::sqrt(pulled[i] * pulled[i] + 3.0 * cut * cut) / limit);
+                stresses[i]        = {pulled[i] / limit, std::sqrt(pulled[i] * pulled[i] + 3.0 * cut * cut) / limit};
             }
-            return worst;
+            return stresses;
         }
     } // namespace
 
@@ -173,9 +172,72 @@ namespace geometry::section
         return total > 0.0 ? 1.0 / total : std::numeric_limits<double>::infinity();
     }
 
+    Seam seamOf(const Contact& contact, std::span<const Joint> joints)
+    {
+        Seam seam{.middle = contact.center(), .area = contact.area, .rim = contact.rim(), .load = contact.load, .joints = {}};
+        seam.joints.reserve(joints.size());
+        std::ranges::transform(joints, std::back_inserter(seam.joints), [](const Joint& joint) {
+            return Joint{.type = joint.type, .position = joint.position, .strength = joint.strength, .room = {}, .plug = {}, .socket = {}, .slide = {}, .loose = joint.loose};
+        });
+        return seam;
+    }
+
+    CutLoad loadOn(std::span<const Force> forces, const Vec3& middle, const Basis& basis)
+    {
+        Vec3 force;
+        Vec3 moment;
+        for (const Force& f : forces)
+        {
+            force  = force + f.newtons;
+            moment = moment + cross(f.at - middle, f.newtons);
+        }
+        const auto along = [&](const Vec3& v) { return Vec3{dot(basis.u, v), dot(basis.v, v), dot(basis.n, v)}; };
+        return CutLoad::of(along(force), along(moment));
+    }
+
     JointStress stressOf(std::span<const Joint> joints, const Contact& contact, const CutLoad& load, const Material& material)
     {
-        return stressOn(joints, contact.center(), contact.rim(), load, material);
+        const auto stresses = stressOn(joints, contact.center(), contact.rim(), load, material);
+        if (stresses.empty())
+            return {};
+        return {std::ranges::max(stresses, {}, &JointStress::pull).pull, std::ranges::max(stresses, {}, &JointStress::total).total};
+    }
+
+    std::vector<JointStress> stressesOf(std::span<const Seam> seams, const Material& material)
+    {
+        Vec2   middle;
+        double area = 0.0;
+        for (const Seam& seam : seams)
+        {
+            middle = middle + seam.middle * seam.area;
+            area += seam.area;
+        }
+        if (area > 0.0)
+            middle = middle * (1.0 / area);
+        else if (!seams.empty())
+            middle = seams.front().middle;
+
+        CutLoad            all;
+        bool               isLoaded = false;
+        std::vector<Joint> together;
+        std::vector<Vec2>  rim;
+        for (const Seam& seam : seams)
+        {
+            rim.insert(rim.end(), seam.rim.begin(), seam.rim.end());
+            together.insert(together.end(), seam.joints.begin(), seam.joints.end());
+            if (!seam.load)
+                continue;
+            const CutLoad& load = *seam.load;
+            const Vec2     arm  = seam.middle - middle;
+            isLoaded            = true;
+            all.pull += load.pull;
+            all.shear = all.shear + load.shear;
+            all.bend  = all.bend + load.bend + arm * load.pull;
+            all.twist += load.twist + cross(arm, load.shear);
+        }
+        if (!isLoaded || (together.empty() && isIdle(all, area, material)))
+            return std::vector<JointStress>(together.size());
+        return stressOn(together, middle, rim, all, material);
     }
 
     std::vector<double> safetyOf(std::span<const Contact> contacts, std::span<const std::vector<Joint>> joints, const Material& material)
@@ -188,42 +250,18 @@ namespace geometry::section
             if (done[first] != 0)
                 continue;
             std::vector<std::size_t> pair; // the contacts of the same two parts
-            Vec2                     middle;
-            double                   area = 0.0;
+            std::vector<Seam>        seams;
             for (std::size_t i = first; i < contacts.size(); ++i)
                 if (contacts[i].below == contacts[first].below && contacts[i].above == contacts[first].above)
                 {
                     pair.push_back(i);
                     done[i] = 1;
-                    middle  = middle + contacts[i].center() * contacts[i].area;
-                    area += contacts[i].area;
+                    seams.push_back(seamOf(contacts[i], joints[i]));
                 }
-            middle = area > 0.0 ? middle * (1.0 / area) : contacts[first].center();
-
-            CutLoad            all;
-            bool               isLoaded = false;
-            std::vector<Joint> together;
-            std::vector<Vec2>  rim;
+            const auto   stresses = stressesOf(seams, material);
+            const double weakest  = stresses.empty() ? kInfinity : std::ranges::min(stresses, {}, &JointStress::safety).safety();
             for (const auto i : pair)
-            {
-                const auto ends = contacts[i].rim();
-                rim.insert(rim.end(), ends.begin(), ends.end());
-                std::ranges::transform(joints[i], std::back_inserter(together), [](const Joint& joint) {
-                    return Joint{.type = joint.type, .position = joint.position, .strength = joint.strength, .room = {}, .plug = {}, .socket = {}, .slide = {}, .loose = joint.loose};
-                });
-                if (!contacts[i].load)
-                    continue;
-                const CutLoad& load = *contacts[i].load;
-                const Vec2     arm  = contacts[i].center() - middle;
-                isLoaded            = true;
-                all.pull += load.pull;
-                all.shear = all.shear + load.shear;
-                all.bend  = all.bend + load.bend + arm * load.pull;
-                all.twist += load.twist + cross(arm, load.shear);
-            }
-            if (isLoaded && !(together.empty() && isIdle(all, area, material)))
-                for (const auto i : pair)
-                    safety[i] = i == pair.front() ? stressOn(together, middle, rim, all, material).safety() : safety[pair.front()];
+                safety[i] = weakest;
         }
         return safety;
     }

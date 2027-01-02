@@ -12,6 +12,7 @@
 #include <map>
 #include <numbers>
 #include <numeric>
+#include <ranges>
 #include <unordered_map>
 #include <utility>
 
@@ -999,6 +1000,7 @@ namespace geometry::section
                             most[c]   = full;
                             owner_[c] = static_cast<std::uint32_t>(p);
                         }
+            shareOut();
         }
 
         void add(std::size_t n, PairLoads& loads) const
@@ -1031,6 +1033,28 @@ namespace geometry::section
         }
 
       private:
+        // Gives what no part fills to those around. Parts with their joints leave gaps, and the holes of dowels and magnets: what goes
+        // through there has to be counted. Whose a cube is does not change what goes from one part to another, since each is in balance.
+        void shareOut()
+        {
+            std::vector<std::uint32_t> reached;
+            std::ranges::copy_if(std::views::iota(std::uint32_t{0}, static_cast<std::uint32_t>(owner_.size())), std::back_inserter(reached), [this](std::uint32_t c) { return owner_[c] != kNone; });
+            if (reached.size() == owner_.size())
+                return;
+            for (std::size_t i = 0; i < reached.size(); ++i) // it grows meanwhile: the nearest first
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                    for (const std::int32_t way : {-1, 1})
+                    {
+                        Cell beside = field_->grid_.cubes[reached[i]];
+                        beside.at(axis) += way;
+                        if (const auto c = field_->grid_.cubeAt(beside); c != kNone && owner_[c] == kNone)
+                        {
+                            owner_[c] = owner_[reached[i]];
+                            reached.push_back(c);
+                        }
+                    }
+        }
+
         using Table = std::array<std::array<double, 8>, 8>;
 
         static constexpr double kLeastWire = 1e-3; // so that everything is connected

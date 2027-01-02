@@ -10,12 +10,14 @@
 #include "geometry/section/orientation.hpp"
 #include "geometry/section/placement.hpp"
 #include "geometry/section/strain.hpp"
+#include "geometry/section/strength.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -76,6 +78,8 @@ namespace geometry::section
         Vec3                    apart;           // unit vector: the way the part above is lifted off the other, as the model stands
         Vec3                    slide;           // how it then moves to lock, once back down, mm; null if it does not (see Joint::slide)
         std::vector<Vec3>       at;              // where the joints are, in the model; without any, where the parts touch
+        Placement               plane{};         // from the axes of the cut to the model's
+        std::vector<Seam>       seams;           // what it takes to tell how strained the joints are (see strainOf()): in the order of `at`
         // With loads only:
         Vec3   load;               // N: what the part above does to the other
         double safety = kInfinity; // how many times the loads its weakest joint would hold; infinite if it bears nothing
@@ -95,6 +99,14 @@ namespace geometry::section
         Placement   printed;
         std::size_t plate = 0;
     };
+
+    /**
+     * @brief The part each of these points of the model's surface is on, or
+     * the nearest to it: loads go there once the model is split.
+     *
+     * @param points As the model was given.
+     */
+    [[nodiscard]] std::vector<std::size_t> partsAt(std::span<const SectionPart> parts, std::span<const Vec3> points, const Monitor& monitor = {});
 
     /** @brief Something the user should know before printing. */
     enum class IssueKind : std::uint8_t

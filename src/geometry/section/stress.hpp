@@ -101,7 +101,8 @@ namespace geometry::section
         }
 
         /**
-         * @brief What parts do to each other. The parts must make up the solid.
+         * @brief What parts do to each other. The parts must make up the solid,
+         * but for the gaps and holes of their joints, which count as theirs.
          * Empty for those that only touch through less than a cube.
          */
         [[nodiscard]] std::vector<PartLoad> between(std::span<const Mesh> parts, const Monitor& monitor = {}) const;

@@ -158,7 +158,7 @@ namespace geometry::section
                     const Force above   = weights_[contact.above];
                     const Force below   = weights_[contact.below];
                     const bool  isAbove = length(above.newtons) <= length(below.newtons);
-                    contact.standing    = loadOf(std::array{isAbove ? above : Force{below.at, -below.newtons}}, middle, basis);
+                    contact.standing    = loadOn(std::array{isAbove ? above : Force{below.at, -below.newtons}}, middle, basis);
 
                     const auto known = loads_.find(std::minmax(contact.below, contact.above));
                     if (known == loads_.end())
@@ -167,22 +167,8 @@ namespace geometry::section
                     for (const Force& f : known->second)
                         if (nearestTo(contacts, i, to2d(basis, f.at)) == i) // known as done to the part of the lower number
                             here.push_back({f.at, contact.below < contact.above ? f.newtons : -f.newtons});
-                    contact.load = loadOf(here, middle, basis);
+                    contact.load = loadOn(here, middle, basis);
                 }
-            }
-
-            // What forces on the part below do to a contact around there.
-            static CutLoad loadOf(std::span<const Force> forces, const Vec3& middle, const Basis& basis)
-            {
-                Vec3 force;
-                Vec3 moment;
-                for (const Force& f : forces)
-                {
-                    force  = force + f.newtons;
-                    moment = moment + cross(f.at - middle, f.newtons);
-                }
-                const auto along = [&](const Vec3& v) { return Vec3{dot(basis.u, v), dot(basis.v, v), dot(basis.n, v)}; };
-                return CutLoad::of(along(force), along(moment));
             }
 
             // Two parts may touch in several places, as that contact's: the nearest to a point.
@@ -265,9 +251,12 @@ namespace geometry::section
                 });
                 if (known == connections.end())
                 {
-                    connections.push_back({.below = contact.below, .above = contact.above, .cut = cut, .types = {}, .apart = plane.normal, .slide = {}, .at = {}, .load = {}});
-                    known = connections.end() - 1;
+                    connections.push_back({.below = contact.below, .above = contact.above, .cut = cut, .types = {}, .apart = plane.normal, .slide = {}, .at = {}, .seams = {}, .load = {}});
+                    known             = connections.end() - 1;
+                    const Basis basis = plane.basis();
+                    known->plane      = {inverse(Rotation{{basis.u, basis.v, basis.n}}), basis.n * plane.offset};
                 }
+                known->seams.push_back(seamOf(contact, joints));
                 known->area += contact.area;
                 if (joints.empty() && known->joints == 0)
                     known->at.push_back(to3d(plane.basis(), plane.offset, contact.clearance(0.0, 0.0).best().position));
@@ -579,12 +568,78 @@ namespace geometry::section
                 connection.apart = back * connection.apart;
                 connection.slide = back * connection.slide;
                 connection.load  = back * connection.load;
+                connection.plane = Placement{back, {}}.after(connection.plane);
                 std::ranges::transform(connection.at, connection.at.begin(), [&](const Vec3& p) { return back * p; });
             }
             for (auto& item : result.loose)
                 item.assembled = Placement{back, {}}.after(item.assembled);
         }
+
+        // How far a point is from a triangle, squared (Ericson, Real-Time Collision Detection, 5.1.5).
+        double squaredDistance(const Vec3& p, const std::array<Vec3, 3>& triangle)
+        {
+            const auto& [a, b, c] = triangle;
+            const auto   from     = [&](const Vec3& q) { return dot(p - q, p - q); };
+            const Vec3   ab       = b - a;
+            const Vec3   ac       = c - a;
+            const double d1       = dot(ab, p - a);
+            const double d2       = dot(ac, p - a);
+            if (d1 <= 0.0 && d2 <= 0.0)
+                return from(a);
+            const double d3 = dot(ab, p - b);
+            const double d4 = dot(ac, p - b);
+            if (d3 >= 0.0 && d4 <= d3)
+                return from(b);
+            const double vc = d1 * d4 - d3 * d2;
+            if (vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 && d1 > d3)
+                return from(a + ab * (d1 / (d1 - d3)));
+            const double d5 = dot(ab, p - c);
+            const double d6 = dot(ac, p - c);
+            if (d6 >= 0.0 && d5 <= d6)
+                return from(c);
+            const double vb = d5 * d2 - d1 * d6;
+            if (vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 && d2 > d6)
+                return from(a + ac * (d2 / (d2 - d6)));
+            const double va = d3 * d6 - d5 * d4;
+            if (const double along = d4 - d3; va <= 0.0 && along >= 0.0 && d5 - d6 >= 0.0 && along + d5 - d6 > 0.0)
+                return from(b + (c - b) * (along / (along + d5 - d6)));
+            const double sum = va + vb + vc;
+            return sum > 0.0 ? from(a + ab * (vb / sum) + ac * (vc / sum)) : from(a);
+        }
     } // namespace
+
+    std::vector<std::size_t> partsAt(std::span<const SectionPart> parts, std::span<const Vec3> points, const Monitor& monitor)
+    {
+        std::vector<std::size_t> nearest(points.size(), 0);
+        if (points.empty())
+            return nearest;
+        constexpr double    kInfinity = std::numeric_limits<double>::infinity();
+        std::vector<double> least(points.size(), kInfinity);
+        for (std::size_t part = 0; part < parts.size(); ++part)
+        {
+            const Placement   back = inverse(parts[part].assembled);
+            std::vector<Vec3> here(points.size());
+            std::ranges::transform(points, here.begin(), back);
+            const auto away = gather(
+                monitor, parts[part].mesh.triangles.size(), std::vector<double>(points.size(), kInfinity),
+                [&](std::vector<double>& best, std::size_t i) {
+                    const auto& triangle = parts[part].mesh.triangles[i];
+                    if (triangle.cut != kModelSurface)
+                        return;
+                    const auto corners = parts[part].mesh.corners(triangle);
+                    for (std::size_t p = 0; p < here.size(); ++p)
+                        best[p] = std::min(best[p], squaredDistance(here[p], corners));
+                },
+                [](std::vector<double>& best, const std::vector<double>& other) { std::ranges::transform(best, other, best.begin(), [](double x, double y) { return std::min(x, y); }); });
+            for (std::size_t p = 0; p < points.size(); ++p)
+                if (away[p] < least[p])
+                {
+                    least[p]   = away[p];
+                    nearest[p] = part;
+                }
+        }
+        return nearest;
+    }
 
     SectionResult sectionMesh(Mesh mesh, const SectionSettings& settings, const Monitor& monitor)
     {
