@@ -434,8 +434,15 @@ namespace ui::framework::occt
 
         void resize()
         {
-            view_->MustBeResized();
+            fitWindow();
             isResized_ = true;
+        }
+
+        // Draws the view again if its window has another size than it was told (see fitWindow()).
+        void catchUp()
+        {
+            if (sizeOfWindow() != fitted_)
+                draw();
         }
 
         // How background work hands its result to the UI thread (see
@@ -1884,9 +1891,28 @@ namespace ui::framework::occt
             return all;
         }
 
+        [[nodiscard]] wxSize sizeOfWindow() const
+        {
+            int width  = 0;
+            int height = 0;
+            view_->Window()->Size(width, height);
+            return {width, height};
+        }
+
+        // Has the view take the size of its window, and its proportions. OCCT
+        // asks the X server for it, on a connection of its own: when GTK tells
+        // of a new size, the server may not know it yet, and gives the old one.
+        void fitWindow()
+        {
+            fitted_ = sizeOfWindow(); // first: if it changes meanwhile, the next drawing sees it
+            view_->MustBeResized();
+        }
+
         // Every drawing of the view goes through here.
         void draw()
         {
+            if (sizeOfWindow() != fitted_)
+                fitWindow();
             isResized_ = false;
             if (layers_)
                 layers_->showBed(!workshop_->isOn());
@@ -2024,6 +2050,8 @@ namespace ui::framework::occt
         // Has the camera see every model shown, and draws them.
         void frame()
         {
+            if (sizeOfWindow() != fitted_)
+                fitWindow(); // how far the camera goes depends on it
             if (const auto box = shownBox(); workshop_->isOn() && !box.IsVoid())
                 lookAt(box, player_ || layers_ ? 0.8 : 0.62);
             else if ((player_ || layers_) && !box.IsVoid()) // not only around what is drawn now
@@ -2154,6 +2182,7 @@ namespace ui::framework::occt
         bool           fitOnShow_ = false;
         DrawingQuality quality_;           // of the workshop
         bool           isResized_ = false; // since the last drawing
+        wxSize         fitted_;            // of the window, when the view last took it
         // Where the mouse was when the camera last turned around the models, in the workshop.
         wxPoint walkedTo_;
         // changeTogether() is running, and models came or went since.
@@ -2490,6 +2519,10 @@ namespace ui::framework::occt
             showAdoptedModels();
         else // once shown, without waiting for a first paint, which may never come (Windows)
             CallAfter([this] {
+#if defined(__WXGTK__)
+                if (!canvas_->IsShownOnScreen())
+                    return; // there is nothing to draw in yet; the first paint always comes here
+#endif
                 try
                 {
                     initializeViewer();
@@ -3857,7 +3890,10 @@ namespace ui::framework::occt
     void ModelViewerPanel::onSize(wxSizeEvent& event)
     {
         if (initialized_)
+        {
             viewer_->resize();
+            CallAfter([this] { viewer_->catchUp(); }); // the window may only get that size now
+        }
         event.Skip();
     }
 
