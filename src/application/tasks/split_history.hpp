@@ -26,6 +26,9 @@ namespace application::tasks
         /** @brief Remembers a split, unless it cut nothing. */
         void add(const SectionReport& report);
 
+        /** @brief Takes those of another scene whose models come to this one with their ids. */
+        void adopt(const SplitHistory& other);
+
         /**
          * @brief How to put together what was split and is among these models,
          * whole or in parts of parts. Each plan comes after those of its own

@@ -21,6 +21,11 @@ namespace application::tasks
             splits_.push_back({report.source, report.models, report.dowels, report.assembly});
     }
 
+    void SplitHistory::adopt(const SplitHistory& other)
+    {
+        splits_.insert(splits_.end(), other.splits_.begin(), other.splits_.end());
+    }
+
     std::vector<char> SplitHistory::areThere(const std::vector<service::ModelId>& models) const
     {
         std::set<service::ModelId> there(models.begin(), models.end());
@@ -72,7 +77,9 @@ namespace application::tasks
                 if (left_[i] != 0)
                 {
                     service::Assembly made;
-                    made.name = (*splits_)[i].plan->name;
+                    made.name    = (*splits_)[i].plan->name;
+                    made.whole   = (*splits_)[i].plan->model;
+                    made.wholeAt = (*splits_)[i].plan->source;
                     touching_.clear();
                     add(made, i);
                     if (made.parts.empty())
@@ -135,6 +142,8 @@ namespace application::tasks
                         touching_.emplace_back();
                         made.parts.push_back({split.parts[i], number, where, part.box});
                     }
+                    else
+                        made.isWhole = false;
                     continue;
                 }
                 addSteps(made, split, now.frame, now.of);
@@ -147,9 +156,17 @@ namespace application::tasks
             }
         }
 
+        static void addBonds(service::Assembly& made, const service::AssemblyPlan& plan, const service::Placement& frame, const std::vector<Parts>& of)
+        {
+            for (const auto& connection : plan.connections)
+                if (!of[connection.below].empty() && !of[connection.above].empty())
+                    made.bonds.push_back({of[connection.below], of[connection.above], frame.after(connection.plane), connection.seams});
+        }
+
         void addSteps(service::Assembly& made, const Split& split, const service::Placement& frame, const std::vector<Parts>& of)
         {
             const auto& plan = *split.plan;
+            addBonds(made, plan, frame, of);
             for (const auto& connection : plan.connections)
                 for (const auto below : of[connection.below])
                     for (const auto above : of[connection.above])

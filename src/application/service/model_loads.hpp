@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -96,6 +97,30 @@ namespace application::service
         void copy(ModelId from, ModelId to);
         /** @brief Gives a model, placed there, those of the models it replaces, where each of them was. */
         void merge(const std::vector<SceneService::Model>& replaced, ModelId to, const Transform& where);
+
+        /** @brief The parts a model was split into, and which of them has each of its forces and holds. */
+        struct Parts
+        {
+            std::vector<ModelId>     models;
+            std::vector<Placement>   places; // in the model's own axes
+            std::vector<std::size_t> forces; // as indices of these
+            std::vector<std::size_t> holds;
+        };
+
+        /**
+         * @brief Gives the parts of a model its loads, where each was. The model
+         * keeps its own, for when the split is undone. Nothing if they were
+         * changed since it was told which part has which.
+         */
+        void share(ModelId from, const Parts& parts);
+
+        /**
+         * @brief Where models are drawn, for those that are elsewhere than the
+         * scene has them: loads are then put, and their directions told, as
+         * they are seen.
+         */
+        void setShownAt(std::function<std::optional<Transform>(ModelId)> shownAt);
+
         /** @brief Keeps those of a model where they are on it, once its points were moved there. Forces stay as strong, and go the same way. */
         void stretch(ModelId model, const Linear& how);
         /** @brief Takes those of another scene whose models come to this one with their ids. */
@@ -135,6 +160,9 @@ namespace application::service
         // Which way a force goes now, if it is one of those there are.
         [[nodiscard]] static std::optional<ForceDirection> wayOf(const Force& force, const Spot& spot, const geometry::section::Rotation& turn);
 
-        std::map<ModelId, Placed> placed_;
+        [[nodiscard]] Placement placementOf(const SceneService& scene, ModelId id) const;
+
+        std::map<ModelId, Placed>                        placed_;
+        std::function<std::optional<Transform>(ModelId)> shownAt_;
     };
 } // namespace application::service

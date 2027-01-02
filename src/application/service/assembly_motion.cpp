@@ -278,4 +278,9 @@ namespace application::service
     {
         return resting_;
     }
+
+    Placement modelPlacement(const Assembly::Part& part, const Placement& shown)
+    {
+        return shown.after(inverse(part.assembled));
+    }
 } // namespace application::service

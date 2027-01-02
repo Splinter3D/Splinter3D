@@ -2,6 +2,7 @@
 
 #include "application/service/scene_geometry.hpp"
 #include "application/service/scene_service.hpp"
+#include "geometry/section/joint_strain.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -56,7 +57,16 @@ namespace application::service
         std::vector<Step>  steps;
         /** @brief Models that are only loose pieces: drawn one by one instead. */
         std::vector<ModelId> looseModels;
+
+        // What it takes to tell how strained it is once whole (see tasks::assemblyStrainTask()):
+        Shape                                whole;          // the model, before it was split, in its own axes
+        Placement                            wholeAt;        // in those of the assembly
+        std::vector<geometry::section::Bond> bonds;          // between the parts, as indices
+        bool                                 isWhole = true; // no part is missing
     };
+
+    /** @brief Where the whole model is when one of its parts is there. */
+    [[nodiscard]] Placement modelPlacement(const Assembly::Part& part, const Placement& shown);
 
     /**
      * @brief Parts going back together by themselves, as a function of time:

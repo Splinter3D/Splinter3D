@@ -44,9 +44,17 @@ namespace application::service
         return time_;
     }
 
+    double AssemblyShow::shown() const noexcept
+    {
+        if (!isStepped_ || isOver())
+            return time_;
+        const auto next = std::ranges::upper_bound(steps_, time_ + kMoment, {}, &Step::over);
+        return next == steps_.begin() ? 0.0 : std::prev(next)->over;
+    }
+
     double AssemblyShow::timeOf(std::size_t model) const
     {
-        return std::clamp(time_ - starts_.at(model), 0.0, motions_.at(model).duration());
+        return std::clamp(shown() - starts_.at(model), 0.0, motions_.at(model).duration());
     }
 
     std::size_t AssemblyShow::step() const noexcept
@@ -119,6 +127,11 @@ namespace application::service
     void AssemblyShow::setLooping(bool on) noexcept
     {
         isLooping_ = on;
+    }
+
+    void AssemblyShow::setStepped(bool on) noexcept
+    {
+        isStepped_ = on;
     }
 
     bool AssemblyShow::advance(double seconds) noexcept

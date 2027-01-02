@@ -23,12 +23,6 @@ namespace application::service
             return section::inverse(placement.rotation) * (point - placement.move);
         }
 
-        section::Placement placementOf(const SceneService& scene, ModelId id)
-        {
-            const auto* model = scene.find(id);
-            return model != nullptr ? section::fromTransform(model->transform) : section::Placement{};
-        }
-
         // Adds a profile (distance to the axis, height along it) turned around an axis: from a point on it to another.
         void addTurned(section::Mesh& mesh, const Vec3& foot, const Vec3& axis, std::span<const section::Vec2> profile)
         {
@@ -102,6 +96,19 @@ namespace application::service
     {
         const auto place = section::fromTransform(placement);
         return section::relocated(loads, [&](const Vec3& point) { return toModel(place, point); }, section::inverse(place.rotation));
+    }
+
+    Placement ModelLoads::placementOf(const SceneService& scene, ModelId id) const
+    {
+        if (const auto shown = shownAt_ ? shownAt_(id) : std::nullopt)
+            return section::fromTransform(*shown);
+        const auto* model = scene.find(id);
+        return model != nullptr ? section::fromTransform(model->transform) : Placement{};
+    }
+
+    void ModelLoads::setShownAt(std::function<std::optional<Transform>(ModelId)> shownAt)
+    {
+        shownAt_ = std::move(shownAt);
     }
 
     void ModelLoads::addForce(const SceneService& scene, ModelId model, const SurfacePoint& where, const Vec3& newtons, std::optional<ForceDirection> way)
@@ -226,6 +233,27 @@ namespace application::service
         }
         if (!all.loads.forces.empty() || !all.loads.held.empty())
             placed_[to] = std::move(all);
+    }
+
+    void ModelLoads::share(ModelId from, const Parts& parts)
+    {
+        const auto placed = placed_.find(from);
+        if (placed == placed_.end() || placed->second.loads.forces.size() != parts.forces.size() || placed->second.loads.held.size() != parts.holds.size())
+            return;
+        const auto& [loads, spots] = placed->second;
+        std::map<ModelId, Placed> shared;
+        for (std::size_t i = 0; i < parts.forces.size(); ++i)
+        {
+            const auto& place = parts.places.at(parts.forces[i]);
+            const auto  back  = section::inverse(place.rotation);
+            auto&       to    = shared[parts.models.at(parts.forces[i])];
+            to.loads.forces.push_back({toModel(place, loads.forces[i].at), back * loads.forces[i].newtons});
+            to.spots.push_back({back * spots[i].normal, spots[i].way});
+        }
+        for (std::size_t i = 0; i < parts.holds.size(); ++i)
+            shared[parts.models.at(parts.holds[i])].loads.held.push_back(toModel(parts.places.at(parts.holds[i]), loads.held[i]));
+        for (auto& [model, its] : shared)
+            placed_[model] = std::move(its);
     }
 
     void ModelLoads::stretch(ModelId model, const Linear& how)

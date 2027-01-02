@@ -497,6 +497,27 @@ TEST_CASE("Assembly show: plays at its speed, stops at the end or starts again",
     CHECK(nothing.time() == 0.0);
 }
 
+TEST_CASE("Assembly show: step by step, nothing is seen moving", "[application][section][assembly]")
+{
+    std::vector<AssemblyMotion> motions;
+    motions.push_back(pile(3));
+    AssemblyShow show(std::move(motions));
+    const double first = show.steps()[0].over;
+    show.seek(0.5 * first);
+    CHECK(show.shown() == show.time());
+    show.setStepped(true);
+    CHECK(show.shown() == 0.0);
+    CHECK(show.timeOf(0) == 0.0);
+    CHECK(show.time() == Approx(0.5 * first)); // the timeline goes on
+    show.seek(0.0);
+    show.toNext();
+    CHECK(show.shown() == first);
+    show.seek(0.5 * (first + show.steps()[1].over));
+    CHECK(show.timeOf(0) == first);
+    show.seek(show.duration());
+    CHECK(show.shown() == show.duration());
+}
+
 TEST_CASE("Part colours: those that touch are told apart", "[application][section][assembly][guide]")
 {
     using application::service::coloursOf;

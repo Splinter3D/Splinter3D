@@ -5,6 +5,7 @@
 #include "application/service/scene_geometry.hpp"
 #include "application/service/scene_service.hpp"
 #include "application/service/split_progress.hpp"
+#include "geometry/section/joint_strain.hpp"
 #include "scene_editor.hpp"
 #include "task.hpp"
 #include "task_manager.hpp"
@@ -60,6 +61,10 @@ namespace application::tasks
         geometry::section::Core core{};
         /** @brief What the model bears once assembled, in its own coordinates (see service::ModelLoads); `down` is the scene's, whatever it says. */
         service::Loads loads{};
+        // Whether the cuts and the joints are made for them. Else the report
+        // only tells which part each goes on with: a part of a split model
+        // does not bear its own alone, but with the other parts.
+        bool countsLoads = true;
         /** @brief Cut the model in two along that plane of the scene, and nowhere else, whether the parts then fit the printer or not. */
         std::optional<service::Plane> plane = std::nullopt;
     };
@@ -72,6 +77,14 @@ namespace application::tasks
     };
 
     using StrainShades = std::shared_ptr<const StrainDrawing>;
+
+    /** @brief A joint of a split model, and how strained it is once the model is assembled. */
+    struct StrainedJoint
+    {
+        geometry::section::JointStrain joint; // in the axes of the assembly (see service::Assembly)
+        std::string                    below; // the numbers of the parts it holds
+        std::string                    above;
+    };
 
     /** @brief What splitting a model gave. */
     struct SectionReport
@@ -89,9 +102,14 @@ namespace application::tasks
         std::vector<std::string>      pieces;              // translated: what the joints need besides the parts, such as magnets to buy
         std::vector<std::string>      warnings;            // translated: what to know before printing
         // With loads only:
-        double                    safety = 0.0; // how many times over the weakest joint would hold them; infinite if none bears any
-        double                    strain = 0.0; // how hard the model is worked at worst, 1 being all that is safe
-        std::vector<StrainShades> shades;       // of each of `models`, if it was cut
+        double                    safety = 0.0;    // how many times over the weakest joint would hold them; infinite if none bears any
+        double                    strain = 0.0;    // how hard the model is worked at worst, 1 being all that is safe
+        std::vector<StrainShades> shades;          // of each of `models`, if it was cut
+        bool                      isLoose = false; // see StrainReport
+        bool                      isSure  = true;
+        // Which of `models` each force and each hold of the options went to, if it was cut:
+        std::vector<std::size_t> forcesOn;
+        std::vector<std::size_t> holdsOn;
         /** @brief What an assembly guide is made from (see assemblyGuideTask()); null if nothing was cut. */
         std::shared_ptr<const service::AssemblyPlan> assembly = nullptr;
 

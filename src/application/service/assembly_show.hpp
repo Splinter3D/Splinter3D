@@ -29,7 +29,9 @@ namespace application::service
         /** @brief Seconds, at the usual speed. */
         [[nodiscard]] double duration() const noexcept;
         [[nodiscard]] double time() const noexcept;
-        /** @brief The same for one of the models: its start before its turn, its end after. */
+        /** @brief When what it shows was so: time(), or when the last step that is over ended, if it goes step by step. */
+        [[nodiscard]] double shown() const noexcept;
+        /** @brief That for one of the models: its start before its turn, its end after. */
         [[nodiscard]] double timeOf(std::size_t model) const;
         /** @brief The step under way, as an index; the last one once all are over. */
         [[nodiscard]] std::size_t step() const noexcept;
@@ -51,6 +53,9 @@ namespace application::service
         /** @brief Whether it starts again by itself, a moment after the end. */
         void setLooping(bool on) noexcept;
 
+        /** @brief Whether nothing is seen moving: each step is only shown once it is over. */
+        void setStepped(bool on) noexcept;
+
         /** @brief Time goes by. False if it is still: paused, or over. */
         bool advance(double seconds) noexcept;
 
@@ -64,5 +69,6 @@ namespace application::service
         double                      waited_    = 0.0; // at the end, seconds
         bool                        isPlaying_ = false;
         bool                        isLooping_ = false;
+        bool                        isStepped_ = false;
     };
 } // namespace application::service

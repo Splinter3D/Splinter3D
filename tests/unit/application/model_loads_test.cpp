@@ -1,6 +1,7 @@
 #include "application/service/model_loads.hpp"
 #include "application/tasks/scene_editor.hpp"
 #include "application/tasks/section_tasks.hpp"
+#include "application/tasks/split_history.hpp"
 #include "application/tasks/strain_tasks.hpp"
 #include "application/tasks/task_manager.hpp"
 #include "application/workflow/batch_runner.hpp"
@@ -306,6 +307,104 @@ TEST_CASE_METHOD(LoadsFixture, "Section task: joints are made for what the model
     CHECK_THAT(broken.warnings[0], ContainsSubstring("more than the model itself can safely bear"));
     CHECK_THAT(broken.warnings[1], ContainsSubstring("Joints too weak for these forces"));
     CHECK_THAT(broken.warnings[1], ContainsSubstring("1\u20132"));
+}
+
+TEST_CASE_METHOD(LoadsFixture, "Assembly strain: the parts bear their forces together, and so do their joints", "[application][tasks][section][loads][joint_strain]")
+{
+    using application::service::Placement;
+    tasks::SceneServiceEditor editor(scene);
+    TaskManager               manager;
+    tasks::SplitHistory       history;
+    scene.add("arm.stl", toShape(makeBox({0, 0, 0}, {300, 50, 50})));
+    scene.setTransform(0, Transform{.moveX = 10, .moveY = 5, .rotateZ = 90}); // along Y
+    const auto model  = scene.models()[0].id;
+    const auto before = application::service::placementOf(scene.models()[0].transform);
+    loads.addForce(scene, model, {{-15, 305, 25}, {0, 1, 0}}, {0, 0, -60}, ForceDirection::Down); // its far end
+    for (const double x : {-39.0, 9.0})
+        for (const double z : {1.0, 49.0})
+            loads.addHold(scene, model, {x, 5, z});
+    std::optional<SectionReport> split;
+    manager.submit(tasks::sectionTask(scene, editor, model, {.volume = {.width = 120, .depth = 120, .height = 120}, .loads = loads.of(model)}, [&](const SectionReport& result) { split = result; }));
+    REQUIRE(split);
+    REQUIRE(split->models.size() >= 3);
+    history.add(*split);
+
+    // Each force and hold goes on with its part.
+    ModelLoads::Parts parts{.models = split->models, .places = {}, .forces = split->forcesOn, .holds = split->holdsOn};
+    for (const auto& part : split->assembly->parts)
+        parts.places.push_back(inverse(before).after(part.assembled));
+    REQUIRE(parts.forces.size() == 1);
+    REQUIRE(parts.holds.size() == 4);
+    CHECK(parts.forces[0] != parts.holds[0]);
+    loads.share(model, parts);
+    CHECK(loads.of(model).forces.size() == 1); // for when the split is undone
+    CHECK(loads.of(split->models[parts.forces[0]]).forces.size() == 1);
+    CHECK(loads.of(split->models[parts.holds[0]]).held.size() == 4);
+
+    const auto assemblies = history.assemblies(scene.ids());
+    REQUIRE(assemblies.size() == 1);
+    const auto& whole = assemblies.front();
+    REQUIRE(whole.isWhole);
+    CHECK(whole.bonds.size() == split->assembly->connections.size());
+    const auto bears = tasks::loadsOn(whole, loads, false);
+    REQUIRE(bears.forces.size() == 1);
+    CHECK(length(bears.forces[0].at - Vec3{-15, 305, 25}) < 1e-6); // where they were, wherever the plates are
+    CHECK(length(bears.forces[0].newtons - Vec3{0, 0, -60}) < 1e-9);
+
+    const auto strain = [&](const application::service::Loads& on) {
+        std::optional<StrainReport> report;
+        manager.submit(tasks::assemblyStrainTask(scene, whole, on, {}, [&](const StrainReport& result) { report = result; }));
+        REQUIRE(report);
+        return *report;
+    };
+    // Worked out again from the parts, it is what the split said.
+    const auto again = strain(bears);
+    const auto told  = tasks::strainOfSplit(*split, whole, {});
+    REQUIRE(told);
+    CHECK(again.model == split->models.front());
+    CHECK(again.worst == Approx(split->strain).epsilon(1e-3));
+    CHECK(told->worst == split->strain);
+    REQUIRE(again.parts.size() == split->models.size());
+    REQUIRE(again.worstJoint() != nullptr);
+    REQUIRE(told->worstJoint() != nullptr);
+    CHECK(again.worstJoint()->joint.strain == Approx(3.0 / split->safety).epsilon(0.01));
+    CHECK(told->worstJoint()->joint.strain == Approx(3.0 / split->safety).epsilon(1e-6));
+    REQUIRE(again.joints.size() == split->joints);
+    REQUIRE(told->joints.size() == split->joints);
+    for (std::size_t i = 0; i < again.joints.size(); ++i)
+    {
+        CHECK(length(again.joints[i].joint.at - told->joints[i].joint.at) < 1e-6);
+        CHECK(again.joints[i].joint.strain == Approx(told->joints[i].joint.strain).epsilon(0.02).margin(1e-3));
+    }
+    REQUIRE(again.balls != nullptr);
+    CHECK(again.balls->shades.size() == static_cast<std::size_t>(again.balls->shape.mesh()->NbNodes()));
+    CHECK_FALSE(again.isBare);
+    CHECK(again.isSure);
+
+    // Twice the force: twice the strain, in the plastic and in the joints.
+    auto twice              = bears;
+    twice.forces[0].newtons = twice.forces[0].newtons * 2.0;
+    const auto more         = strain(twice);
+    CHECK(more.worst == Approx(2.0 * again.worst).epsilon(1e-3));
+    CHECK(more.worstJoint()->joint.strain == Approx(2.0 * again.worstJoint()->joint.strain).epsilon(1e-3));
+
+    // A part that is gone leaves nothing to put together.
+    auto left = scene.ids();
+    left.erase(left.begin());
+    CHECK_FALSE(history.assemblies(left).front().isWhole);
+}
+
+TEST_CASE_METHOD(LoadsFixture, "Model loads: put, and told, as models are shown", "[application][loads]")
+{
+    const auto id = addBeam();
+    scene.setTransform(0, Transform{.rotateY = 90}); // on its plate, it stands
+    bool isShown = true;
+    loads.setShownAt([&](application::service::ModelId) { return isShown ? std::optional(Transform{.moveX = 1000}) : std::nullopt; });
+    loads.addForce(scene, id, {{1200, 10, 10}, {1, 0, 0}}, {0, 0, -5}, ForceDirection::Down);
+    CHECK(length(loads.of(id).forces[0].at - Vec3{200, 10, 10}) < 1e-9);
+    CHECK(loads.rows(scene, {id})[0].way == ForceDirection::Down);
+    isShown = false;
+    CHECK(loads.rows(scene, {id})[0].direction.x == Approx(-1.0));
 }
 
 TEST_CASE_METHOD(LoadsFixture, "Loads batch steps: forces in the scene, on models as they lie", "[application][batch][loads]")

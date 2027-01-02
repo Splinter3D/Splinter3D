@@ -46,6 +46,7 @@ namespace application::service
         std::vector<geometry::section::Connection> connections;
         std::vector<geometry::section::LooseItem>  loose;
         std::vector<Dowel>                         dowels;           // for each of `loose`; magnets are in no model
+        geometry::occt::Shape                      model;            // as it was, in its own axes
         geometry::section::Placement               source;           // of the model, in the scene, when it was split
         bool                                       isScaled = false; // it was no longer as large as when it came in, as a part of another may be
     };

@@ -253,14 +253,13 @@ namespace application::tasks
             std::vector<StrainShades>                 shades;
             PaintTransfer                             paint; // of the model
             std::vector<PaintOfPart>                  paints;
+            std::vector<std::size_t>                  forcesOn; // the part each force is on,
+            std::vector<std::size_t>                  holdsOn;  // and each hold
         };
 
-        void split(Section& state, const SectionOptions& options, const section::Monitor& monitor)
+        // `loads` are in the scene.
+        section::SectionSettings settingsOf(const SectionOptions& options, const section::Loads& loads)
         {
-            auto mesh = section::fromShape(state.source, monitor);
-            section::forEachItem(monitor, mesh.vertices.size(), [&](std::size_t i) { mesh.vertices[i] = state.placement(mesh.vertices[i]); });
-            state.middle = section::bounds(mesh, monitor).center();
-
             section::SectionSettings settings;
             settings.volume               = options.volume;
             settings.margin               = options.margin;
@@ -268,10 +267,21 @@ namespace application::tasks
             settings.joints.clearance     = options.clearance;
             settings.joints.material.core = options.core;
             settings.orient               = options.orient;
-            settings.loads                = section::relocated(options.loads, state.placement, state.placement.rotation);
-            settings.loads.down           = {0.0, 0.0, -1.0};
-            settings.plane                = options.plane;
-            state.result                  = section::sectionMesh(std::move(mesh), settings, monitor);
+            if (options.countsLoads)
+                settings.loads = loads;
+            settings.loads.down = {0.0, 0.0, -1.0};
+            settings.plane      = options.plane;
+            return settings;
+        }
+
+        void split(Section& state, const SectionOptions& options, const section::Monitor& monitor)
+        {
+            auto mesh = section::fromShape(state.source, monitor);
+            section::forEachItem(monitor, mesh.vertices.size(), [&](std::size_t i) { mesh.vertices[i] = state.placement(mesh.vertices[i]); });
+            state.middle = section::bounds(mesh, monitor).center();
+
+            const auto loads = section::relocated(options.loads, state.placement, state.placement.rotation);
+            state.result     = section::sectionMesh(std::move(mesh), settingsOf(options, loads), monitor);
 
             auto&      parts     = state.result.parts;
             const auto precision = state.source.precision().value_or(geometry::occt::Shape::Precision::Single);
@@ -283,6 +293,13 @@ namespace application::tasks
             state.paints.resize(parts.size());
             if (!state.paint.isBlank() && parts.size() > 1)
                 state.paint.prepare(monitor.parallelFor);
+            if (parts.size() > 1)
+            {
+                std::vector<section::Vec3> points(loads.forces.size());
+                std::ranges::transform(loads.forces, points.begin(), &section::Force::at);
+                state.forcesOn = section::partsAt(parts, points, monitor);
+                state.holdsOn  = section::partsAt(parts, loads.held, monitor);
+            }
             section::Monitor quiet = monitor;
             quiet.progress         = {};
             monitor.forEach(parts.size(), [&](std::size_t i) {
@@ -333,6 +350,7 @@ namespace application::tasks
             plan->connections  = result.connections;
             plan->loose        = result.loose;
             plan->dowels       = state.dowelPlaces;
+            plan->model        = state.source;
             plan->source       = state.placement;
             plan->isScaled     = state.isScaled;
             for (std::size_t i = 0; i < result.parts.size(); ++i)
@@ -422,8 +440,12 @@ namespace application::tasks
                 report.safety = section::Connection::kInfinity;
                 for (const auto& connection : result.connections)
                     report.safety = std::min(report.safety, connection.safety);
-                report.shades = state.shades;
+                report.shades  = state.shades;
+                report.isLoose = result.strain->field().isLoose();
+                report.isSure  = result.strain->field().isSure();
             }
+            report.forcesOn = state.forcesOn;
+            report.holdsOn  = state.holdsOn;
             return report;
         }
 
