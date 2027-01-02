@@ -161,7 +161,8 @@ TEST_CASE_METHOD(PreviewFixture, "Layer preview: shows what would be printed, an
         CAPTURE(width);
         window->SetSize(width, 720);
         tests::support::pumpTimers();
-        REQUIRE(pumpUntil([&] { return bar->GetSize().x < width; }));
+        // As wide as the window where that has no borders, as on macOS.
+        REQUIRE(pumpUntil([&] { return bar->GetSize().x <= width; }));
         wxYield();
         const int below = findDescendant<Timeline>(bar)->GetRect().GetBottom();
         wxRect    last;
