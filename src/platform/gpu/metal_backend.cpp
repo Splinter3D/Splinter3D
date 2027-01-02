@@ -14,10 +14,11 @@ namespace platform::gpu::metal
         //
         // "Safe" arithmetic (see Device::load()) still fuses the product and the sum of an
         // expression: that has to be turned off by itself, in other words before version 3.2.
+        // METAL has to be in capitals: the compiler ignores other spellings without a word.
         constexpr std::string_view kWords = R"(
 #if __METAL_VERSION__ >= 320
-#pragma metal fp math_mode(safe)
-#pragma metal fp contract(off)
+#pragma METAL fp math_mode(safe)
+#pragma METAL fp contract(off)
 #else
 #pragma clang fp contract(off)
 #endif
